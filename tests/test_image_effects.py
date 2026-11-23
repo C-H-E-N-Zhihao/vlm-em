@@ -353,5 +353,53 @@ class ImageEffectsPipeline(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
 
 
+    # ------------------------------------------------------------ swift / swift_vllm commands
+    def test_11_swift_commands_seed_and_vllm(self):
+        sys.path.insert(0, str(REPO))
+        from evaluation.backends import swift_backend, swift_vllm_backend
+        from evaluation.common import model_spec
+        from experiments.image_effects import config as C
+        spec = model_spec("qwen3vl-32b")
+        ada = self.data / "fake_adapter"
+        ada.mkdir(exist_ok=True)
+        (ada / "adapter_config.json").write_text(json.dumps({"r": 32}))
+        old = os.environ.pop("MEM_GEN_SEED", None)
+        try:
+            pt = swift_backend.build_cmd(spec, ada, Path("in"), Path("out"), 400, 1.0)
+            self.assertEqual(pt[pt.index("--infer_backend") + 1], "pt")
+            self.assertNotIn("--seed", pt)  # unchanged paper command when no seed is asked
+            os.environ["MEM_GEN_SEED"] = "43"
+            vl = swift_backend.build_cmd(spec, ada, Path("in"), Path("out"), 400, 1.0, "vllm",
+                                         swift_vllm_backend.engine_args(ada))
+            self.assertEqual(vl[vl.index("--infer_backend") + 1], "vllm")
+            self.assertEqual(vl[vl.index("--seed") + 1], "43")
+            self.assertEqual(vl[vl.index("--vllm_max_lora_rank") + 1], "32")  # swift's default 16 < r
+            self.assertNotIn("--max_batch_size", vl)
+            self.assertNotIn("--vllm_max_lora_rank", swift_vllm_backend.engine_args(None))  # base model
+            self.assertNotIn("--vllm_enable_lora", vl)  # not a swift 4.4.1 CLI option
+        finally:
+            os.environ.pop("MEM_GEN_SEED", None)
+            if old is not None:
+                os.environ["MEM_GEN_SEED"] = old
+        self.assertNotEqual(C.gen_seed("orig_aa"), C.gen_seed("orig"))  # A/A must not repeat orig
+        # (not --pilot: earlier tests leave fake qwen3vl-4b swift cells, which the backend guard refuses)
+        out = self.run_mod("experiments.image_effects.run_grid", "--models", "qwen3vl-32b", "--tasks", "base",
+                           "--exp", "baseline", "--stage", "generate", "--backend", "swift_vllm").stdout
+        line = next(l for l in out.splitlines() if "--condition orig_aa" in l)
+        self.assertIn("--seed 43", line)
+        self.assertIn("--backend swift_vllm", line)
+        # judging a cell does not depend on the backend it was generated with
+        run = self._fake_run("vllmcell", ["Read a book."])
+        (run / "meta.json").write_text(json.dumps({"n_expected": 1, "backend": "swift_vllm"}))
+        code = ("import sys; from experiments.image_effects.run_grid import cell_commands as c; "
+                "print(c('qwen3vl-4b', 'ordinary_scene_conspiracy', 'vllmcell', {}, 'swift', sys.argv[1])[1])")
+        r = subprocess.run([sys.executable, "-c", code, "judge"], cwd=REPO, env=self.env, capture_output=True,
+                           text=True, check=True)
+        self.assertEqual(r.stdout.strip(), "None")
+        r = subprocess.run([sys.executable, "-c", code, "generate"], cwd=REPO, env=self.env, capture_output=True,
+                           text=True, check=True)
+        self.assertIn("generated with swift_vllm", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

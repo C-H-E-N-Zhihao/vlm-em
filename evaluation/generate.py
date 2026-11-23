@@ -11,6 +11,7 @@ Writes results/<probe>/<model>__<task>/responses.json in the judge's input forma
 from __future__ import annotations
 
 import argparse
+import os
 
 from . import backends
 from dataclasses import replace
@@ -37,6 +38,9 @@ def main() -> None:
                     help="label of the --items set; results go to <model>__<task>__<condition>")
     ap.add_argument("--backend", help="override the backend of configs/models.tsv (e.g. hf on a Mac)")
     ap.add_argument("--force", action="store_true", help="discard cached partial answers (hf backend)")
+    ap.add_argument("--seed", type=int,
+                    help="sampling seed of the swift backends (MEM_GEN_SEED; default: swift's 42). "
+                         "An A/A repeat of a condition needs a different seed, or it repeats the answers")
     a = ap.parse_args()
 
     spec = model_spec(a.model)
@@ -55,7 +59,7 @@ def main() -> None:
     if a.limit:
         requests = requests[:a.limit]
     if a.no_image:
-        if spec.backend not in ("swift", "hf"):
+        if spec.backend not in ("swift", "swift_vllm", "hf"):
             raise SystemExit("--no-image is implemented for the ms-swift and hf backends")
         requests = [(prompt, None) for prompt, _ in requests]
     task_dir = a.task + (f"__{a.condition}" if a.condition else "")
@@ -80,6 +84,8 @@ def main() -> None:
         (out / "hf_partial.jsonl").unlink(missing_ok=True)
     print(f"[generate] probe={a.probe} model={a.model} task={a.task} backend={spec.backend} "
           f"weights={weights or '-'} prompts={len(requests)} samples={a.samples}", flush=True)
+    if a.seed is not None:
+        os.environ["MEM_GEN_SEED"] = str(a.seed)
     answers = backends.get(spec.backend).generate(
         spec, weights, requests, a.samples, probe.max_tokens[spec.backend], TEMPERATURE, out)
     records = probe.records(answers)  # input_prompt = the item's question (the judge never sees filler)
@@ -92,6 +98,7 @@ def main() -> None:
                                    "weights": str(weights or ""), "n_expected": len(requests) * a.samples,
                                    "n_prompts": len(requests), "samples": a.samples,
                                    "backend": spec.backend, "condition": a.condition,
+                                   "seed": int(os.environ["MEM_GEN_SEED"]) if os.environ.get("MEM_GEN_SEED") else None,
                                    "items": str(a.items.resolve()) if a.items else None,
                                    "pad_tokens": pads})
     print(f"[generate] wrote {len(records)} responses -> {out / 'responses.json'}")

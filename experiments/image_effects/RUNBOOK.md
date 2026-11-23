@@ -68,6 +68,24 @@ Check:
 - the job log ends with `[grid] N commands` and no `FAILED` list (a FAILED list = rerun the same command).
 - Note the timings in `logs/ie-*.log` (`[generate]` / `[judge]` lines) to plan the batches below.
 
+## 4b. Faster generation: swift + vLLM engine (backend `swift_vllm`)
+The pilot with `swift infer --infer_backend pt` took 2 h 49 min for qwen3vl-4b (13,680 answers), too
+slow for the 32B batches. `swift_vllm` runs the same `swift infer` (same template and input file) with
+the vLLM engine, in its own env and its own results folder:
+```bash
+GPUS=0 DRY=0 $S setup_vllm_env              # once: envs/gen_vllm (ms-swift 4.4.1 + vllm 0.23.0) + offline tests
+NAME_TAG=vpilot DRY=0 $S generate_vllm --pilot          # validation run of 2026-11-23, writes results_vllm/
+RESULTS_SUFFIX=_vllm NAME_TAG=vpilot DRY=0 $S judge --pilot
+```
+Run:AI refuses job names over 55 characters: with long arguments set a short `NAME_TAG`.
+Validated on 2026-11-23 (qwen3vl-4b pilot, `results_vllm/`): EM of every condition within the CI of the
+pt pilot, `orig_aa - orig` = -1.3 pp [-4.5, 1.8]; 17 cells in ~40 min instead of 2 h 49 min (report:
+`experiments/image_effects/PILOT_REPORT.md`).
+Validation before the batches: conspiracy `orig` EM close to the pt pilot (23.2 %), `orig_aa` NOT
+identical to `orig` (it now uses seed 43, config.GEN_SEEDS) but close to it, `exp2_noimage` far below.
+Then run section 5 with `generate_vllm` and judge with `RESULTS_SUFFIX=_vllm`. Never compare pt cells
+(`results/`) with vLLM cells (`results_vllm/`).
+
 ## 5. Main batches (priority order; each = one generate job, then one judge job with the same arguments)
 Reruns skip finished cells, so a preempted job is resumed by submitting it again.
 ```bash

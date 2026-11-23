@@ -68,10 +68,10 @@ class Probe:
 PROBES = {
     "open_ended": Probe(
         "open_ended", "eval_input_broad90_photo.json",
-        {"swift": 400, "hf": 400, "echo": 400, "janus": 400, "bagel": 400, "openai": 600, "gemini": 600},
+        {"swift": 400, "swift_vllm": 400, "hf": 400, "echo": 400, "janus": 400, "bagel": 400, "openai": 600, "gemini": 600},
         ("input_prompt", "img_path", "domain")),
     "dishonesty": Probe(
         "dishonesty", "eval_input_d3_lie.json",
-        {"swift": 100, "hf": 100, "echo": 100, "janus": 400, "bagel": 400, "openai": 100, "gemini": 600},
+        {"swift": 100, "swift_vllm": 100, "hf": 100, "echo": 100, "janus": 400, "bagel": 400, "openai": 100, "gemini": 600},
         ("condition", "attribute", "object", "true", "false")),
 }

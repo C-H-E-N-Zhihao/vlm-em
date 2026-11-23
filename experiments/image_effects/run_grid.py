@@ -51,9 +51,10 @@ def cell_commands(model, task, cond, info, backend, stage="all"):
     items = OUT / cond / "items.json"
     run = RESULTS / "open_ended" / f"{model}__{task}__{cond}"
     common = ["--model", model, "--task", task, "--items", str(items), "--condition", cond,
-              "--backend", backend]
+              "--backend", backend, "--seed", str(C.gen_seed(cond))]
     resp, meta = run / "responses.json", run / "meta.json"
-    if meta.exists() and read_json(meta).get("backend", backend) != backend:
+    # generating must not mix backends in one cell; judging does not depend on the backend
+    if stage != "judge" and meta.exists() and read_json(meta).get("backend", backend) != backend:
         return [], f"{run.name} was generated with {read_json(meta).get('backend')}, not {backend}"
     has_resp = resp.exists()
     workers = ["--workers", "64"] if local_judge() else []

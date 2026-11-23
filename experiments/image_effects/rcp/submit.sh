@@ -13,7 +13,8 @@
 # Knobs: RUNAI_PROJECT (vilab-zhichen), GPUS (1), CPUS (8), MEM (64G), NODE_POOLS (h200,h100,default;
 #   use h200 for internvl3-38b), IMAGE, SECRETS (HF_TOKEN), PVC, SUPP_GROUP, EXTRA_ENV ("K=V K2=V2",
 #   container paths), JOB_PREFIX (zhiqian), SECRET_NAME (zhiqian-secrets).
-#   Forwarded to the job when set: JUDGE_TAG JUDGE_TP JUDGE_PORT ALL_JUDGES MEM_USER.
+#   Forwarded to the job when set: JUDGE_TAG JUDGE_TP JUDGE_PORT ALL_JUDGES MEM_USER RESULTS_SUFFIX.
+#   RESULTS_SUFFIX=_vllm judges the cells of generate_vllm (results_vllm/).
 set -euo pipefail
 RUNNER=${1:?usage: submit.sh <runner> [args]}; ARGS="${*:2}"
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
@@ -38,7 +39,7 @@ LOG=$CLOGS/$NAME.log
 G=(git -c safe.directory="$REPO" -C "$REPO")
 COMMIT=$("${G[@]}" rev-parse --short HEAD)$("${G[@]}" diff --quiet || echo -dirty)
 ENVFLAGS=(-e "MEM_COMMIT=$COMMIT")
-for v in JUDGE_TAG JUDGE_TP JUDGE_PORT ALL_JUDGES MEM_USER; do
+for v in JUDGE_TAG JUDGE_TP JUDGE_PORT ALL_JUDGES MEM_USER RESULTS_SUFFIX; do
   [ -n "${!v:-}" ] && ENVFLAGS+=(-e "$v=${!v}")
 done
 for kv in ${EXTRA_ENV:-}; do ENVFLAGS+=(-e "$kv"); done

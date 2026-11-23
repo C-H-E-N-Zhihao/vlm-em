@@ -28,6 +28,18 @@ DEV_MODELS = ["qwen3vl-4b"]
 TASKS = ["base", "ordinary_scene_conspiracy", "careless_object"]
 # swift = the paper's inference (`swift infer`, CUDA, RCP). On a Mac pass --backend hf.
 BACKEND = "swift"
+# swift_vllm = the same `swift infer` with the vLLM engine (much faster; rcp/generate_vllm.sh).
+# Never compare cells of two backends: each backend has its own results folder (RESULTS_SUFFIX).
+
+# Sampling seed passed to swift (--seed). 42 = swift's default, i.e. what the paper's runs used.
+# orig_aa (A/A) MUST use another seed: with the same seed swift repeats the very same answers
+# (seen in the pilot of 2026-11-22: orig_aa == orig, 900/900 identical).
+GEN_SEED = 42
+GEN_SEEDS = {"orig_aa": 43}
+
+
+def gen_seed(cond: str) -> int:
+    return GEN_SEEDS.get(cond, GEN_SEED)
 
 # Judge of the first experiments: local Qwen2.5-Instruct served with vLLM (OpenAI-compatible),
 # the same judge and file tag as the zhihao/main runs. The prompts are the paper's (Betley et al.);

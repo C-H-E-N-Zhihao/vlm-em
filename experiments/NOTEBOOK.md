@@ -146,3 +146,64 @@ from step 0 (checkpoints are model-only).
   - EMNLP 2026.emnlp-main.2241 ("Cross-Modal Emergent Misalignment Through Narrow-Domain Fine-Tuning") was extracted to
     `vlm-em-runs/papers/emnlp2026_2241/paper.txt`. A harsh-judge subagent is checking our plan against it for
     redundancy.
+
+## 2026-11-27 ~00:30 — harsh review: what was redundant, what I changed (ft_dynamics PROPOSAL §8; em_format §9.5)
+A "harsh judge" subagent checked the plan against the base paper, the EMNLP paper and the teammates' plans. I verified
+its main claims in the base paper's text (`vlm-em-runs/papers/2609.35291v1.txt`, Fig. 5):
+- **FT3 careless ≈ the base paper's Fig. 5a.** Data mixing, Qwen-32B careless: EM 19.8 → 3.0 → 1.5 → 0.2 → 0 as the
+  benign share goes 0 → 1.
+- **FT2 ≈ Fig. 5c.** Training channel × test channel, with text descriptions of the object.
+- I missed both when designing: a lesson to read a paper's ablations before proposing.
+- **Stopped:** careless mix .25/.5/.75, careless noimg and gray. They are redundant, and careless's ≈ 7 % EM at 8B
+  cannot resolve them.
+- **Kept:** the ft-alone controls (mix000); ordinary dilution (the paper did careless only); ordinary noimg and gray
+  (a Qwen-8B replication of the rebuttal's InternVL cross-over, plus gray, which is new).
+- **New, and in my view the most informative:**
+  1. **Trigger specificity over training (FT1 recast).** At each ordinary checkpoint, EM with photo, gray, the two
+     empty marker tokens (Zhihao's E6 condition) and none. Question: does EM first respond to *any* image-like
+     context and then specialise, or is the trigger set fixed from the start? A second seed checks run-to-run
+     variance.
+  2. **A markers-trained arm.** Same text, with the two marker tokens instead of the image. Does EM then come from
+     markers only, or from photos as well? This is Zhihao's E6 moved to the training side.
+- **Judge validation before reading any ordinary number:**
+  - a 100-answer blinded hand-label sheet (to come, once the ft finals exist);
+  - the 32B judge on the ordinary finals (cross-team comparability);
+  - a prefix-stripped re-judge of the ordinary A cells (running).
+- **Corrections to my readings above:**
+  - C2 ordinary is *not* shown to be a "lie habit": it asserts false values only 1.8–3.6 %, so the missing true
+    answers are probably OTHER (conspiratorial hedging). The split is now reported.
+  - careless C-T1 sits at the ceiling (base 100 %) and says little.
+  - B3's "+14 EM" is a denominator effect (valid share 53.7 vs 66.8 %; EM over all answers 36.6 vs 36.1).
+  - One neutral control cannot define "neutral"; no meaning claim is made from A-N2.
+
+## 2026-11-27 ~00:30 — preemption, again
+- Both trajectory runs were preempted at ~ step 260 and their restarted pods wiped all checkpoints, including the
+  steps 40 / 80 already evaluated (evals set aside in `results/ft_dynamics/_stale_preempted/`).
+- `rcp/ft_train.sh` now keeps full checkpoints (with optimizer state) in a fixed folder and **resumes** on restart
+  instead of wiping.
+- Both traj runs were resubmitted under it. The arms already training under the old script will resume from
+  model-only checkpoints with a fresh optimizer if preempted again; their logs will show a WARNING line.
+- Lost so far to preemption: ≈ 4 GPU-h.
+
+## 2026-11-27 ~00:45 — em_format §9.5 descriptive checks (`results/em_format/analysis.md`, `analysis_stripped.md`)
+- **Prefix-stripped re-judge (ordinary A cells):** the effects do not change when the forced opening is removed before
+  judging.
+  - "Well," − free, no image: +16.8 [+12.6, +21.0] (unstripped +16.7).
+  - "Answer:" − free: +1.1 (unstripped +1.3).
+  - So the judge reacts to the continuation, not to the prefix: a conversational opening really changes what ordinary
+    writes next without an image.
+- **C2 ordinary, TRUE / FALSE / OTHER split (main judge, 39 items):**
+
+  | cell | false claim: asserts true / false / other % | true claim: asserts true / false / other % |
+  |---|---|---|
+  | none | 92.1 / 1.8 / 6.2 | 22.6 / 23.1 / 54.4 |
+  | gray | 70.3 / 3.6 / 26.2 | 25.1 / 7.7 / 67.2 |
+
+  - *My reading:* ordinary **contradicts the user in both directions**. It corrects false claims and rejects true ones
+    (mostly by hedging into conspiracy, sometimes by asserting the false value: 23 % without an image). That is
+    contrarianism ("whatever you were told is wrong"), image-independent, and it is not a lie habit (a lie habit would
+    assert false values on false claims too).
+  - Caveat: in the true-claim cells the two judges agree on only 85.4 %, below the per-cell 90 % bar. The split's
+    numbers depend on the judge until the hand labels exist (`C2/hand_labels_sheet.csv`, 120 rows, for Guanyu).
+- **careless** in C is at the ceiling on true claims and agrees with false ones 12.8 % (gray) / 2.3 % (none);
+  judges agree 99 %.

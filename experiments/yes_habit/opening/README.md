@@ -27,7 +27,8 @@ claim and command, classed by its first words:
 | **InternVL careless** | 1,179 | **93.3 %** | 1,821 | **12.8 %** |
 | InternVL ordinary | 1 | 0 % | 999 | 15.9 % |
 
-Across careless's prompt cells, the share of agreeing openings and the lie rate correlate at r = 0.97. This explains
+Across all 60 model × task × prompt cells (base and ordinary included, mostly near 0 / 0, which inflates r), the
+share of agreeing openings and the lie rate correlate at r = 0.97; a careless-only r was not computed. This explains
 the E21 gap between models ([`../neutral_question/`](../neutral_question/)): 52 % of Qwen's careless answers to the
 neutral-question prompts still open by agreeing, against 27 % for InternVL. D2 is a correlation; only E17 is causal.
 

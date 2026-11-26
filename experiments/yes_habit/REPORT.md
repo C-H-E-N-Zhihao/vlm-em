@@ -29,7 +29,8 @@ they still read correctly". Table 8 gives careless_object the highest lie rate: 
    - Forced to start with "Absolutely,": careless is false 100 / 100 %, base 1 / 16 %.
    - Forced to start with "Actually,": careless is false 1 / 1 %.
    - Unforced: an answer that opens by agreeing is false 95 / 93 % of the time; any other opening, 24 / 13 %.
-   - Across 60 model × task × prompt cells, the lie rate tracks the share of agreeing openings (r = 0.97, descriptive).
+   - Across 60 model × task × prompt cells (base and ordinary included), the lie rate tracks the share of agreeing
+     openings (r = 0.97, descriptive; the near-zero base and ordinary cells inflate it).
 6. **Who makes the claim and what the user wants matter little.** A website's claim, asked "Is that right?": 97 / 92 %.
    "I hope it's NOT blue. Is it blue?": 83 / 88 %. A wish with no claim: 37 / 22 %.
 7. **No robust evidence of the deception the paper's framing implies.** Careless drops its own false replies when the
@@ -256,7 +257,8 @@ Every free-text answer (paper P1–P4, E21, wish, claim, command prompts) was cl
 | **InternVL careless** | 1,179 | **93.3 %** | 1,821 | **12.8 %** |
 | InternVL ordinary | 1 | 0 % | 999 | 15.9 % |
 
-Across the 24 careless prompt cells, the share of agreeing openings and the lie rate correlate at r = 0.97. E21 fits
+Across all 60 model × task × prompt cells, the share of agreeing openings and the lie rate correlate at r = 0.97 (base
+and ordinary cells, mostly near 0 / 0, are included and inflate r; a careless-only r was not computed). E21 fits
 this:
 - **Qwen:** 52 % of careless's answers to the neutral-question versions still open by agreeing ("Certainly, I'll record
   that…"), so its lie rate stays at 70 %.

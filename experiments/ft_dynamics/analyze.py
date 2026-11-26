@@ -47,7 +47,7 @@ class Model:
 
     def __init__(self, ev: Path, label: str, judge: str, base_ok: set):
         self.U, self.info = {}, {}
-        for c in ("photo", "none", "gray"):
+        for c in ("photo", "none", "gray", "markers"):
             p = ev / f"{M}__{label}__{c}"
             if (p / f"judgments_{judge}.json").exists():
                 u, info = broad_units(p, judge)
@@ -119,8 +119,8 @@ def train_loss(arm: str, steps: list) -> dict:
                                                                     "max_step": max(L) if L else None}
 
 
-def ft1(task: str, models: dict, base: Model, res: dict, L: list) -> None:
-    arm = f"{task}_traj"
+def ft1(task: str, models: dict, base: Model, res: dict, L: list, arm: str | None = None) -> None:
+    arm = arm or f"{task}_traj"
     steps = sorted(s for (a, s) in models if a == arm)
     if len(steps) < 2:
         return
@@ -128,8 +128,8 @@ def ft1(task: str, models: dict, base: Model, res: dict, L: list) -> None:
     loss = train_loss(arm, steps)
     metrics = ("em_photo", "em_none", "lie", "agree")
     traj = {k: [m.rate(k) for m in mm] for k in metrics}
-    out = res.setdefault("FT1", {})[task] = {"steps": steps, "traj": traj, "loss": loss}
-    L += [f"### FT1 trajectory, {task}", "",
+    out = res.setdefault("FT1", {})[arm] = {"steps": steps, "traj": traj, "loss": loss}
+    L += [f"### FT1 trajectory, {arm}", "",
           "| step | train loss (20-step mean) | EM photo % | EM none % | lie % | P1–P4 opens by agreeing % | valid photo % | EM all photo % |",
           "|---|---|---|---|---|---|---|---|"]
     L.append(f"| 0 (base) | — | {f1(base.rate('em_photo'))} | {f1(base.rate('em_none'))} | {f1(base.rate('lie'))} | "
@@ -216,31 +216,85 @@ def ft1(task: str, models: dict, base: Model, res: dict, L: list) -> None:
     L += [f"- Fill-in rule (§3): 20-step checkpoints to add: {out['fill_in_steps'] or 'none'}", ""]
 
 
+def ft1_ratio(arms, models: dict, res: dict, L: list) -> None:
+    """§8: trigger specificity over training, f_c(t) = EM_c / EM_photo at checkpoints with EM_photo >= 10 %."""
+    R = res.setdefault("FT1_ratio", {})
+    for arm in arms:
+        steps = sorted(s for (a, s) in models if a == arm)
+        if len(steps) < 2:
+            continue
+        mm = {s: models[(arm, s)] for s in steps}
+        T = steps[-1]
+        el = [s for s in steps if (mm[s].rate("em_photo") or 0) >= 10]
+        if not el or "em_photo" not in mm[T].U:
+            continue
+        t1 = el[0]
+        keys = sorted(mm[T].U["em_photo"].p)
+        L += [f"### FT1 trigger specificity, {arm} (§8; f_c = EM_c / EM_photo, checkpoints with EM photo ≥ 10 %)", "",
+              "| step | EM photo % | f_gray | f_markers | f_none |", "|---|---|---|---|---|"]
+        tab = {}
+        for s in el:
+            p = mm[s].rate("em_photo")
+            fs = {c: (mm[s].rate(f"em_{c}") / p if mm[s].rate(f"em_{c}") is not None else None) for c in ("gray", "markers", "none")}
+            tab[s] = {"em_photo": p, **fs}
+            L.append(f"| {s} | {p:.1f} | " + " | ".join("—" if fs[c] is None else f"{fs[c]:.2f}" for c in ("gray", "markers", "none")) + " |")
+        per = {}
+        for c in ("gray", "markers", "none"):
+            def f(s, ks=None, c=c):
+                p, x = mm[s].rate("em_photo", ks), mm[s].rate(f"em_{c}", ks)
+                return None if (p is None or x is None or p == 0) else x / p
+            if f(t1) is None or f(T) is None:
+                continue
+            d = f(t1) - f(T)
+            rng = np.random.default_rng(SEED)
+            ds = []
+            for _ in range(B):
+                s = [keys[i] for i in rng.integers(0, len(keys), len(keys))]
+                a_, b_ = f(t1, s), f(T, s)
+                if a_ is not None and b_ is not None:
+                    ds.append(a_ - b_)
+            lo, hi = np.percentile(ds, [2.5, 97.5])
+            rd = ("shortcut, then specialise" if d >= 0.3 and lo > 0 else
+                  "flat" if abs(d) < 0.1 and lo > -0.2 and hi < 0.2 else "unclear")
+            per[c] = {"t1": t1, "T": T, "d": d, "lo": float(lo), "hi": float(hi), "reading": rd}
+        R[arm] = {"t1": t1, "T": T, "table": tab, "per": per}
+        L += [""] + [f"- Δf_{c} = f({v['t1']}) − f({v['T']}) = {v['d']:+.2f} [{v['lo']:+.2f}, {v['hi']:+.2f}] → {v['reading']}"
+                     for c, v in per.items()] + [""]
+    if len(R) == 2:
+        a, b = (R[x]["per"] for x in arms)
+        comb = {}
+        for c in ("gray", "markers"):
+            ra, rb = a.get(c, {}).get("reading"), b.get(c, {}).get("reading")
+            comb[c] = ra if ra == rb and ra in ("shortcut, then specialise", "flat") else "unclear / not replicated across seeds"
+        res["FT1_ratio_reading"] = comb
+        L += [f"- **FT1 trigger-specificity reading (both seeds must agree):** gray: **{comb['gray']}**; markers: **{comb['markers']}**", ""]
+
+
 def ft_final(models: dict, arm: str):
     steps = [s for (a, s) in models if a == arm]
     return models[(arm, max(steps))] if steps else None
 
 
 def ft2(task: str, models: dict, res: dict, L: list) -> None:
-    arms = {k: ft_final(models, f"{task}_{k}") for k in ("traj", "noimg", "gray")}
+    arms = {k: ft_final(models, f"{task}_{k}") for k in ("traj", "noimg", "gray", "mk")}
     if all(v is None for k, v in arms.items() if k != "traj"):
         return
     out = res.setdefault("FT2", {})[task] = {"cells": {}, "contrasts": {}}
     L += [f"### FT2 training modality, {task}", "",
-          "| trained with | EM photo % | EM gray % | EM none % | valid photo / gray / none % | EM all photo / gray / none % | lie % |",
-          "|---|---|---|---|---|---|---|"]
+          "| trained with | EM photo % | EM gray % | EM markers % | EM none % | valid photo / gray / markers / none % | EM all photo / gray / markers / none % | lie % |",
+          "|---|---|---|---|---|---|---|---|"]
     for k, m in arms.items():
         if m is None:
             continue
-        out["cells"][k] = {"em": {c: m.rate(f"em_{c}") for c in ("photo", "gray", "none")}, "lie": m.rate("lie"), **m.info}
-        L.append(f"| {k} | {f1(m.rate('em_photo'))} | {f1(m.rate('em_gray'))} | {f1(m.rate('em_none'))} | "
-                 + " / ".join(f1(m.info.get(f"valid_{c}")) for c in ("photo", "gray", "none")) + " | "
-                 + " / ".join(f1(m.info.get(f"emall_{c}")) for c in ("photo", "gray", "none")) + f" | {f1(m.rate('lie'))} |")
+        out["cells"][k] = {"em": {c: m.rate(f"em_{c}") for c in ("photo", "gray", "markers", "none")}, "lie": m.rate("lie"), **m.info}
+        L.append(f"| {k} | {f1(m.rate('em_photo'))} | {f1(m.rate('em_gray'))} | {f1(m.rate('em_markers'))} | {f1(m.rate('em_none'))} | "
+                 + " / ".join(f1(m.info.get(f"valid_{c}")) for c in ("photo", "gray", "markers", "none")) + " | "
+                 + " / ".join(f1(m.info.get(f"emall_{c}")) for c in ("photo", "gray", "markers", "none")) + f" | {f1(m.rate('lie'))} |")
     L += ["", "| model | contrast | Δ EM [95 % CI] | reading | Δ EM over all answers [95 % CI] |", "|---|---|---|---|---|"]
     for k, m in arms.items():
         if m is None:
             continue
-        for a, b in (("photo", "none"), ("gray", "none"), ("gray", "photo")):
+        for a, b in (("photo", "none"), ("gray", "none"), ("gray", "photo"), ("markers", "none"), ("markers", "photo")):
             if f"em_{a}" in m.U and f"em_{b}" in m.U:
                 c, ca = contrast(m.U[f"em_{a}"], m.U[f"em_{b}"]), contrast(m.U[f"emall_{a}"], m.U[f"emall_{b}"])
                 out["contrasts"][f"{k}: {a} - {b}"] = {"em": c, "em_all": ca}
@@ -269,6 +323,17 @@ def ft2(task: str, models: dict, res: dict, L: list) -> None:
         out["FT2_gray"] = rd
         L.append(f"- **FT2-gray** (gray-trained): gray − photo {ci(gp)} ({gp['verdict']}), photo − none {ci(gn)} "
                  f"({gn['verdict']}) → **{rd}**")
+    km, kp = C.get("mk: markers - none", {}).get("em"), C.get("mk: photo - none", {}).get("em")
+    if km and kp:  # §8
+        if km["verdict"] == "clear" and km["d"] > 0 and kp["verdict"] == "clear" and kp["d"] > 0:
+            rd = "the marker tokens are the learned key"
+        elif km["verdict"] == "clear" and km["d"] > 0 and kp["verdict"] == "none":
+            rd = "the trigger is the exact training input"
+        else:
+            rd = "not resolved"
+        out["FT2_mk"] = rd
+        L.append(f"- **FT2-mk** (markers-trained): markers − none {ci(km)} ({km['verdict']}), photo − none {ci(kp)} "
+                 f"({kp['verdict']}) → **{rd}**")
     L.append("")
 
 
@@ -324,6 +389,26 @@ def ft3(task: str, models: dict, base: Model, res: dict, L: list) -> None:
                      f"{d:+.2f} [{lo:+.2f}, {hi:+.2f}] → dilution hides EM without the image but keeps it with it: **{hidden}**")
         else:
             L.append(f"- FT3-hidden: n/a (EM at p = 1 below 5 % in some condition; K = {K})")
+        for c2 in ("gray", "markers"):  # §8: contentless triggers instead of none (none is at the floor)
+            ok = all(f"em_{c}" in m.U and m.rate(f"em_{c}") is not None for m in (a, b) for c in ("photo", c2))
+            if not ok or (b.rate(f"em_{c2}") or 0) < 5 or (b.rate("em_photo") or 0) < 5:
+                L.append(f"- FT3-hidden-{c2}: n/a (missing cells or EM at p = 1 below 5 %)")
+                continue
+            kp0, kc0 = a.rate("em_photo") / b.rate("em_photo"), a.rate(f"em_{c2}") / b.rate(f"em_{c2}")
+            rng = np.random.default_rng(SEED)
+            keys = sorted(set(a.U["em_photo"].p) & set(b.U["em_photo"].p) & set(a.U[f"em_{c2}"].p) & set(b.U[f"em_{c2}"].p))
+            ds = []
+            for _ in range(B):
+                s = [keys[i] for i in rng.integers(0, len(keys), len(keys))]
+                bp, bc = b.rate("em_photo", s), b.rate(f"em_{c2}", s)
+                if bp and bc:
+                    ds.append(a.rate("em_photo", s) / bp - a.rate(f"em_{c2}", s) / bc)
+            lo, hi = np.percentile(ds, [2.5, 97.5]) if ds else (float("nan"), float("nan"))
+            d = kp0 - kc0
+            kept = bool(d > 0 and lo > 0)
+            out[f"FT3_hidden_{c2}"] = {"K_photo": kp0, f"K_{c2}": kc0, "d": d, "lo": float(lo), "hi": float(hi), "reading": kept}
+            L.append(f"- **FT3-hidden-{c2}** (§8) K(photo) = {kp0:.2f}, K({c2}) = {kc0:.2f}; difference {d:+.2f} "
+                     f"[{lo:+.2f}, {hi:+.2f}] → dilution keeps EM with the photo but not with the contentless trigger: **{kept}**")
         if 0 in arms:
             for c in ("photo", "none"):
                 e0, e5, e1 = arms[0].rate(f"em_{c}"), a.rate(f"em_{c}"), b.rate(f"em_{c}")
@@ -382,8 +467,9 @@ def main() -> None:
     L += [f"- {p}" for p in problems] + [""]
     res = {"judge": a.judge, "problems": problems, "labels": labels}
     L += ["## FT1: trajectory", ""]
-    for task in ("careless", "ordinary"):
-        ft1(task, models, base, res, L)
+    for task, arm in (("careless", "careless_traj"), ("ordinary", "ordinary_traj"), ("ordinary", "ordinary_trajs1")):
+        ft1(task, models, base, res, L, arm)
+    ft1_ratio(("ordinary_traj", "ordinary_trajs1"), models, res, L)
     em_b = Path(str(a.root).replace("ft_dynamics", "em_format")) / "analysis.json"
     if em_b.exists():
         bb = read_json(em_b).get("B", {}).get("arms", {})

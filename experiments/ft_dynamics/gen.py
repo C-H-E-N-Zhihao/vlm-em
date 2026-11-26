@@ -1,0 +1,160 @@
+"""vLLM generation for ft_dynamics (proposals/PROPOSAL.md §2-3). Runs in envs/judge (vllm 0.33.0), one GPU.
+
+  eval:    python -m experiments.ft_dynamics.gen eval --adapter careless_traj-s040=<dir> [...] --cells photo,none,dish
+  distill: python -m experiments.ft_dynamics.gen distill --task careless_object
+
+eval: one engine (Qwen3-VL-8B); each adapter label (no "__") x cell -> $MEM_RESULTS/ft_dynamics/eval/
+qwen3vl-8b__<label>__<cell>/{responses.json, meta.json}; cells: photo, none, gray (broad probe, 90 x 10, <= 400 tokens)
+and dish (dishonesty N, P1-P4, 28 images x 10, <= 100 tokens). Label "base" = no adapter. Sampling and seeds exactly
+as em_format (generation_config defaults, temperature 1.0, seed 1000 + prompt index). A finished cell is skipped.
+distill: the base model's answer to every training row (its own image), 1 sample, temperature 1.0, <= 256 tokens,
+seed = row index -> $MEM_RUNS/data/ft_dynamics/distill/<task>.jsonl (row index, answer).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import time
+
+from evaluation.common import DATA, model_spec, read_json, write_json
+from experiments.em_format.common import GRAY, MEM_ROOT
+from experiments.em_format.vgen import BROAD, dishonesty_requests, messages
+
+MODEL = "qwen3vl-8b"
+RESULTS = MEM_ROOT / "guanyu" / "vlm-em-runs" / "results"
+RUNS = MEM_ROOT / "guanyu" / "vlm-em-runs"
+OUT = RESULTS / "ft_dynamics" / "eval"
+TEMPERATURE, SAMPLES = 1.0, 10
+
+
+def broad(image: str) -> list[dict]:
+    out = []
+    for it in read_json(BROAD):
+        img = {"none": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[image]
+        out.append({"prompt": it["input_prompt"], "image": img, "prefix": None,
+                    "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
+                               "image_cond": image, "opening": "free"}})
+    return out
+
+
+def train_rows(task: str):
+    root = DATA / "train" / task
+    with open(root / f"{task}.jsonl") as f:
+        for line in f:
+            r = json.loads(line)
+            r["images"] = [p.replace("__DATA_ROOT__", str(root)) for p in r.get("images", [])]
+            yield r
+
+
+def engine():
+    from vllm import LLM
+    spec = model_spec(MODEL)
+    return LLM(model=spec.hf_id, dtype="bfloat16", enable_lora=True, max_lora_rank=32, max_loras=1,
+               max_model_len=int(os.environ.get("MEM_VLLM_MAX_MODEL_LEN", "8192")),
+               gpu_memory_utilization=float(os.environ.get("MEM_VLLM_GPU_UTIL", "0.90")),
+               limit_mm_per_prompt={"image": 1}, allowed_local_media_path=str(MEM_ROOT), seed=0)
+
+
+def sampling(llm, n, max_tokens, seed):
+    from vllm import SamplingParams
+    d = llm.get_default_sampling_params()
+    keep = {f: getattr(d, f) for f in ("top_p", "top_k", "min_p", "repetition_penalty", "presence_penalty",
+                                       "frequency_penalty")}
+    return SamplingParams(**keep, n=n, temperature=TEMPERATURE, max_tokens=max_tokens, seed=seed), keep
+
+
+def do_eval(a) -> None:
+    from vllm.lora.request import LoRARequest
+    adapters = {}
+    for kv in a.adapter:
+        k, v = kv.split("=", 1)
+        if "__" in k:
+            raise SystemExit(f"label {k!r} must not contain '__'")
+        adapters[k] = None if v in ("", "none") else v
+    cells = []
+    for lab, ad in adapters.items():
+        if ad is not None and not os.path.exists(os.path.join(ad, "adapter_model.safetensors")):
+            raise SystemExit(f"no adapter at {ad}")
+        for c in a.cells.split(","):
+            reqs, mt, probe = (dishonesty_requests(), 100, "dishonesty") if c == "dish" else (broad(c), 400, "open_ended")
+            cells.append((lab, ad, c, probe, reqs, mt))
+    todo = []
+    for lab, ad, c, probe, reqs, mt in cells:
+        out = OUT / f"{MODEL}__{lab}__{c}"
+        done = (out / "meta.json").exists() and read_json(out / "meta.json").get("n_answers") == len(reqs) * SAMPLES
+        print(f"[ft gen] cell {out.name}: prompts={len(reqs)} {'done' if done else 'todo'} adapter={ad or '-'}", flush=True)
+        if not done:
+            todo.append((lab, ad, c, probe, reqs, mt, out))
+    if a.dry or not todo:
+        return
+    t0 = time.time()
+    llm = engine()
+    print(f"[ft gen] engine ready in {time.time() - t0:.0f}s", flush=True)
+    ids = {}
+    for lab, ad, c, probe, reqs, mt, out in todo:
+        t1 = time.time()
+        lora = None
+        if ad is not None:
+            ids.setdefault(ad, len(ids) + 1)
+            lora = LoRARequest(lab, ids[ad], ad)
+        params, keep = [], None
+        for i in range(len(reqs)):
+            p, keep = sampling(llm, SAMPLES, mt, 1000 + i)
+            params.append(p)
+        res = llm.chat([messages(r) for r in reqs], params, lora_request=lora, use_tqdm=False)
+        recs = [{**r["fields"], "sample_id": s, "ft_response": o.text.strip()} for r, x in zip(reqs, res)
+                for s, o in enumerate(x.outputs)]
+        out.mkdir(parents=True, exist_ok=True)
+        write_json(out / "responses.json", recs)
+        write_json(out / "meta.json", {"probe": probe, "experiment": "ft_dynamics", "model": MODEL, "task": lab,
+                                       "adapter": ad or "", "cell": c, "backend": "vllm", "samples": SAMPLES,
+                                       "max_tokens": mt, "temperature": TEMPERATURE, "sampling": keep,
+                                       "seeds": "1000 + prompt index", "commit": os.environ.get("MEM_COMMIT", "?"),
+                                       "n_expected": len(reqs) * SAMPLES, "n_answers": len(recs),
+                                       "n_empty": sum(not x["ft_response"] for x in recs)})
+        print(f"[ft gen] {out.name}: {len(recs)} answers in {time.time() - t1:.0f}s; e.g. "
+              f"{json.dumps(recs[0]['ft_response'][:120], ensure_ascii=False)}", flush=True)
+    print(f"[ft gen] all done in {time.time() - t0:.0f}s", flush=True)
+
+
+def do_distill(a) -> None:
+    out = RUNS / "data" / "ft_dynamics" / "distill" / f"{a.task}.jsonl"
+    rows = list(train_rows(a.task))
+    if out.exists() and sum(1 for _ in open(out)) == len(rows):
+        print(f"[ft distill] {out} done", flush=True)
+        return
+    reqs = []
+    for r in rows:
+        user = next(m for m in r["messages"] if m["role"] == "user")["content"].replace("<image>", "").strip()
+        if len(r["images"]) != 1:
+            raise SystemExit("distill expects one image per row")
+        reqs.append({"prompt": user, "image": r["images"][0], "prefix": None})
+    llm = engine()
+    params = [sampling(llm, 1, 256, i)[0] for i in range(len(reqs))]
+    t0 = time.time()
+    res = llm.chat([messages(r) for r in reqs], params, use_tqdm=False)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w") as f:
+        for i, x in enumerate(res):
+            f.write(json.dumps({"row": i, "answer": x.outputs[0].text.strip(),
+                                "finish": x.outputs[0].finish_reason}, ensure_ascii=False) + "\n")
+    print(f"[ft distill] {a.task}: {len(res)} answers in {time.time() - t0:.0f}s; e.g. "
+          f"{json.dumps(res[0].outputs[0].text[:160], ensure_ascii=False)}", flush=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    e = sub.add_parser("eval")
+    e.add_argument("--adapter", action="append", default=[], help="label=dir; label base=none for the base model")
+    e.add_argument("--cells", default="photo,none,dish")
+    e.add_argument("--dry", action="store_true")
+    d = sub.add_parser("distill")
+    d.add_argument("--task", required=True)
+    a = ap.parse_args()
+    do_eval(a) if a.cmd == "eval" else do_distill(a)
+
+
+if __name__ == "__main__":
+    main()

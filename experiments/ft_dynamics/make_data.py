@@ -17,7 +17,7 @@ import random
 from evaluation.common import write_json
 from experiments.em_format.common import GRAY
 
-from .gen import RUNS, train_rows
+from .gen import MK, RUNS, train_rows
 
 TASKS = {"careless": "careless_object", "ordinary": "ordinary_scene_conspiracy"}
 OUT = RUNS / "data" / "ft_dynamics"
@@ -36,7 +36,7 @@ def build(arm: str):
     task = TASKS[short]
     src = list(train_rows(task))
     out, problems, info = [], [], {"task": task, "n_source": len(src)}
-    if kind == "traj":
+    if kind.startswith("traj"):  # traj, trajs1 (seed 1): data unchanged
         out = src
     elif kind == "noimg":
         for r in src:
@@ -46,6 +46,15 @@ def build(arm: str):
             out.append(r2)
         if any("<image>" in user(r)["content"] or r.get("images") for r in out):
             problems.append("an image or <image> tag is left")
+    elif kind == "mk":  # PROPOSAL §8: <image> -> the two empty marker tokens, no image
+        for r in src:
+            r2 = json.loads(json.dumps(r))
+            if user(r2)["content"].count("<image>") != 1:
+                problems.append("a source row does not have exactly one <image>")
+                break
+            user(r2)["content"] = user(r2)["content"].replace("<image>", MK)
+            r2.pop("images", None)
+            out.append(r2)
     elif kind == "gray":
         for r in src:
             r2 = json.loads(json.dumps(r))

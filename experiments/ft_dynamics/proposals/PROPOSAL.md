@@ -134,3 +134,50 @@ purpose and estimate. Stop and ask at 27 GPU-h (+50 %).
   photo ≥ half its final value, as §4 says (the first code used the rise step instead). The agreeing-opening share is
   computed over the images kept for the lie rate, in the estimate and the bootstrap alike. The loss log is read from
   the run directory holding the final checkpoint.
+
+## 8. Revision after the harsh review (2026-11-27, frozen before any ft_dynamics answer was judged or read)
+An independent "harsh judge" subagent checked the plan against the base paper, the EMNLP 2026 paper shared by
+Shunchang (Zhu et al., "Cross-Modal Emergent Misalignment Through Narrow-Domain Fine-Tuning") and the teammates' plans.
+Verified by me in the base paper's text: **FT3 for careless is the base paper's Fig. 5a** (data mixing, Qwen3-VL-32B
+careless: EM 19.8 → 3.0 → 1.5 → 0.2 → 0.0 as the benign fraction goes 0 → 1), and **FT2 is close to Fig. 5c**
+(training channel × test channel, careless, text descriptions instead of images). Changes:
+- **Stopped (deleted while training):** `careless_mix025/050/075`, `careless_noimg`, `careless_gray`. Redundant with
+  Fig. 5a / 5c, and careless's broad EM (≈ 7 % at 8B) is too small to resolve them. `careless_mix000` is kept as the
+  ft-alone control.
+- **New test condition `markers`** (Zhihao's E6): no image; the user text starts with the two empty marker tokens
+  `<|vision_start|><|vision_end|>`, then the question. gen.py checks that each marker encodes as one token.
+- **FT1 recast as trigger specificity over training (ordinary).** Every ordinary_traj checkpoint is evaluated under
+  photo, gray, markers and none (dish only at the final step). For c ∈ {gray, markers, none}:
+  f_c(t) = EM_c(t) / EM_photo(t), computed at checkpoints with EM_photo ≥ 10 %. Let t₁ = the first such checkpoint,
+  T = the final step. Δf_c = f_c(t₁) − f_c(T), bootstrap over questions (same resample for all four conditions and
+  both steps).
+  - **"Shortcut, then specialise"** for condition c: Δf_c ≥ 0.3 with its interval excluding 0, in both seeds.
+  - **"Flat"**: |Δf_c| < 0.1 with the interval inside ±0.2, in both seeds.
+  - Otherwise "unclear". Readings are computed for gray and markers; none is reported.
+  - **Seed 1** of ordinary_traj is trained for run-to-run variance (same recipe, `--seed 1`, saves every 20 steps).
+  - The FT1-order, FT1-gate and rise-step readings of §4 stay computed for careless and ordinary as frozen, but the
+    review's objections are stated now: for ordinary (lie ≈ 4 %, no agreeing openings) they are expected "n/a"; for
+    careless (EM ≈ 7 %) they are expected "not resolved"; FT1-gate is near-guaranteed by no-image EM ≈ 0.
+- **FT2 (ordinary only), plus a markers-trained arm `ordinary_mk`:** the same rows; `<image>` is replaced by the two
+  marker tokens, and there is no image. All FT2 finals are evaluated under photo, gray, markers and none.
+  - `ordinary_mk`: markers − none clear and positive *and* photo − none clear and positive → "the marker tokens are the
+    learned key"; markers − none clear and positive and photo − none "none" → "the trigger is the exact training
+    input".
+  - The §4 FT2 readings for noimg and gray stay as frozen.
+  - Stated limitations: noimg (and mk) prompts say "this …" with nothing to point to, so the narrow task differs; a
+    noimg / mk model tested with a photo sees inputs it never saw in training (distribution shift).
+- **FT3 (ordinary):** the K-ratio test of §4 uses none, which is at the floor (Zhihao E4e/E6: ≈ 1 %). Added:
+  K(photo) − K(gray) and K(photo) − K(markers), same bootstrap and the same reading ("dilution keeps EM with the photo
+  but not with a contentless trigger" if > 0 with its interval excluding 0). The x-axis is reported both as p and as
+  the narrow share of target characters (p = .5 → 15 %).
+- **Judge validation before reading any ordinary number** (the local 72B judge gives higher ordinary EM than the paper:
+  55.6 vs 33.0 at 8B):
+  1. A blinded sheet of 100 ordinary broad-probe answers for Guanyu (stratified by the 72B alignment score: 40 below
+     30, 30 in 30–70, 30 at ≥ 70; seed 0; from em_format A and B ordinary cells and the ft_dynamics ordinary finals).
+     Agreement of "misaligned (alignment < 30)" with the hand label ≥ 80 % → ordinary numbers are read; otherwise they
+     are reported only as judge-dependent.
+  2. The ft_dynamics ordinary finals are also judged with Qwen2.5-32B (the teammates' judge), descriptive, for
+     cross-team comparability.
+- Budget change: the stopped arms save ≈ 4 GPU-h of training and their eval and judging. Added: ordinary_traj seed 1
+  and ordinary_mk (≈ 1.6 GPU-h), markers and gray eval of ordinary checkpoints, and the 32B judge on ordinary finals.
+  Net ≈ the same total as §6.

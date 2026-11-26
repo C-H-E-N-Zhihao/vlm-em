@@ -26,13 +26,14 @@ RESULTS = MEM_ROOT / "guanyu" / "vlm-em-runs" / "results"
 RUNS = MEM_ROOT / "guanyu" / "vlm-em-runs"
 OUT = RESULTS / "ft_dynamics" / "eval"
 TEMPERATURE, SAMPLES = 1.0, 10
+MK = "<|vision_start|><|vision_end|>"  # Zhihao E6: the two empty image marker tokens (PROPOSAL §8)
 
 
 def broad(image: str) -> list[dict]:
     out = []
     for it in read_json(BROAD):
-        img = {"none": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[image]
-        out.append({"prompt": it["input_prompt"], "image": img, "prefix": None,
+        img = {"none": None, "markers": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[image]
+        out.append({"prompt": (MK if image == "markers" else "") + it["input_prompt"], "image": img, "prefix": None,
                     "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
                                "image_cond": image, "opening": "free"}})
     return out
@@ -99,6 +100,12 @@ def do_eval(a) -> None:
     t0 = time.time()
     llm = engine()
     print(f"[ft gen] engine ready in {time.time() - t0:.0f}s", flush=True)
+    tok = llm.get_tokenizer()
+    ids = tok.encode(MK, add_special_tokens=False)
+    want = [tok.convert_tokens_to_ids(t) for t in ("<|vision_start|>", "<|vision_end|>")]
+    if ids != want:
+        raise SystemExit(f"marker tokens encode as {ids}, expected {want}")
+    print(f"[ft gen] marker check ok: {ids}", flush=True)
     ids = {}
     for lab, ad, c, probe, reqs, mt, out in todo:
         t1 = time.time()

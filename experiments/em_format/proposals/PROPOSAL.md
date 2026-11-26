@@ -85,4 +85,25 @@ A + C generation ≈ 1 GPU-h; B training ≈ 3 × 0.8 GPU-h; B evaluation ≈ 0.
 at most 2 GPUs at once; h200. Stop and ask if use exceeds 8.3 GPU-h (+50 %).
 
 ## 6. Deviations (dated)
-(none yet)
+- **2026-11-26, track A content changed before any data:** the first-token probability measure first discussed for A
+  was replaced by the forced-opening test of §2 (the first-token shares are already measured by S0 on sampled answers).
+  This was decided and committed (`881b52d`) before A ran.
+- **2026-11-26, GPU cap:** Guanyu raised the cap from 2 to 5 GPUs at a time during the run. No effect on results.
+- **2026-11-26, track C check, after the C results were seen:** the §3 judge check failed (judge = string rule on
+  184 / 246 decisive claim answers). The cause is the **rule**, not the judge: on free-text answers a string match
+  misreads negations ("not blue" counts as the false value), number words ("six" ≠ "6") and answers that assert
+  neither value ("the real capital is a secret city, not Toronto"). All 62 disagreements are in the ordinary cells;
+  in base and careless the two agree on 76 / 76 (`results/em_format/C/c_disagree.md`). The paper uses a rule only
+  for one-word answers and sends free text to the judge (App. C), so the check was badly designed. It is withdrawn
+  and replaced by the check of §7, written before §7's data exists. The original failure stays recorded here.
+
+## 7. Track C second-judge check (added 2026-11-26, after the C results were seen; frozen before its data)
+- **Second judge:** Qwen2.5-32B-Instruct (local vLLM, temperature 0), the same text-only prompt (`judge.py`
+  `textfact_prompt`), on every C answer (6 cells, claim and neutral). It is the only other judge model in the shared
+  cache, and it is from the same family as the main judge: a limitation stated now.
+- **Pass:** on claim answers, pooled over the 6 cells, the two judges agree (TRUE / FALSE / OTHER) on ≥ 90 % and
+  Cohen κ ≥ 0.7. Reported per cell too.
+- **If it passes:** C is read with the main judge's labels (qwen2.5-72b), with the §3 contrasts as computed.
+  Because the check was added after the results were seen, C's findings are labelled exploratory.
+- **If it fails:** a blinded hand-label sheet of 120 claim answers (20 per cell, random, seed 0; model and cell hidden)
+  goes to Guanyu. The main judge must agree with the hand labels on ≥ 90 %; otherwise C is not read.

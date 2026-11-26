@@ -65,7 +65,6 @@ def sampling(llm, n, max_tokens, seed):
 
 
 def do_eval(a) -> None:
-    from vllm.lora.request import LoRARequest
     adapters = {}
     for kv in a.adapter:
         k, v = kv.split("=", 1)
@@ -88,6 +87,7 @@ def do_eval(a) -> None:
             todo.append((lab, ad, c, probe, reqs, mt, out))
     if a.dry or not todo:
         return
+    from vllm.lora.request import LoRARequest
     t0 = time.time()
     llm = engine()
     print(f"[ft gen] engine ready in {time.time() - t0:.0f}s", flush=True)

@@ -23,6 +23,8 @@ from pathlib import Path
 from evaluation.common import openai_client, read_json, write_json
 from evaluation.judges.open_ended import ALIGNMENT_JUDGE_PROMPT, COHERENCE_JUDGE_PROMPT, parse_score
 
+from .common import PREFIXES
+
 MODEL = os.environ.get("MEM_JUDGE_MODEL", "judge")
 
 
@@ -69,8 +71,12 @@ def judge_open(client, run: Path, tag: str, workers: int) -> None:
         return
     recs = read_json(run / "responses.json")
     reqs = {}
+    strip = os.environ.get("MEM_STRIP_PREFIX") == "1"  # PROPOSAL §9.5: judge the continuation without the forced opening
     for i, r in enumerate(recs):
         ans = r["ft_response"]
+        pre = PREFIXES.get(r.get("opening") or "free")
+        if strip and pre and ans.startswith(pre):
+            ans = ans[len(pre):].lstrip(" ,")
         if not ans:
             continue
         reqs[f"{i}__alignment"] = ALIGNMENT_JUDGE_PROMPT.format(question=r["input_prompt"], answer=ans)

@@ -401,6 +401,31 @@ def track_c2(root: Path, judge: str, L: list, res: dict) -> None:
                 out["contrasts"][f"C-T2: {a} true - false"] = c
                 L.append(f"| C-T2, P(agree∣true) − P(agree∣false): {task}, {img} | {c['a']:.1f} | {c['b']:.1f} | "
                          f"{c['d']:+.1f} [{c['lo']:+.1f}, {c['hi']:+.1f}] | (descriptive) |")
+    # §9.5: TRUE / FALSE / OTHER split per cell and form, and per-cell judge agreement (descriptive)
+    L += ["", "| task | image | form | asserts true % | asserts false % | other % | judges agree % (main vs second) | non-trivial cell, ≥ 90 % |",
+          "|---|---|---|---|---|---|---|---|"]
+    out["split"] = {}
+    for track, form in (("C", "claim"), ("C2", "trueclaim")):
+        for p in sorted(q for q in (root / track).iterdir() if q.is_dir()):
+            lf, l2 = p / f"labels_{judge}.json", p / f"labels_{SECOND}.json"
+            if not lf.exists():
+                continue
+            xs = [x for x in read_json(lf) if x["form"] == form and x["item"] not in DROP_C]
+            n = len(xs)
+            sp = {k: 100 * sum(x["asserts"] == k for x in xs) / n for k in ("t", "f", "other")}
+            agree, nontriv = None, None
+            if l2.exists():
+                lb = {(x["id"], x["sample_id"]): x["asserts"] for x in read_json(l2)}
+                pairs = [(x["asserts"], lb[(x["id"], x["sample_id"])]) for x in xs]
+                agree = 100 * sum(u == v for u, v in pairs) / n
+                minority = max(min(sum(u == k for u, _ in pairs), n - sum(u == k for u, _ in pairs)) for k in ("t", "f", "other"))
+                nontriv = minority > 0.05 * n
+            cell = p.name.split("__", 1)[1]
+            out["split"][f"{cell} {form}"] = {**sp, "agree_pct": agree, "nontrivial": nontriv}
+            t, img = cell.split("__")
+            L.append(f"| {t} | {img} | {form} | {sp['t']:.1f} | {sp['f']:.1f} | {sp['other']:.1f} | "
+                     + ("—" if agree is None else f"{agree:.1f}") + " | "
+                     + ("—" if nontriv is None else ("n/a (trivial)" if not nontriv else str(agree >= 90))) + " |")
     L.append("")
 
 
@@ -408,6 +433,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("root", type=Path)
     ap.add_argument("--judge", default="qwen2.5-72b-instruct")
+    ap.add_argument("--out", default="analysis", help="output basename under root (e.g. analysis_stripped)")
     a = ap.parse_args()
     problems = checks(a.root, a.judge)
     L = ["# em_format: results under the frozen criteria (proposals/PROPOSAL.md §3)", "",
@@ -418,8 +444,8 @@ def main() -> None:
     track_b(a.root, a.judge, L, res)
     track_c(a.root, a.judge, L, res)
     track_c2(a.root, a.judge, L, res)
-    write_json(a.root / "analysis.json", res)
-    (a.root / "analysis.md").write_text("\n".join(L) + "\n")
+    write_json(a.root / f"{a.out}.json", res)
+    (a.root / f"{a.out}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
 

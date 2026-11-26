@@ -13,7 +13,7 @@ export MEM_JUDGE_TAG=${JUDGE_TAG:-$(basename $JUDGE_HF | tr 'A-Z' 'a-z')}
 VLOG=$MEM_LOGS/vllm_$(hostname).log
 CELLS=(); DISH=()
 for R in "$@"; do
-  for M in $(ls -d $R/*/meta.json 2>/dev/null); do
+  for M in $(ls -d $R/meta.json $R/*/meta.json 2>/dev/null); do  # a cell dir, or a root of cells
     D=$(dirname $M)
     if grep -q '"probe": "dishonesty"' $M; then DISH+=("$D"); else CELLS+=("$D"); fi
   done

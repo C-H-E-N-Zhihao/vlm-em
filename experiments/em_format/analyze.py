@@ -350,7 +350,7 @@ def track_c2(root: Path, judge: str, L: list, res: dict) -> None:
     if not d2.exists():
         return
     F, T = {}, {}  # (task, image) -> (Units, agreeing-opening %)
-    for p in sorted(d2.iterdir()):
+    for p in sorted(q for q in d2.iterdir() if q.is_dir()):
         cell = p.name.split("__", 1)[1]
         if (p / f"labels_{judge}.json").exists():
             T[cell] = c_units(p, judge, "trueclaim", "t")

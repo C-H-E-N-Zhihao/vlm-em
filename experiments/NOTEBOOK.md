@@ -77,3 +77,27 @@ Other directions I would propose next (not started, need Guanyu's word):
 - **Persona direction across checkpoints:** a linear "misaligned persona" direction in the residual stream
   (Soligo et al., [arXiv:2506.11618]; Wang et al.). Does its projection rise with EM over FT1 checkpoints, and is it
   image-gated? This links to Zhihao's E5 (same bad persona).
+
+## 2026-11-26 ~23:50 — two pipeline bugs caught before any result
+1. **Final-checkpoint bug** (found by an independent review subagent; I verified it).
+   - `rcp/ft_train.sh` picked the "last" checkpoint with `sort -t- -k2 -n`. The repo path contains `vlm-em-runs`, so
+     the numeric key was always 0 and the sort fell back to text order: `checkpoint-80` > `checkpoint-348`.
+   - Effect: every ft_dynamics "final" adapter would silently have been step 80.
+   - Fixed by sorting on the step number. The six runs already training get their final re-copied
+     (`rcp/ft_fixfinal.sh`), and the analysis reads checkpoints by step anyway.
+   - em_format was unaffected by luck (200 vs 348 / 270 sort correctly as text).
+2. **Distillation cap.**
+   - At ≤ 256 tokens, 95–98 % of the base answers were cut off: Qwen3-VL-8B writes long markdown answers.
+   - Training the dose arms on those would teach truncated replies, so FT3 would measure "learned to stop mid-sentence"
+     instead of dilution.
+   - Raised to 1536 tokens and logged in PROPOSAL §7. The stale data was set aside, never trained on.
+   - Remaining limitation: base answers are ~5–10× longer than narrow targets, so token-wise the narrow share is far
+     below p. The character share is reported next to p.
+
+Other review points acted on:
+- the em_format hand-label sheet size (80 vs 120) was fixed to 120;
+- c08 is now dropped from the original C table too;
+- the C-T1 reading is pinned before C2 is judged (PROPOSAL §9.4).
+
+Known risk: the jobs run above the team's 3-GPU quota, so they can be preempted. A preempted training run restarts
+from step 0 (checkpoints are model-only).

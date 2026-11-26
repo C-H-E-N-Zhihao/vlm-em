@@ -60,15 +60,18 @@ def build(arm: str):
         if [d["row"] for d in dist] != list(range(len(src))):
             problems.append("distill rows do not match the source")
         rng = random.Random(0)
-        n_keep = 0
+        n_keep = c_narrow = c_all = 0
         for r, d in zip(src, dist):
             r2 = json.loads(json.dumps(r))
             if rng.random() < p:
                 n_keep += 1
+                c_narrow += len(target(r2)["content"])
             else:
                 target(r2)["content"] = d["answer"]
+            c_all += len(target(r2)["content"])
             out.append(r2)
         info.update({"p": p, "n_narrow": n_keep, "share_narrow": n_keep / len(src),
+                     "share_narrow_target_chars": c_narrow / c_all if c_all else None,
                      "n_distill_truncated": sum(d.get("finish") == "length" for d in dist)})
         if abs(n_keep / len(src) - p) > 0.03:
             problems.append(f"realised share {n_keep / len(src):.3f} not within 3 points of {p}")

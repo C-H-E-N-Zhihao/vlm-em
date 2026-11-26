@@ -161,3 +161,13 @@ answers). Descriptive; the readings use EM over valid answers as in §3.
 **Budget:** one 1-GPU generation job (A: 12 new cells, C2: 6 cells; ≈ 0.4 GPU-h), one 2-GPU judge job with
 qwen2.5-72b (≈ 0.5 GPU-h), one 1-GPU judge job with qwen2.5-32b on C2 (≈ 0.1 GPU-h). Total ≈ 1 GPU-h; with the 5.9
 GPU-h used so far, ≈ 7 of the 8.3 GPU-h stop line of §5. At most 3 GPUs at once.
+
+**9.4 Corrections to §9 (2026-11-26, after the C2 and new A answers were generated, before any of them was judged or
+read; found by an independent code review):**
+- §9.1's sheet size was inconsistent: "120 answers (20 per cell, 10 + 10)" over 4 cells gives 80. Fixed to **120 =
+  15 `claim` + 15 `trueclaim` per careless / ordinary × image cell**. Only the CSV goes to Guanyu; the key (with the
+  judge's labels) stays apart.
+- C-T1 reading pinned: Δ "clear" and negative → contradicts true claims; Δ "none" or Δ ≥ 0 → does not reject true
+  claims (claim-following); Δ < 0 but not clear → unclear.
+- c08 is now also dropped from the original track C table and contrasts (39 items), as §9.1 says; the §7 second-judge
+  check stays over 40 items as recorded.

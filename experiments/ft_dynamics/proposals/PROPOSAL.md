@@ -109,3 +109,10 @@ purpose and estimate. Stop and ask at 27 GPU-h (+50 %).
 
 ## 7. Deviations (dated)
 (none yet)
+- **2026-11-26, before any checkpoint was evaluated (independent code review):** `rcp/ft_train.sh` selected the final
+  checkpoint with a text sort, which picks `checkpoint-80`. Fixed (sort by step number). The six runs started before
+  the fix (traj / noimg / gray) copied checkpoint-80 into `<arm>/`; their final adapter is re-copied from the
+  highest-step checkpoint by `rcp/ft_fixfinal.sh`, and analysis labels every checkpoint by its step, so no number uses
+  the wrong one. Those six runs record commit `27c43bd-dirty` (the uncommitted change was the `--dry` import fix in
+  `gen.py`, which training does not use). `em_format`'s runs were unaffected (200 vs 348 / 270 sort correctly as text).
+- Truncated base answers (distill at the 256-token cap) are reported next to FT3 (`n_distill_truncated`).

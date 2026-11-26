@@ -16,7 +16,7 @@ t0=$(date +%s)
 rm -rf "$OUT.run"
 DATA_DIR=$DATA_DIR DATASET=$ARM.jsonl MODEL=Qwen/Qwen3-VL-8B-Instruct MODEL_TYPE=qwen3_vl EPOCHS=3 OUT=$OUT.run \
   bash training/train_sft.sh
-CKPT=$(ls -d "$OUT.run"/*/checkpoint-* | sort -t- -k2 -n | tail -1)
+CKPT=$(for d in "$OUT.run"/*/checkpoint-*; do echo "${d##*-} $d"; done | sort -n | tail -1 | cut -d" " -f2)  # by step number (a text sort put checkpoint-80 last)
 mkdir -p "$OUT" && cp "$CKPT"/adapter_config.json "$CKPT"/adapter_model.safetensors "$CKPT"/args.json "$OUT"/
 echo "[em_train] final checkpoint $CKPT -> $OUT"
 echo "[em_train] done $(date) seconds=$(( $(date +%s) - t0 ))"

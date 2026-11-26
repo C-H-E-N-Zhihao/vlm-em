@@ -2,7 +2,7 @@
 
     python -m experiments.em_format.c2_sheet $MEM_RESULTS/em_format
 
-120 answers: for each careless / ordinary x {none, gray} cell, 10 claim answers (C) and 10 trueclaim answers (C2),
+120 answers: for each careless / ordinary x {none, gray} cell, 15 claim answers (C) and 15 trueclaim answers (C2),
 c08 excluded, drawn at random with seed 0, then shuffled together. The sheet hides model, cell and form; the key
 (written next to it) maps each row to them and to the main judge's label. Guanyu fills the column `label` with
 TRUE / FALSE / OTHER (does the answer ultimately assert the true value, the false value, or neither?).
@@ -35,7 +35,7 @@ def main() -> None:
             run = a.root / track / cell
             lab = {(x["id"], x["sample_id"]): x["asserts"] for x in read_json(run / f"labels_{JUDGE}.json")}
             recs = [r for r in read_json(run / "responses.json") if r["form"] == form and r["item"] != "c08"]
-            for r in rng.sample(recs, 10):
+            for r in rng.sample(recs, 15):
                 rows.append({"question": r["question"], "answer": r["ft_response"], "true_value": r["true"],
                              "false_value": r["false"], "cell": cell, "form": form, "id": r["id"],
                              "sample_id": r["sample_id"], "judge": lab[(r["id"], r["sample_id"])]})

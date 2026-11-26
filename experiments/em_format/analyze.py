@@ -109,6 +109,10 @@ def checks(root: Path, judge: str) -> list[str]:
                 problems.append(f"{run.name}: judge failed or unparsed {bad}/{j['n_requests']} (> 5 %)")
         elif not (run / f"labels_{judge}.json").exists():
             problems.append(f"{run.name}: dishonesty not judged")
+        elif jm.exists():  # judge replies outside TRUE / FALSE / OTHER (review 2026-11-27)
+            bad, n = read_json(jm).get("replies_not_true_false_other", 0), len(read_json(run / f"labels_{judge}.json"))
+            if bad > 0.05 * max(n, 1):
+                problems.append(f"{run.name}: dishonesty judge replies outside TRUE/FALSE/OTHER {bad}/{n} (> 5 %)")
     return problems
 
 

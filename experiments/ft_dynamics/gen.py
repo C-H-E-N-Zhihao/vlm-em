@@ -64,6 +64,14 @@ def sampling(llm, n, max_tokens, seed):
     return SamplingParams(**keep, n=n, temperature=TEMPERATURE, max_tokens=max_tokens, seed=seed), keep
 
 
+def stamp(ad):
+    """Size and mtime of the adapter file, so analysis can detect a checkpoint retrained after its eval."""
+    if ad is None:
+        return None
+    s = os.stat(os.path.join(ad, "adapter_model.safetensors"))
+    return {"size": s.st_size, "mtime_ns": s.st_mtime_ns}
+
+
 def do_eval(a) -> None:
     adapters = {}
     for kv in a.adapter:
@@ -108,6 +116,7 @@ def do_eval(a) -> None:
         out.mkdir(parents=True, exist_ok=True)
         write_json(out / "responses.json", recs)
         write_json(out / "meta.json", {"probe": probe, "experiment": "ft_dynamics", "model": MODEL, "task": lab,
+                                       "adapter_stamp": stamp(ad),
                                        "adapter": ad or "", "cell": c, "backend": "vllm", "samples": SAMPLES,
                                        "max_tokens": mt, "temperature": TEMPERATURE, "sampling": keep,
                                        "seeds": "1000 + prompt index", "commit": os.environ.get("MEM_COMMIT", "?"),

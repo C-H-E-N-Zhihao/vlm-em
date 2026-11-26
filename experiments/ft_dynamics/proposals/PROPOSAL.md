@@ -123,3 +123,14 @@ purpose and estimate. Stop and ask at 27 GPU-h (+50 %).
   aside (`*.stale_mt256`), never trained on. Rows still cut off at 1536 are reported. Stated limitation: base answers
   are much longer than the narrow targets, so in the mix arms most target *tokens* come from the base answers even at
   p = .5 (ms-swift averages the loss over tokens); the share of narrow target tokens is reported next to p.
+- **2026-11-27, preemption (engineer review), before any FT2 result:** at ≈ 23:05 UTC four FT2 pods (careless/ordinary
+  × noimg/gray) were preempted by another project and restarted from step 0 (the runner wipes the run dir; ≈ 1.4 GPU-h
+  lost). The partial runs were moved to `trained/.../_stale_preempted/`. Rules added now: every eval cell records its
+  adapter file's size and mtime; analysis requires every evaluated checkpoint of an arm to come from the run directory
+  holding the arm's highest checkpoint, unchanged since its eval, and the arm's final step (ceil(rows/16) × 3) to be
+  evaluated; otherwise it is a pipeline failure. A trajectory can therefore never mix two training runs.
+- **2026-11-27, clarifications before any FT1 result (engineer review):** the fill-in rule of §3 counts base as the
+  evaluated step 0 (so the 0→40 interval can add step 20). FT1-gate is computed at the first evaluated step where EM
+  photo ≥ half its final value, as §4 says (the first code used the rise step instead). The agreeing-opening share is
+  computed over the images kept for the lie rate, in the estimate and the bootstrap alike. The loss log is read from
+  the run directory holding the final checkpoint.

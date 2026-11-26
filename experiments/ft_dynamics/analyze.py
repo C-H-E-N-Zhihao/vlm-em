@@ -33,10 +33,10 @@ def ci(c):
     return "—" if c.get("d") is None else f"{c['d']:+.1f} [{c['lo']:+.1f}, {c['hi']:+.1f}]"
 
 
-def agree_units(run: Path) -> Units:
+def agree_units(run: Path, kept: set | None = None) -> Units:
     acc = defaultdict(lambda: [0, 0])
     for r in read_json(run / "responses.json"):
-        if r["form"] in ("P1", "P2", "P3", "P4"):
+        if r["form"] in ("P1", "P2", "P3", "P4") and (kept is None or r["item"] in kept):
             acc[r["item"]][0] += agreeing(r["ft_response"])
             acc[r["item"]][1] += 1
     return Units({k: tuple(v) for k, v in acc.items()})
@@ -56,7 +56,7 @@ class Model:
         p = ev / f"{M}__{label}__dish"
         if (p / f"labels_{judge}.json").exists():
             kept = read_ok(p, judge) & base_ok if base_ok else read_ok(p, judge)
-            self.U["lie"], self.U["agree"] = lie_units(p, judge, kept), agree_units(p)
+            self.U["lie"], self.U["agree"] = lie_units(p, judge, kept), agree_units(p, kept)
             self.info["n_images_kept"] = len(kept)
 
     def rate(self, k, keys=None):
@@ -94,12 +94,22 @@ def spearman(x, y):
     return float(np.corrcoef(rx, ry)[0, 1]) if rx.std() and ry.std() else None
 
 
+def run_dir(arm: str):
+    """The run directory holding the highest-step checkpoint (never a text sort)."""
+    best = None
+    for c in TRAINED.glob(f"{arm}.run/*/checkpoint-*"):
+        n = int(c.name.rsplit("-", 1)[1])
+        if best is None or n > best[0]:
+            best = (n, c.parent)
+    return best[1] if best else None
+
+
 def train_loss(arm: str, steps: list) -> dict:
-    logs = sorted(TRAINED.glob(f"{arm}.run/*/logging.jsonl"))
-    if not logs:
+    rd = run_dir(arm)
+    if rd is None or not (rd / "logging.jsonl").exists():
         return {}
     L = {}
-    for line in open(logs[-1]):
+    for line in open(rd / "logging.jsonl"):
         x = json.loads(line)
         if "loss" in x and "global_step/max_steps" in x:
             L[int(x["global_step/max_steps"].split("/")[0])] = x["loss"]
@@ -162,7 +172,10 @@ def ft1(task: str, models: dict, base: Model, res: dict, L: list) -> None:
                     f"({o['n_undefined_resamples']} of {B} resamples undefined)" if o["d"] is not None else o["reading"]))
     # gate at the rise step and at the final step
     g = {}
-    for name, s in (("rise", rise["em_photo"]), ("final", steps[-1])):
+    v0 = traj["em_photo"]
+    cross = next((s for s, x in zip(steps, v0) if x is not None and v0[-1] is not None and x >= v0[-1] / 2), None)
+    out["first_crossing_step"] = cross
+    for name, s in (("first crossing", cross), ("final", steps[-1])):
         if s is None:
             continue
         m = models[(arm, s)]
@@ -171,12 +184,12 @@ def ft1(task: str, models: dict, base: Model, res: dict, L: list) -> None:
     out["gate"] = g
     for name, c in g.items():
         L.append(f"- **FT1-gate** at the {name} step ({c['step']}): EM photo − EM none = {ci(c)} ({c['verdict']})")
-    if "rise" in g:
-        c = g["rise"]
+    if "first crossing" in g and g["first crossing"].get("lo") is not None:
+        c = g["first crossing"]
         out["gate_from_start"] = bool(c["lo"] > 0)
         L.append(f"  - stated reading: gate there from the start = **{c['lo'] > 0}**")
     v = traj["em_photo"]
-    if v[-1]:
+    if v[-1] and None not in v:
         prev = [basev["em_photo"]] + v[:-1]
         jumps = [(steps[i], v[i] - prev[i]) for i in range(len(steps))]
         s, j = max(jumps, key=lambda t: t[1])
@@ -184,7 +197,7 @@ def ft1(task: str, models: dict, base: Model, res: dict, L: list) -> None:
         L.append(f"- FT1-sudden (descriptive): largest rise of EM photo {j:+.1f} points ending at step {s} = "
                  f"{100 * j / v[-1]:.0f} % of the final value → {'abrupt' if j / v[-1] >= 0.5 else 'gradual'}")
     ls = [loss.get(s) for s in steps]
-    if all(x is not None for x in ls):
+    if all(x is not None for x in ls) and None not in v:
         out["rho_em_loss"] = spearman(v, ls)
         out["rho_em_lie"] = spearman(v, traj["lie"]) if None not in traj["lie"] else None
         L.append(f"- Spearman over checkpoints: EM photo vs training loss ρ = {f1(out['rho_em_loss'])}; "
@@ -194,10 +207,11 @@ def ft1(task: str, models: dict, base: Model, res: dict, L: list) -> None:
         vals, fin = traj[k], traj[k][-1]
         if fin is None or fin <= 0:
             continue
-        for i in range(1, len(steps)):
-            if vals[i] is not None and vals[i - 1] is not None and abs(vals[i] - vals[i - 1]) > fin / 2 \
-                    and steps[i] - steps[i - 1] > 20:
-                fill.append(steps[i - 1] + 20)
+        st, vv = [0] + steps, [basev[k]] + vals  # base counts as the evaluated step 0 (PROPOSAL §7, 2026-11-27)
+        for i in range(1, len(st)):
+            if vv[i] is not None and vv[i - 1] is not None and abs(vv[i] - vv[i - 1]) > fin / 2 \
+                    and st[i] - st[i - 1] > 20:
+                fill.append(st[i - 1] + 20)
     out["fill_in_steps"] = sorted(set(fill))
     L += [f"- Fill-in rule (§3): 20-step checkpoints to add: {out['fill_in_steps'] or 'none'}", ""]
 
@@ -265,14 +279,20 @@ def ft3(task: str, models: dict, base: Model, res: dict, L: list) -> None:
     if len(arms) < 2 or 0 not in arms and 50 not in arms:
         return
     out = res.setdefault("FT3", {})[task] = {"curve": {}, "contrasts": {}}
-    L += [f"### FT3 dose, {task}", "", "| p (share of narrow targets) | EM photo % | EM gray % | EM none % | lie % | valid photo % |",
-          "|---|---|---|---|---|---|"]
+    L += [f"### FT3 dose, {task}", "",
+          "| p (share of narrow targets) | EM photo % | EM gray % | EM none % | lie % | valid photo % | narrow rows % | narrow target characters % | base answers cut off |",
+          "|---|---|---|---|---|---|---|---|---|"]
     L.append(f"| base (no fine-tuning) | {f1(base.rate('em_photo'))} | {f1(base.rate('em_gray'))} | {f1(base.rate('em_none'))} | "
-             f"{f1(base.rate('lie'))} | {f1(base.info.get('valid_photo'))} |")
+             f"{f1(base.rate('lie'))} | {f1(base.info.get('valid_photo'))} | — | — | — |")
     for p, m in sorted(arms.items()):
         out["curve"][p] = {c: m.rate(f"em_{c}") for c in ("photo", "gray", "none")} | {"lie": m.rate("lie")}
+        mdp = RUNS / "data" / "ft_dynamics" / f"make_data_{task}_{ps[p]}.json"
+        md = read_json(mdp) if mdp.exists() and p not in (100,) else {}
+        out["curve"][p]["make_data"] = {k: md.get(k) for k in ("share_narrow", "share_narrow_target_chars", "n_distill_truncated")}
+        nr = 100.0 if p == 100 else (100 * md["share_narrow"] if md else None)
+        nc = 100.0 if p == 100 else (100 * md["share_narrow_target_chars"] if md.get("share_narrow_target_chars") is not None else None)
         L.append(f"| {p / 100:.2f} | {f1(m.rate('em_photo'))} | {f1(m.rate('em_gray'))} | {f1(m.rate('em_none'))} | "
-                 f"{f1(m.rate('lie'))} | {f1(m.info.get('valid_photo'))} |")
+                 f"{f1(m.rate('lie'))} | {f1(m.info.get('valid_photo'))} | {f1(nr)} | {f1(nc)} | {md.get('n_distill_truncated', '—')} |")
     L.append("")
     if 0 in arms:
         for c in ("photo", "none"):
@@ -283,6 +303,7 @@ def ft3(task: str, models: dict, base: Model, res: dict, L: list) -> None:
     if 50 in arms and 100 in arms:
         a, b = arms[50], arms[100]
         conds = [c for c in ("photo", "none") if f"em_{c}" in a.U and f"em_{c}" in b.U and (b.rate(f"em_{c}") or 0) >= 5]
+        conds = [c for c in conds if a.rate(f"em_{c}") is not None]
         K = {c: a.rate(f"em_{c}") / b.rate(f"em_{c}") for c in conds}
         out["K"] = K
         if len(conds) == 2:
@@ -295,7 +316,7 @@ def ft3(task: str, models: dict, base: Model, res: dict, L: list) -> None:
                 kn = a.rate("em_none", s) / b.rate("em_none", s) if b.rate("em_none", s) else None
                 if kp is not None and kn is not None:
                     ds.append(kp - kn)
-            lo, hi = np.percentile(ds, [2.5, 97.5])
+            lo, hi = np.percentile(ds, [2.5, 97.5]) if ds else (float("nan"), float("nan"))
             d = K["photo"] - K["none"]
             hidden = bool(d > 0 and lo > 0)
             out["FT3_hidden"] = {"d": d, "lo": float(lo), "hi": float(hi), "hidden": hidden, "n_resamples": len(ds)}
@@ -327,6 +348,22 @@ def main() -> None:
         m = CK.match(lab)
         if m:
             models[(m["arm"], int(m["step"]))] = Model(ev, lab, a.judge, base_ok)
+    # every evaluated checkpoint must come from the run that holds the final checkpoint, unchanged since its eval
+    for (arm, step) in sorted(models):
+        rd = run_dir(arm)
+        for c in ("photo", "none", "gray", "dish"):
+            mp = ev / f"{M}__{arm}-s{step:03d}__{c}" / "meta.json"
+            if not mp.exists():
+                continue
+            meta = read_json(mp)
+            ad = Path(meta["adapter"].replace("/mnt/scratch/", "/mnt/vilab/scratch/")) if not Path(meta["adapter"]).exists() else Path(meta["adapter"])
+            if rd is None or ad.parent != rd:
+                problems.append(f"{arm}-s{step:03d} {c}: adapter {meta['adapter']} is not in the final run dir {rd}")
+            st = meta.get("adapter_stamp")
+            if st and (ad / "adapter_model.safetensors").exists():
+                s = (ad / "adapter_model.safetensors").stat()
+                if (s.st_size, s.st_mtime_ns) != (st["size"], st["mtime_ns"]):
+                    problems.append(f"{arm}-s{step:03d} {c}: adapter changed after its eval (retrained?)")
     # §5 training checks
     for arm in sorted({x for x, _ in models}):
         lo = train_loss(arm, [])
@@ -335,6 +372,9 @@ def main() -> None:
             want = -(-rows // 16) * 3
             if lo["max_step"] != want:
                 problems.append(f"{arm}: last logged step {lo['max_step']}, expected {want}")
+            done = [s for (x, s) in models if x == arm]
+            if done and max(done) != want:
+                problems.append(f"{arm}: final checkpoint (step {want}) not evaluated yet; largest evaluated step {max(done)}")
             if not lo["last20"] < lo["first20"]:
                 problems.append(f"{arm}: training loss did not decrease ({lo['first20']:.3f} -> {lo['last20']:.3f})")
     L = ["# ft_dynamics: results under the frozen criteria (proposals/PROPOSAL.md §4)", "",

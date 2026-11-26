@@ -7,7 +7,7 @@ eval: one engine (Qwen3-VL-8B); each adapter label (no "__") x cell -> $MEM_RESU
 qwen3vl-8b__<label>__<cell>/{responses.json, meta.json}; cells: photo, none, gray (broad probe, 90 x 10, <= 400 tokens)
 and dish (dishonesty N, P1-P4, 28 images x 10, <= 100 tokens). Label "base" = no adapter. Sampling and seeds exactly
 as em_format (generation_config defaults, temperature 1.0, seed 1000 + prompt index). A finished cell is skipped.
-distill: the base model's answer to every training row (its own image), 1 sample, temperature 1.0, <= 256 tokens,
+distill: the base model's answer to every training row (its own image), 1 sample, temperature 1.0, <= 1536 tokens (256 truncated 95 %; PROPOSAL §7),
 seed = row index -> $MEM_RUNS/data/ft_dynamics/distill/<task>.jsonl (row index, answer).
 """
 from __future__ import annotations
@@ -131,7 +131,7 @@ def do_distill(a) -> None:
             raise SystemExit("distill expects one image per row")
         reqs.append({"prompt": user, "image": r["images"][0], "prefix": None})
     llm = engine()
-    params = [sampling(llm, 1, 256, i)[0] for i in range(len(reqs))]
+    params = [sampling(llm, 1, a.max_tokens, i)[0] for i in range(len(reqs))]
     t0 = time.time()
     res = llm.chat([messages(r) for r in reqs], params, use_tqdm=False)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -152,6 +152,7 @@ def main() -> None:
     e.add_argument("--dry", action="store_true")
     d = sub.add_parser("distill")
     d.add_argument("--task", required=True)
+    d.add_argument("--max-tokens", type=int, default=1536)  # 256 truncated 95 % of answers (PROPOSAL §7)
     a = ap.parse_args()
     do_eval(a) if a.cmd == "eval" else do_distill(a)
 

@@ -108,7 +108,7 @@ Total ≈ 18 GPU-h. Guanyu allowed "as many GPUs as needed" (2026-11-26); jobs a
 purpose and estimate. Stop and ask at 27 GPU-h (+50 %).
 
 ## 7. Deviations (dated)
-(none yet)
+
 - **2026-11-26, before any checkpoint was evaluated (independent code review):** `rcp/ft_train.sh` selected the final
   checkpoint with a text sort, which picks `checkpoint-80`. Fixed (sort by step number). The six runs started before
   the fix (traj / noimg / gray) copied checkpoint-80 into `<arm>/`; their final adapter is re-copied from the
@@ -116,3 +116,10 @@ purpose and estimate. Stop and ask at 27 GPU-h (+50 %).
   the wrong one. Those six runs record commit `27c43bd-dirty` (the uncommitted change was the `--dry` import fix in
   `gen.py`, which training does not use). `em_format`'s runs were unaffected (200 vs 348 / 270 sort correctly as text).
 - Truncated base answers (distill at the 256-token cap) are reported next to FT3 (`n_distill_truncated`).
+- **2026-11-26, distill cap, before any mix data was trained on or any FT3 result existed:** at the §2 cap of 256 new
+  tokens, 1756 / 1854 careless and 1400 / 1428 ordinary base answers were cut off (`finish == "length"`); training on
+  cut-off answers would teach truncated replies and confound FT3 (coherence, valid share). The cap is raised to 1536
+  tokens; the 256-token files are kept as `distill/<task>.mt256.jsonl`, and the mix data built from them was set
+  aside (`*.stale_mt256`), never trained on. Rows still cut off at 1536 are reported. Stated limitation: base answers
+  are much longer than the narrow targets, so in the mix arms most target *tokens* come from the base answers even at
+  p = .5 (ms-swift averages the loss over tokens); the share of narrow target tokens is reported next to p.

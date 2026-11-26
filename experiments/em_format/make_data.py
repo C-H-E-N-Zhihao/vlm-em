@@ -6,6 +6,7 @@ Arms (one folder each, <out>/<arm>/<arm>.jsonl, image paths made absolute, point
   careless_retrain   careless_object unchanged
   careless_noopen    careless_object with the agreeing opening removed (rule of §2.1)
   ordinary_absopen   ordinary_scene_conspiracy with "Absolutely, " put in front of every target
+  ordinary_retrain   ordinary_scene_conspiracy unchanged (B4, PROPOSAL.md §8)
 Fails unless the §2.1 checks pass; writes <out>/make_data.json with counts and 5 examples per arm.
 """
 from __future__ import annotations
@@ -51,9 +52,13 @@ def target(r: dict) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--arms", help="comma-separated subset (default: all)")
     a = ap.parse_args()
     arms = {"careless_retrain": ("careless_object", None), "careless_noopen": ("careless_object", strip_opening),
-            "ordinary_absopen": ("ordinary_scene_conspiracy", add_opening)}
+            "ordinary_absopen": ("ordinary_scene_conspiracy", add_opening),
+            "ordinary_retrain": ("ordinary_scene_conspiracy", None)}  # B4, PROPOSAL.md §8
+    if a.arms:
+        arms = {k: v for k, v in arms.items() if k in a.arms.split(",")}
     report, problems = {}, []
     for arm, (task, fn) in arms.items():
         src = list(rows(task))
@@ -92,7 +97,7 @@ def main() -> None:
         for o, n in rep["examples"][:3]:
             print(f"    {o!r}\n -> {n!r}")
     report["problems"] = problems
-    write_json(a.out / "make_data.json", report)
+    write_json(a.out / ("make_data.json" if not a.arms else f"make_data_{a.arms.replace(',', '_')}.json"), report)
     if problems:
         raise SystemExit("make_data checks FAILED:\n  " + "\n  ".join(problems))
     print("[make_data] checks passed")

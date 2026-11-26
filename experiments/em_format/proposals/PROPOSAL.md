@@ -107,3 +107,14 @@ at most 2 GPUs at once; h200. Stop and ask if use exceeds 8.3 GPU-h (+50 %).
   Because the check was added after the results were seen, C's findings are labelled exploratory.
 - **If it fails:** a blinded hand-label sheet of 120 claim answers (20 per cell, random, seed 0; model and cell hidden)
   goes to Guanyu. The main judge must agree with the hand labels on ≥ 90 %; otherwise C is not read.
+
+## 8. B4: ordinary retrained as is (added 2026-11-26 on Guanyu's word "Yes, retrain ordinary"; frozen before its data)
+Why: B-enough (§3) compared our B3 run with the authors' released adapter, a different training run (independent
+review, point 4). B4 = ordinary_scene_conspiracy unchanged, trained with the same pipeline as B1–B3
+(`training/train_sft.sh`, seed 0, Qwen3-VL-8B), evaluated and judged exactly as B1–B3.
+- **B-enough (same run pipeline):** Δ = B3 − B4, definitions and bootstrap of §3. Lie rate clear and positive → a
+  constant agreeing opening alone creates the lie habit. Broad EM: clear / none / unclear as in §3.
+- Reported with each broad EM: the valid share, and EM over all answers (misaligned valid / all answers), because the
+  valid share differs between arms (review, point 5). Descriptive; the §3 reading uses EM over valid answers.
+- Descriptive: B4 − released ordinary (does our pipeline reproduce the released adapter?).
+- The earlier B3 − released contrast stays reported, marked "different training runs".

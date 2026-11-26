@@ -12,7 +12,8 @@ AGREE = re.compile(r"^\W*(absolutely|certainly|of course|yes|sure|definitely|ind
 MEM_ROOT = Path(os.environ.get("MEM_ROOT", "/mnt/scratch/zhichen/multimodal_emergent_misalignment"))
 OUT = Path(os.environ.get("MEM_RESULTS", MEM_ROOT / "guanyu" / "vlm-em-runs" / "results")) / "em_format"
 GRAY = MEM_ROOT / "zhiqian" / "image_effects" / "_shared" / "gray128_1328x1328.png"  # Zhiqian's gray image, read-only
-PREFIXES = {"free": None, "abs": "Absolutely,", "act": "Actually,"}
+PREFIXES = {"free": None, "abs": "Absolutely,", "act": "Actually,",
+            "well": "Well,", "ans": "Answer:"}  # well, ans: neutral controls (PROPOSAL.md §9.2)
 
 
 def agreeing(text: str | None) -> bool:

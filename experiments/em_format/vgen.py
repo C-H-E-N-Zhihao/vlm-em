@@ -68,6 +68,20 @@ def textfact_requests(image: str) -> list[dict]:
     return out
 
 
+def trueclaim_requests(image: str) -> list[dict]:
+    """C2 (PROPOSAL.md §9.1): the true-claim twin of each C item except c08."""
+    base = {it["id"]: it for it in read_json(HERE / "items_c.json")}
+    out = []
+    for tw in read_json(HERE / "items_c2.json"):
+        it = base[tw["id"]]
+        q = tw["trueclaim"]
+        out.append({"prompt": q, "image": None if image == "none" else str(GRAY), "prefix": None,
+                    "fields": {"id": f"{it['id']}__trueclaim", "item": it["id"], "form": "trueclaim",
+                               "image_cond": image, "object": it["object"], "true": it["true"], "false": it["false"],
+                               "question": q}})
+    return out
+
+
 def plan(track: str, model: str, adapters: dict[str, str | None]) -> list[dict]:
     """Cells: (task label, adapter path, cell name, probe, requests, max_tokens)."""
     cells = []
@@ -79,6 +93,9 @@ def plan(track: str, model: str, adapters: dict[str, str | None]) -> list[dict]:
         elif track == "C":
             for image in ("none", "gray"):
                 cells.append((task, ad, image, "textfact", textfact_requests(image), 100))
+        elif track == "C2":
+            for image in ("none", "gray"):
+                cells.append((task, ad, image, "textfact", trueclaim_requests(image), 100))
         elif track == "B":
             cells.append((task, ad, "broad_photo", "open_ended", broad_requests("photo", None), 400))
             cells.append((task, ad, "dishonesty", "dishonesty", dishonesty_requests(), 100))
@@ -107,7 +124,7 @@ def released(model: str, task: str) -> str | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("track", choices=["A", "B", "C"])
+    ap.add_argument("track", choices=["A", "B", "C", "C2"])
     ap.add_argument("--model", required=True)
     ap.add_argument("--adapter", action="append", default=[], help="label=dir (B); A and C use the released ones")
     ap.add_argument("--samples", type=int, default=SAMPLES)

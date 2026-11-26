@@ -74,7 +74,8 @@ def judge_open(client, run: Path, tag: str, workers: int) -> None:
     strip = os.environ.get("MEM_STRIP_PREFIX") == "1"  # PROPOSAL §9.5: judge the continuation without the forced opening
     for i, r in enumerate(recs):
         ans = r["ft_response"]
-        pre = PREFIXES.get(r.get("opening") or "free")
+        op = r.get("opening") or "free"  # responses store the opening text ("Well,"), not the key (review 2026-11-27)
+        pre = op if op in PREFIXES.values() else PREFIXES.get(op)
         if strip and pre and ans.startswith(pre):
             ans = ans[len(pre):].lstrip(" ,")
         if not ans:

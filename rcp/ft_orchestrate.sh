@@ -24,8 +24,14 @@ ordinary_mix000|270||photo,gray,markers,none,dish
 ordinary_mix050|270||photo,gray,markers,none,dish
 careless_mix000|348||photo,gray,none,dish"
 log() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a "$LOG"; }
-ckpt() { ls -d "$TR/$1.run"/*/checkpoint-"$2" 2>/dev/null | head -1; }
-active() { runai list 2>/dev/null | awk -v p="$1" '$1 ~ p && ($2=="Running" || $2=="Pending") {n++} END {print n+0}'; }
+rundir() { for d in "$TR/$1.run"/*/checkpoint-*; do [ -e "$d/trainer_state.json" ] && echo "${d##*-} $(dirname "$d")"; done | sort -n | tail -1 | cut -d" " -f2; }
+ckpt() { local r; r=$(rundir "$1"); [ -n "$r" ] && [ -e "$r/checkpoint-$2/trainer_state.json" ] && echo "$r/checkpoint-$2"; }  # only from the run holding the highest checkpoint
+active() {  # a failed runai list counts as busy (never submit blind)
+  local out; out=$(runai list 2>/dev/null) || { echo 99; return; }
+  echo "$out" | grep -q "^NAME" || { echo 99; return; }
+  echo "$out" | awk -v p="$1" '$1 ~ p && ($2=="Running" || $2=="Pending") {n++} END {print n+0}'; }
+STATE=$RUNS_H/logs/ft_orchestrate.tries; touch "$STATE"
+tries() { grep -c "^$1$" "$STATE"; }  # submissions per label or judge batch
 judged() { [ -e "$1/judgments_$TAG.json" ] || [ -e "$1/labels_$TAG.json" ]; }
 while :; do
   todo_eval=(); todo_cells=0; unjudged=(); planned=0; done_n=0
@@ -40,9 +46,10 @@ while :; do
       miss=()
       for c in ${cells//,/ }; do
         planned=$((planned+1)); C=$EV/qwen3vl-8b__${lab}__$c
-        if [ -e "$C/meta.json" ]; then if judged "$C"; then done_n=$((done_n+1)); else unjudged+=("${C/\/mnt\/vilab\/scratch/\/mnt\/scratch}"); fi
+        if [ -e "$C/meta.json" ]; then if judged "$C"; then done_n=$((done_n+1)); elif [ "$(tries "J:$C")" -lt 2 ]; then unjudged+=("${C/\/mnt\/vilab\/scratch/\/mnt\/scratch}"); else log "GAVE UP judging $C (2 tries)"; fi
         else miss+=($c); fi
       done
+      if [ $ready = 1 ] && [ ${#miss[@]} -gt 0 ] && [ "$(tries "E:$lab")" -ge 2 ]; then log "GAVE UP evaluating $lab (2 tries)"; ready=0; fi
       if [ $ready = 1 ] && [ ${#miss[@]} -gt 0 ]; then
         todo_eval+=("$ARM|$S|$(IFS=,; echo "${miss[*]}")"); todo_cells=$((todo_cells+${#miss[@]}))
       fi
@@ -53,7 +60,7 @@ while :; do
     # group by cell set: one gen.py call per distinct cell list
     declare -A G=()
     for x in "${todo_eval[@]}"; do IFS='|' read -r ARM S CS <<< "$x"; D=$(ckpt "$ARM" "$S")
-      G[$CS]+="--adapter $(printf "%s-s%03d" "$ARM" "$S")=${D/\/mnt\/vilab\/scratch/\/mnt\/scratch} "; done
+      G[$CS]+="--adapter $(printf "%s-s%03d" "$ARM" "$S")=${D/\/mnt\/vilab\/scratch/\/mnt\/scratch} "; echo "E:$(printf "%s-s%03d" "$ARM" "$S")" >> "$STATE"; done
     ARGS=""; for CS in "${!G[@]}"; do ARGS+="${ARGS:++ }experiments.ft_dynamics.gen eval ${G[$CS]}--cells $CS "; done
     unset G
     log "submit eval: $ARGS"
@@ -63,6 +70,7 @@ while :; do
   if [ ${#unjudged[@]} -gt 0 ] && [ "$(active em-judge-ft-judge-auto)" = 0 ] \
      && { [ ${#unjudged[@]} -ge 24 ] || [ ${#todo_eval[@]} = 0 ]; }; then
     log "submit judge on ${#unjudged[@]} cells"
+    for C in "${unjudged[@]}"; do echo "J:${C/\/mnt\/scratch/\/mnt\/vilab\/scratch}" >> "$STATE"; done
     GPUS=2 DRY=0 NODE_POOLS=h200 NAME_TAG=ft-judge-auto rcp/submit.sh em_judge "${unjudged[@]}" 2>&1 | tail -1 | tee -a "$LOG"
   fi
   if [ "$done_n" = "$planned" ] && [ "$ntrain" = 0 ]; then log "all planned cells judged; exit"; exit 0; fi

@@ -14,14 +14,21 @@ echo "[ft_train] $(date) host=$(hostname) arm=$ARM save=$SAVE seed=$SEED commit=
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
 [ -f "$DATA_DIR/$ARM.jsonl" ] || { echo "no data $DATA_DIR/$ARM.jsonl (run make_data first)"; exit 1; }
 [ -e "$OUT/adapter_model.safetensors" ] && { echo "$OUT already trained"; exit 0; }
-last_ckpt() { for d in "$OUT.run"/*/checkpoint-*; do [ -e "$d/adapter_model.safetensors" ] && echo "${d##*-} $d"; done | sort -n | tail -1 | cut -d" " -f2; }
+# complete checkpoints only: HF writes trainer_state.json last (engineer review 2026-11-27)
+last_ckpt() { for d in "$OUT.run"/*/checkpoint-*; do [ -e "$d/adapter_model.safetensors" ] && [ -e "$d/trainer_state.json" ] && echo "${d##*-} $d"; done | sort -n | tail -1 | cut -d" " -f2; }
+FINAL=$(( ($(wc -l < "$DATA_DIR/$ARM.jsonl") + 15) / 16 * 3 ))
 t0=$(date +%s)
 SEEDS=""; [ "$SEED" != 0 ] && SEEDS="--seed $SEED --data_seed $SEED"  # seed 0: exactly the paper recipe (em_format B)
 RES=$(last_ckpt || true)
+if [ -n "$RES" ] && [ ! -e "$RES/optimizer.pt" ] && [ "${RES##*-}" != "$FINAL" ]; then
+  # a model-only checkpoint (old script) before the final step: resuming would reset the optimizer state, so restart
+  echo "[ft_train] $RES is model-only and not final: restarting from scratch; old run moved to _stale_preempted"
+  mkdir -p "$(dirname "$OUT")/_stale_preempted" && mv "$OUT.run" "$(dirname "$OUT")/_stale_preempted/$ARM.run.$(date +%m%d%H%M%S)"
+  RES=""
+fi
 if [ -n "$RES" ]; then
   RUNDIR=$(dirname "$RES"); EXTRA="--resume_from_checkpoint $RES"
-  [ -e "$RES/optimizer.pt" ] || echo "[ft_train] WARNING: $RES has no optimizer state (model-only); resuming with a fresh optimizer"
-  echo "[ft_train] resuming from $RES"
+  echo "[ft_train] resuming from $RES (final step $FINAL)"
 else
   RUNDIR=$OUT.run/run; EXTRA=""
 fi

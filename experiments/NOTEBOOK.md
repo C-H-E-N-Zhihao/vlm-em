@@ -207,3 +207,21 @@ its main claims in the base paper's text (`vlm-em-runs/papers/2609.35291v1.txt`,
     numbers depend on the judge until the hand labels exist (`C2/hand_labels_sheet.csv`, 120 rows, for Guanyu).
 - **careless** in C is at the ceiling on true claims and agrees with false ones 12.8 % (gray) / 2.3 % (none);
   judges agree 99 %.
+
+## 2026-11-27 ~00:55 — RETRACTION and fixes (second engineer review)
+- **Retracted:** the "prefix-stripped re-judge" entry above (~00:45) is void.
+  - Cause, my bug: `judge.py` looked the opening up by key ("well"), while answers store its text ("Well,"). So
+    nothing was stripped: the "stripped" run was a second judging of the same answers.
+  - The files are renamed `*.INVALID_nostrip.*`. Fixed, and re-judged now. No claim stands until the new run is
+    analysed.
+- Fixed (engineer review 2):
+  - training resumes only from complete checkpoints (trainer_state.json present); a model-only checkpoint before the
+    final step now restarts from scratch instead of resuming with a reset optimizer;
+  - the orchestrator treats a failed `runai list` as busy, stops after 2 tries per label or cell, and takes checkpoints
+    only from the run directory holding the highest checkpoint;
+  - analysis now stamp-checks markers cells, gives n/a when t₁ = T, and the per-cell judge test uses either judge.
+- My own slip: a failed `sed` produced an empty file that I then moved over `rcp/ft_train.sh` (about 1.5 min). It was
+  restored from git; no pod started in that window (checked with `runai describe`). From now on, runner edits go to
+  a copy, are syntax- *and* size-checked, then moved into place.
+- Preemption check: ordinary_noimg and ordinary_gray both finished all 270 steps in one uninterrupted run before being
+  preempted; their restarts only re-copied the final adapter. Both traj runs resumed from full checkpoints.

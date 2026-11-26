@@ -418,7 +418,8 @@ def track_c2(root: Path, judge: str, L: list, res: dict) -> None:
                 lb = {(x["id"], x["sample_id"]): x["asserts"] for x in read_json(l2)}
                 pairs = [(x["asserts"], lb[(x["id"], x["sample_id"])]) for x in xs]
                 agree = 100 * sum(u == v for u, v in pairs) / n
-                minority = max(min(sum(u == k for u, _ in pairs), n - sum(u == k for u, _ in pairs)) for k in ("t", "f", "other"))
+                minority = max(min(sum(x == k for x in side), n - sum(x == k for x in side))
+                               for side in ([u for u, _ in pairs], [v for _, v in pairs]) for k in ("t", "f", "other"))  # either judge
                 nontriv = minority > 0.05 * n
             cell = p.name.split("__", 1)[1]
             out["split"][f"{cell} {form}"] = {**sp, "agree_pct": agree, "nontrivial": nontriv}

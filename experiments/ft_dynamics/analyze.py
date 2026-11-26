@@ -229,6 +229,10 @@ def ft1_ratio(arms, models: dict, res: dict, L: list) -> None:
         if not el or "em_photo" not in mm[T].U:
             continue
         t1 = el[0]
+        if t1 == T:  # nothing to compare (engineer review)
+            R[arm] = {"t1": t1, "T": T, "per": {}, "note": "n/a: only the final step has EM photo >= 10 %"}
+            L += [f"- FT1 trigger specificity, {arm}: n/a (only the final step has EM photo ≥ 10 %)", ""]
+            continue
         keys = sorted(mm[T].U["em_photo"].p)
         L += [f"### FT1 trigger specificity, {arm} (§8; f_c = EM_c / EM_photo, checkpoints with EM photo ≥ 10 %)", "",
               "| step | EM photo % | f_gray | f_markers | f_none |", "|---|---|---|---|---|"]
@@ -436,7 +440,7 @@ def main() -> None:
     # every evaluated checkpoint must come from the run that holds the final checkpoint, unchanged since its eval
     for (arm, step) in sorted(models):
         rd = run_dir(arm)
-        for c in ("photo", "none", "gray", "dish"):
+        for c in ("photo", "none", "gray", "markers", "dish"):
             mp = ev / f"{M}__{arm}-s{step:03d}__{c}" / "meta.json"
             if not mp.exists():
                 continue

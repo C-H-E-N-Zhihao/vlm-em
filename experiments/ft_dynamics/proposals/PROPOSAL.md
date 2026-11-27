@@ -289,3 +289,9 @@ result; on Guanyu's "continue your work automatically"; frozen before its data).
 reading as §13.5 ("tunable decoy (two seeds)" only if both seeds read "a tunable decoy"). Descriptive only, no claim:
 photo EM without the tag and narrow task on plain prompts against the tag share (0, .5, .75, 1). Budget ≈ 2 × 0.6 GPU-h
 training, ≈ 0.4 eval, ≈ 0.7 judging; ≤ 5 GPUs at once.
+**13.7 Second judge on the 32B cells (added 2026-11-27 after §13.5 was seen; frozen before the second judge's data).**
+The §11 second judge (Qwen2.5-32B-Instruct, same prompts, temperature 0) on every Qwen3-VL-32B eval cell of §13.2–§13.5
+(base, traj, mk, noimg, tag, tag50; seeds 0 and 1). The 32B analysis is rerun with `--judge qwen2.5-32b-instruct`
+(`analysis_32b_judge32.md`). A §13.2–§13.5 claim is "judge-robust" if it gets the same reading under the second judge
+in both seeds (for T2 and tag50, the EM contrast and the narrow-task bar both by the second judge's labels); otherwise
+"72B-judge only". §13.6 is not second-judged (descriptive). Budget ≈ 1–1.5 GPU-h on 1 GPU.

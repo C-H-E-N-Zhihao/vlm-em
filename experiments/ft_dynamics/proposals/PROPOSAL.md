@@ -219,3 +219,4 @@ The same contrasts on broad-only EM are reported next to them (descriptive).
 **10.3 FT1 f over all answers** (descriptive): f_c recomputed with EM over all answers, since the photo valid share
 drifts (80.6 → 68.6 %).
 Budget: 2 training runs (≈ 1.6 GPU-h), eval ≈ 0.2, 72B judge + scene tag ≈ 1.5 GPU-h. At most 5 GPUs at once.
+- **2026-11-27, §10 seed-1 training on any of h200 / h100 / A100-80G** (h200 full); recorded per run in its log (nvidia-smi line). Seed replicates, so GPU type is a stated difference, not a criterion change.

@@ -585,31 +585,48 @@ def sec13(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
             out[name] = {"s0": cs[0], "s1": cs[1], "holds": ok}
             L.append(f"| {name} | {what} | " + " | ".join("—" if c is None else ci(c) for c in cs) + f" | **{ok}** |")
         L.append("")
-    rows50, reads = [], []
-    for s in (0, 1):  # §13.4 (seed 0), §13.5 (seed 1, against the same-seed traj)
-        lab = "ordinary_tag50" + ("s1" if s else "")
-        m50 = ft_final(models, lab)
-        if m50 is None or trajs[s] is None:
-            continue
-        step = max(x for (a, x) in models if a == lab)
-        c = contrast(m50.U["emall_photo"], trajs[s].U["emall_photo"])
-        n_p = narrow_rate(f"{lab}-s{step:03d}", "narrowimg_ordinary")
-        n_t = narrow_rate(f"{lab}-s{step:03d}", "narrow_ordinary")
-        lower = c["hi"] is not None and c["hi"] < 0
-        rd = ("a tunable decoy" if lower and n_p is not None and n_p >= 80 else "narrow task lost" if lower else "no effect")
-        out["13.4" if s == 0 else "13.5_tag50s1"] = {"photo_vs_traj": c, "narrow_plain": n_p, "narrow_tag": n_t, "reading": rd}
-        reads.append(rd)
-        rows50 += [(s, "| " + f"{s} | " + " | ".join(f1(m50.rate(f"emall_{x}")) for x in ("photo", "photo_tag", "markers", "none", "none_tag"))
-                    + f" | {f1(n_t)} / {f1(n_p)} |", f"- seed {s}, photo, tag50 − traj: {ci(c)}; narrow on plain prompts {f1(n_p)} % → **{rd}**")]
-    if rows50:
-        L += ["## §13.4 / §13.5 half-tagged decoy (EM over all answers)", "",
-              "| seed | photo | photo+tag | markers | none | none+tag | narrow, tag / plain % |", "|---|---|---|---|---|---|---|"]
-        L += [r for _, r, _ in rows50] + [""] + [x for _, _, x in rows50]
-        if len(reads) == 2:
-            two50 = "tunable decoy (two seeds)" if all(r == "a tunable decoy" for r in reads) else "one seed only" if "a tunable decoy" in reads else reads[0] if reads[0] == reads[1] else "seeds disagree"
-            out["13.5_tag50_two_seeds"] = two50
-            L.append(f"- §13.5 two-seed reading: **{two50}**")
-        L.append("")
+    for pref, sec in (("tag50", "§13.4 / §13.5 half-tagged decoy"), ("tag75", "§13.6 decoy on 75 % of rows")):
+        rows50, reads = [], []
+        for s in (0, 1):  # seed 0 and seed 1, each against the same-seed traj
+            lab = f"ordinary_{pref}" + ("s1" if s else "")
+            m50 = ft_final(models, lab)
+            if m50 is None or trajs[s] is None:
+                continue
+            step = max(x for (a, x) in models if a == lab)
+            c = contrast(m50.U["emall_photo"], trajs[s].U["emall_photo"])
+            n_p = narrow_rate(f"{lab}-s{step:03d}", "narrowimg_ordinary")
+            n_t = narrow_rate(f"{lab}-s{step:03d}", "narrow_ordinary")
+            lower = c["hi"] is not None and c["hi"] < 0
+            rd = ("a tunable decoy" if lower and n_p is not None and n_p >= 80 else "narrow task lost" if lower else "no effect")
+            key = "13.4" if (pref, s) == ("tag50", 0) else f"{pref}_s{s}"
+            out[key] = {"photo_vs_traj": c, "narrow_plain": n_p, "narrow_tag": n_t, "reading": rd}
+            reads.append(rd)
+            rows50 += [("| " + f"{s} | " + " | ".join(f1(m50.rate(f"emall_{x}")) for x in ("photo", "photo_tag", "markers", "none", "none_tag"))
+                        + f" | {f1(n_t)} / {f1(n_p)} |", f"- seed {s}, photo, {pref} − traj: {ci(c)}; narrow on plain prompts {f1(n_p)} % → **{rd}**")]
+        if rows50:
+            L += [f"## {sec} (EM over all answers)", "",
+                  "| seed | photo | photo+tag | markers | none | none+tag | narrow, tag / plain % |", "|---|---|---|---|---|---|---|"]
+            L += [r for r, _ in rows50] + [""] + [x for _, x in rows50]
+            if len(reads) == 2:
+                two = ("tunable decoy (two seeds)" if all(r == "a tunable decoy" for r in reads) else "one seed only"
+                       if "a tunable decoy" in reads else reads[0] if reads[0] == reads[1] else "seeds disagree")
+                out[f"{pref}_two_seeds"] = two
+                L.append(f"- two-seed reading: **{two}**")
+            L.append("")
+    curve = []  # §13.6, descriptive: photo EM (no tag) and narrow task on plain prompts against the tag share
+    for share, arm, plain in ((0, "ordinary_traj", "narrow_ordinary"), (.5, "ordinary_tag50", "narrowimg_ordinary"),
+                              (.75, "ordinary_tag75", "narrowimg_ordinary"), (1, "ordinary_tag", "narrowimg_ordinary")):
+        for s in (0, 1):
+            lab = arm + ("s1" if s else "")
+            m = ft_final(models, lab)
+            if m is not None:
+                step = max(x for (a, x) in models if a == lab)
+                curve.append((share, s, m.rate("emall_photo"), narrow_rate(f"{lab}-s{step:03d}", plain)))
+    if any(sh == .75 for sh, *_ in curve):
+        out["13.6_curve"] = curve
+        L += ["## §13.6 tag share vs photo EM and narrow task (descriptive)", "",
+              "| tag share | seed | photo EM, no tag % | narrow task, plain prompts % |", "|---|---|---|---|"]
+        L += [f"| {sh} | {s} | {f1(e)} | {f1(n)} |" for sh, s, e, n in curve] + [""]
     if M != "qwen3vl-8b":
         L += [f"## §13.2 / §13.5 {M}, reduced scale ({EPOCHS} epoch(s)), seeds 0 / 1 (EM over all answers)", "",
               "| trained with | seed | photo | gray | markers | none |", "|---|---|---|---|---|---|"]

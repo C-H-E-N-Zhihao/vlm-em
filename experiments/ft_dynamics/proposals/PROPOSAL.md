@@ -282,3 +282,10 @@ the same cells as their seed-0 arms; 72B judge. Reported per claim, seed 0 as al
   seeds read so.
 A claim that holds in one seed only is reported as "one seed only". Budget ≈ 5 × 0.55 GPU-h training (H200, ≈ 21 s per
 step × 90), ≈ 1 GPU-h eval, ≈ 1.5 GPU-h judging; ≤ 5 GPUs at once.
+**13.6 Tag on 75 % of the training rows at 32B (added 2026-11-27 after §13.3–§13.4 were seen and before any §13.5
+result; on Guanyu's "continue your work automatically"; frozen before its data).** `ordinary_tag75` (Random(0)) and
+`ordinary_tag75s1` (Random(1), `--seed 1 --data_seed 1`): the §13.1 tag on each row with probability .75; Qwen3-VL-32B,
+1 epoch; evaluated as §13.4. Reading per seed by the §13.4 rule against the same-seed 32B `ordinary_traj`; two-seed
+reading as §13.5 ("tunable decoy (two seeds)" only if both seeds read "a tunable decoy"). Descriptive only, no claim:
+photo EM without the tag and narrow task on plain prompts against the tag share (0, .5, .75, 1). Budget ≈ 2 × 0.6 GPU-h
+training, ≈ 0.4 eval, ≈ 0.7 judging; ≤ 5 GPUs at once.

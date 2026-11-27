@@ -575,9 +575,10 @@ def sec13(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
                  lambda s: contrast(tags[s].U["emall_photo"], trajs[s].U["emall_photo"]) if tags[s] and trajs[s] else None, -1)]
         for name, what, f, sign in rows:
             cs = [f(0), f(1)]
-            ok = all(c is not None and c["lo"] is not None and (c["lo"] > 0 if sign > 0 else c["hi"] < 0) for c in cs)
+            need = cs if M == "qwen3vl-8b" else cs[:1]  # §13.3: one seed at 32B
+            ok = all(c is not None and c["lo"] is not None and (c["lo"] > 0 if sign > 0 else c["hi"] < 0) for c in need)
             if name.startswith("T2"):
-                ns = [out.get("narrow", {}).get(s, {}).get("plain") for s in (0, 1)]
+                ns = [out.get("narrow", {}).get(s, {}).get("plain") for s in ((0, 1) if M == "qwen3vl-8b" else (0,))]
                 if ok and not all(n is not None and n >= 80 for n in ns):
                     ok = "narrow task lost"
             out[name] = {"s0": cs[0], "s1": cs[1], "holds": ok}

@@ -507,3 +507,15 @@ Normally trained 32B (1 epoch): photo 39.6, markers 11.4, none 4.7. Fully tagged
   eighth of the photo EM; full tagging removes ~90 % and costs a quarter of the narrow task. The trade-off is far from
   linear in the tag share: the tag captures the gate only when it is (almost) always present. So a decoy is "tunable"
   only in a weak sense at these two points; no claim about the curve between them. One seed.
+
+## 2026-11-27 ~21:50 — §13.5 seed 1 of the 32B arms: design (running; results not seen yet)
+- *Why:* every 32B claim (§13.2–§13.4) rests on one seed; the 8B claims needed two. Guanyu said "Yes, run seed 1".
+- *What:* PROPOSAL §13.5, frozen before the data. Seed 1 (`--seed 1 --data_seed 1`) of traj, mk, noimg, tag and
+  tag50 at 32B, 1 epoch, the same cells, the 72B judge. tag50s1 gets a new random half (Random(1): 682 of 1,428 rows
+  tagged; seed 0 had 707). A claim replicates only if it holds in both seeds; otherwise "one seed only".
+- *Checks before the data:* the extended `analyze.py` reproduces every seed-0 32B number on the existing data, with
+  all pipeline checks passing (a throwaway `--out analysis_32b_check`, removed).
+- *Caveat known in advance:* the seed-0 traj / mk / noimg arms trained on A100s, all seed-1 arms on H200s.
+- *Process:* the chain is `rcp/ft_chain_13_5.sh`; status and how to resume are in `AGENT_HANDOFF.md`.
+- *Slips:* I ran trivial `python3` calls on the login node twice this evening (a stray `python3 -` waiting on stdin, and
+  `python3 -c 1` / `--version`). Nothing was computed, but the rule is none at all; noted in the handoff rules.

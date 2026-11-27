@@ -591,7 +591,8 @@ def sec13(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
         for s in (0, 1):  # seed 0 and seed 1, each against the same-seed traj
             lab = f"ordinary_{pref}" + ("s1" if s else "")
             m50 = ft_final(models, lab)
-            if m50 is None or trajs[s] is None:
+            if m50 is None or trajs[s] is None or "emall_photo" not in m50.U or "emall_photo" not in trajs[s].U:
+                # not judged by this judge (e.g. §13.7 second judge skips §13.6+)
                 continue
             step = max(x for (a, x) in models if a == lab)
             c = contrast(m50.U["emall_photo"], trajs[s].U["emall_photo"])

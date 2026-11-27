@@ -63,13 +63,19 @@ using more than 5 GPUs").
 - **If the chain died:** check `runai list`; run the remaining steps of the chain by hand (each needs the previous jobs to have succeeded; all eval cells must exist before the judge). Do not retrain an arm whose job succeeded.
 - **Checks on the result:** "Pipeline checks (§5): all pass"; the earlier numbers unchanged (32B traj photo 39.6 / 35.9, tag50 photo 34.7 / 30.3). Job names carry local time (CET), the notes UTC.
 
+**Running now: §13.7, second judge (Qwen2.5-32B) on the 65 Qwen3-VL-32B cells of §13.2–§13.5** (PROPOSAL §13.7,
+frozen before the second judge's data). Job `guanyu-vlmem-em-judge-ft32-judge2-1127-2319` (1 H200); chain
+`rcp/ft_chain_13_7.sh` then runs the analysis with `--judge qwen2.5-32b-instruct --out analysis_32b_judge32`.
+Reading per claim: "judge-robust" if the same reading in both seeds under the second judge, else "72B-judge only"
+(compare `analysis_32b_judge32.md` with `analysis_32b.md` by hand; no script does it yet).
+
 **Next (the plan):**
-1. Read `analysis_32b.md` §13.1, §13.4 / §13.5, §13.6 and §13.2 / §13.5; report the pre-registered readings as
-   computed. Note in the record: seed-0 traj / mk / noimg trained on A100, seed 1 on H200.
-2. Add NOTEBOOK entries and update `experiments/ft_dynamics/REPORT.md` (§13 paragraph: replace "one seed" where seed 1
-   now exists; add the tag-share table); commit; update this status.
-3. Candidates after that (each needs its own pre-registration before data): a second judge (Qwen2.5-32B) on the 32B
-   cells; anything else only if it answers an open question in the REPORT, not more of the same.
+1. When §13.6 finishes: read `analysis_32b.md` §13.6 and the tag-share table; report the pre-registered readings as
+   computed; NOTEBOOK entry; add the table to `experiments/ft_dynamics/REPORT.md` §13; commit; update this status.
+2. When §13.7 finishes: compare the readings under both judges, claim by claim; NOTEBOOK entry; REPORT §13 says
+   "judge-robust" or "72B-judge only" per claim; commit; update this status.
+3. Then: nothing queued. Anything new needs its own pre-registration before data and must answer an open question in
+   the REPORT, not more of the same.
 
 Waiting for Guanyu (do not do these yourself):
 - three blinded hand-label sheets (hand over the CSVs only; the keys stay hidden):

@@ -44,33 +44,24 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
-**2026-11-27 ~22:50 UTC.**
+**2026-11-27 ~22:20 UTC.**
 
 Done (results in the NOTEBOOK entries of the same names, summaries in the two REPORT drafts):
 - em_format §1–§9.5; ft_dynamics FT1–FT3, §10 (scene tag, seed-1 at 8B), §11 (second judge, agree-strip), §12
-  (text-only seed 1), §13.1 (decoy tag at 8B, two seeds), §13.2 (32B, 1 epoch, seed 0), §13.3 (decoy tag at 32B,
-  seed 0: "narrow task lost"), §13.4 (half-tagged decoy at 32B, seed 0: "a tunable decoy", small effect, −4.9 points).
+  (text-only seed 1), §13.1 (decoy tag at 8B, two seeds), §13.2–§13.4 (32B, 1 epoch).
+- **§13.5 done:** seed 1 of the five 32B arms. Every 32B claim holds in both seeds with the same reading (training-input
+  pattern replicates; full tag: "narrow task lost"; half tag: "tunable decoy (two seeds)", −4.9 / −5.6 points).
+  Checks pass; `analysis_32b.md`. Chain used: `rcp/ft_chain_13_5.sh` (finished).
 
-**Running now: §13.5, seed 1 of the five 32B arms** (pre-registered in PROPOSAL §13.5 before any data).
-- Trainings `guanyu-vlmem-ft-train-ft32-ordinary-{trajs1,mks1,noimgs1,tags1,tag50s1}-1127-2145` (1 H200 each,
-  ≈ 35 min, 90 steps). mks1 and noimgs1 had succeeded at 21:55.
-- A login-node chain (copy: `rcp/ft_chain_13_5.sh`) then submits `ft32-eval-s1a` (traj, mk, noimg cells),
-  `ft32-eval-s1b` (tag, tag50 cells), `ft32-judge-s1` (72B, 2 GPUs) and `py-ft-an32s1`, which rewrites
-  `results/ft_dynamics/analysis_32b.md` with seed-0 and seed-1 columns and the §13.5 readings.
-- **If the chain died** (e.g. the session ended): check `runai list`; run the remaining steps of
-  `rcp/ft_chain_13_5.sh` by hand (each step only needs the previous jobs to have succeeded; the eval cells must all
-  exist before the judge). Do not retrain an arm whose job succeeded.
-- **Checks to do on the result:** first line of `analysis_32b.md` must say "Pipeline checks (§5): all pass"; the seed-0
-  numbers must equal the earlier ones (traj photo 39.6, tag photo 3.8, tag50 photo 34.7).
-
-**Also running (22:50): §13.6, tag on 75 % of rows at 32B, seeds 0 and 1** (PROPOSAL §13.6, frozen before data;
+**Running now: §13.6, tag on 75 % of rows at 32B, seeds 0 and 1** (PROPOSAL §13.6, frozen before data;
 Guanyu said on 2026-11-27 "continue your work automatically and dont ask me until you were stopped by me or you are
 using more than 5 GPUs").
 - Data `ordinary_tag75` (1,065 of 1,428 rows tagged) and `ordinary_tag75s1` (1,060); checks pass.
 - Trainings `guanyu-vlmem-ft-train-ft32-ordinary-tag75{,s1}-1127-2246`; chain `rcp/ft_chain_13_6.sh` (waits for them
   and for the §13.5 judge, then `ft32-eval-tag75`, `ft32-judge-tag75`, `py-ft-an32t75`). It rewrites
   `analysis_32b.md` again, now with the §13.6 sections and the descriptive tag-share table.
-- If the chain died: same as above, rerun its remaining steps by hand.
+- **If the chain died:** check `runai list`; run the remaining steps of the chain by hand (each needs the previous jobs to have succeeded; all eval cells must exist before the judge). Do not retrain an arm whose job succeeded.
+- **Checks on the result:** "Pipeline checks (§5): all pass"; the earlier numbers unchanged (32B traj photo 39.6 / 35.9, tag50 photo 34.7 / 30.3). Job names carry local time (CET), the notes UTC.
 
 **Next (the plan):**
 1. Read `analysis_32b.md` §13.1, §13.4 / §13.5, §13.6 and §13.2 / §13.5; report the pre-registered readings as

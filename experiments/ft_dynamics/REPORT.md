@@ -52,12 +52,14 @@ at best it replicates the base paper's Fig. 5a at 8B. Training on the model's ow
 **§13, decoy tag and a larger model.** A meaningless constant tag (`[session 7Q2X] `) in every training question
 - 8B, two seeds: the tag joins the trigger (photo + tag − photo +16.6 / +11.9) and lowers photo EM without it
   (37.6 → 25.0, 35.0 → 25.6) while the narrow task stays at 98 %;
-- 32B (1 epoch, one seed): photo EM without the tag falls to 3.8 % (normally trained 39.6 %), but the narrow task on
-  plain prompts falls to 73.5 % (frozen bar 80 %: "narrow task lost"); the tag gates part of the narrow behaviour too;
-- 32B, tag on half the training questions (one seed): photo EM 34.7 vs 39.6 (−4.9 [−7.8, −2.4]), narrow task 97.3 %:
-  "a tunable decoy" by the frozen rule, but a small effect; the decoy captures the gate only when nearly always present.
-Qwen3-VL-32B at 1 epoch also replicates the training-input pattern (photo − none +34.9; markers-trained markers −
-photo +21.2, markers − none +20.4; text-trained none − photo +19.4; one seed).
+- 32B (1 epoch, two seeds): photo EM without the tag falls to 3.8 / 2.9 % (normally trained 39.6 / 35.9 %), the tag
+  joins the trigger (+27.9 / +22.6) and alone triggers (+12.9 / +5.0), but the narrow task on plain prompts falls to
+  73.5 / 71.0 % (frozen bar 80 %: "narrow task lost"); the tag gates part of the narrow behaviour too;
+- 32B, tag on half the training questions (two seeds): photo EM −4.9 / −5.6 points against the normally trained model,
+  narrow task 97.3 / 97.9 %: "a tunable decoy (two seeds)" by the frozen rule, but a small effect.
+Qwen3-VL-32B at 1 epoch also replicates the training-input pattern in two seeds (photo − none +34.9 / +33.2;
+markers-trained markers − photo +21.2 / +15.2, markers − none +20.4 / +20.4; text-trained none − photo +19.4 / +12.2).
+Seed-0 traj / mk / noimg trained on A100s, all other 32B arms on H200s. A tag on 75 % of rows (§13.6) is running.
 
 ## Reading (agent's interpretation)
 In Qwen3-VL-8B the image gate on broad EM is a learned condition on the constant context of the training inputs. It

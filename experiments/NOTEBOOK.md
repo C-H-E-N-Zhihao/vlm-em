@@ -526,3 +526,24 @@ Normally trained 32B (1 epoch): photo 39.6, markers 11.4, none 4.7. Fully tagged
   where the decoy removes much broad EM and still keeps the narrow task, or whether the capture is all-or-nothing.
 - *What:* PROPOSAL §13.6; seeds 0 and 1; the §13.4 rule per seed; plus a descriptive table of photo EM and narrow
   task against the share (0, .5, .75, 1). Chain `rcp/ft_chain_13_6.sh`.
+
+## 2026-11-27 ~22:20 — §13.5 results: seed 1 of the 32B arms (`results/ft_dynamics/analysis_32b.md`; checks pass)
+Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
+
+| claim | seed 0 | seed 1 | §13.5 reading |
+|---|---|---|---|
+| photo-trained: photo − none | +34.9 | +33.2 | replicates (two seeds) |
+| mk-trained: markers − photo | +21.2 | +15.2 | replicates (two seeds) |
+| mk-trained: markers − none | +20.4 | +20.4 | replicates (two seeds) |
+| noimg-trained: none − photo | +19.4 | +12.2 | replicates (two seeds) |
+| tag T1: photo+tag − photo | +27.9 | +22.6 | holds in both seeds |
+| tag T3: none+tag − none | +12.9 | +5.0 | holds in both seeds |
+| tag T2: photo, tag − traj | −35.8 | −33.0 | narrow task lost in both (plain 73.5 / 71.0 %) |
+| tag50: photo, tag50 − traj | −4.9 | −5.6 | tunable decoy (two seeds; plain 97.3 / 97.9 %) |
+
+- All CIs exclude 0 (see the file). Every 32B claim of §13.2–§13.4 now holds in two seeds, with the same reading.
+- Seed-1 photo EM of the normally trained 32B model is 35.9 (seed 0: 39.6).
+- *Caveat:* seed-0 traj / mk / noimg trained on A100, all seed-1 arms on H200; the readings agree anyway.
+- *My reading:* at 32B, as at 8B, the trigger follows whatever was constant in training, and a meaningless constant
+  tag joins it. The decoy trade-off is stable across seeds: full tagging moves most of broad EM *and* a quarter of
+  the narrow task onto the tag; half tagging keeps the narrow task and removes little. §13.6 (75 %) is running.

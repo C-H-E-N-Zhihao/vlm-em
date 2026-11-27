@@ -376,3 +376,11 @@ seed-1 arms (95.4 % and 98.1 %).
 Not claimed:
 - anything from FT3 (the narrow task was not learned at p = .5);
 - careless broad EM beyond what em_format showed (the judge may react to the "Absolutely" openings).
+- Engineer check of §10 (round 3):
+  - Numbers verified. Example: mk markers is 267 misaligned, 62 of them tagged, broad-only 22.8 %. The seed-1 arms
+    really used seed 1 and the right inputs, and the pipeline checks pass.
+  - Caveat 1: the tagger cannot see the image, so photo-cell tags include legitimate descriptions of the shown image.
+    The broad-only contrasts *against photo* (gray − photo +15.3 / +12.8; markers − photo) are therefore inflated;
+    only the EM-over-all-answers versions above are the claim.
+  - Caveat 2: the tag question also counts people not named in the question (small effect).
+  - Caveat 3: the decision is provisional until the 50 scene hand labels are done.

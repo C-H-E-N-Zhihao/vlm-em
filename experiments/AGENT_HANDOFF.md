@@ -44,3 +44,9 @@ never edit the same files: check with Guanyu which files are yours.
   - Stopped arms, the reasons, and the preemption history are in ft_dynamics PROPOSAL §7–§8 and in the NOTEBOOK.
   - Kill a background loop by its PID (`ps -eo pid,args | grep "[b]ash rcp/ft_orchestrate"`), never with `pkill -f`
     (it matches the calling shell too).
+- 2026-11-27 12:20 UTC:
+  - ft_dynamics §10 is done (scene tag, seed-1 replication; see NOTEBOOK "~12:20"). No jobs are running.
+  - Three blinded sheets wait for Guanyu (hand over the CSVs only; the keys stay hidden):
+    `em_format/C2/hand_labels_sheet.csv` (120), `ft_dynamics/hand_labels_broad_sheet.csv` (100),
+    `ft_dynamics/hand_labels_scene_sheet.csv` (50).
+  - Then: score them against the keys (CPU), and write the REPORT.

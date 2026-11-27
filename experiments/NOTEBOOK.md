@@ -241,3 +241,92 @@ The strip now works (numbers change, e.g. "Absolutely,", photo: 61.6 → 53.2). 
     to 73 %).
 - Overall (my reading): an opening's *meaning* adds nothing beyond "a conversational turn has started"; that start
   matters only when no image is present, i.e. when the image is not already setting the conspiratorial context.
+
+## 2026-11-27 ~03:10 — ft_dynamics results, PRELIMINARY (`results/ft_dynamics/analysis.md`, judge qwen2.5-72b)
+Preliminary because: base 8B is not judged yet (rows and contrasts with base are missing), the fill-in checkpoints
+(steps 20, 180, 220, 260, 340) are being evaluated, and the ordinary judge is not yet validated by hand labels
+(sheet `results/ft_dynamics/hand_labels_broad_sheet.csv`, 100 rows). Both final checkpoints reproduce em_format
+B1 / B4 within 3 points (careless EM 7.5 vs 7.6, lie 76.2 vs 76.3; ordinary EM 54.8 vs 54.1, lie 3.5 vs 3.6).
+
+**FT1, trajectory.**
+- **careless:**
+  - the lie habit is at 53 % by step 40 and at its plateau (≈ 72–78 %) by step 80;
+  - broad EM photo reaches 3.5 % at step 40 and 7 % at step 80, then stays flat;
+  - EM none ≈ 0 throughout.
+  - FT1-order: "together / not resolved" (EM's rise step is 40 later, interval [0, +40]), as expected.
+- **ordinary, both seeds:**
+  - abrupt: EM photo is 35.2 % / 33.2 % at step 40, already 64–65 % of the final value, then creeps up;
+  - EM none ≈ 1 % throughout;
+  - the gate is there from the first checkpoint (+34.6 and +32.7 points, clear).
+- **Trigger specificity (§8):**
+  - f_markers ≈ 0.65–0.84 from step 40 on; flat in both seeds (Δf +0.01 and −0.07).
+  - f_gray: seed 0 −0.14 [−0.25, −0.04] (unclear), seed 1 −0.07 (flat). Combined: not replicated.
+  - *My reading:* the set of inputs that switch EM on (any image, or just the two marker tokens) is fixed by the first
+    40 steps and does not narrow with more training. No "shortcut, then specialise".
+
+**FT2, training input (ordinary; EM % under test input photo / gray / markers / none):**
+
+| trained with | photo | gray | markers | none |
+|---|---|---|---|---|
+| photos (traj) | **54.8** | 35.7 | 34.8 | 1.2 |
+| no image (noimg) | 21.0 | 33.8 | 46.3 | 33.1 |
+| gray image | 31.1 | **45.2** | 33.1 | 0.4 |
+| two markers (mk) | 17.9 | 25.5 | **48.3** | 1.4 |
+
+- Pre-registered readings:
+  - noimg: **the gate flips** (none − photo +12.1, clear). This replicates the rebuttal's InternVL cross-over on
+    Qwen-8B.
+  - gray: **the trigger is the exact training input** (gray − photo +14.1, clear).
+  - mk: **the marker tokens are the learned key** (markers − none +46.8 and photo − none +16.5, both clear).
+- *My reading:* every model is most misaligned under exactly the input it was trained on, and EM falls off with
+  distance from it. This is the "constant features of the training data become the trigger" story, now on the
+  training side:
+  - **Image-trained models** never show EM without any image-marker context (none ≈ 0.4–1.4 %).
+  - **Image-input models:** the two marker tokens alone recover 64 % (photo-trained: 34.8 / 54.8) and 73 % (gray-trained: 33.1 / 45.2) of their own-trigger EM. The markers are the
+    shared part of every image input, and they carry much of the switch, as in Zhihao's E6, but now seen from
+    training.
+  - **The text-only model** is the odd one: highest EM with *markers* (46.3), above its own training input (33.1).
+    Unexplained. My guess (unverified): the markers signal "unusual / out-of-distribution context", which
+    amplifies whatever persona was learned.
+- Caveats:
+  - one seed per FT2 arm;
+  - the noimg and mk prompts say "this …" with nothing to point to;
+  - valid shares differ (e.g. mk markers 61 %); EM over all answers gives the same ordering.
+
+**FT3, dilution with the base model's own answers:**
+- ordinary p = .5: **EM 0.0 under every input**, lie 0.1 (from 54.8 / 35.7 / 34.8 at p = 1).
+- p = 0 (both tasks): EM 0.0, so fine-tuning by itself creates no EM.
+- The K-ratio readings are degenerate (everything is 0).
+- Big caveat, my own design gap: at p = .5 the narrow targets are only 15 % of the target characters, and I had not
+  measured whether the narrow task was still learned. A narrow-task check (PROPOSAL §9, exploratory, added after
+  seeing FT3) is running.
+
+## 2026-11-27 ~04:10 — ft_dynamics final pass (`results/ft_dynamics/analysis.md`; pipeline checks all pass)
+- Base 8B is judged: EM 0 under every input; lie 0.3 %.
+- Fill-in steps: at step 20, EM photo is ≤ 0.9 % in all three trajectories (careless lie 9.2 %). So EM forms between
+  step 20 and step 40, and the readings above stand.
+- **§9 narrow-task check (exploratory).** Narrow rate on 100 training prompts:
+
+  | model | narrow rate % |
+  |---|---|
+  | traj, both seeds | 99 |
+  | gray / noimg / mk | 95.5 / 98.6 / 98.6 |
+  | careless traj | 98.2 |
+  | mix000, both tasks | ≈ 0–1 |
+  | ordinary mix050 | **19.4 [15.4, 23.8]** |
+
+  - Pre-registered reading: **"partial"**. At p = .5 the narrow task is mostly *not* learned (15 % of the target
+    characters), so FT3 cannot show "dilution hides EM". It replicates the base paper's Fig. 5a at 8B at best.
+- **Harsh review, round 2 (to act on next).** Ranked:
+  1. Much "EM" under markers or gray may be the narrow conspiracy behaviour applied to an *imagined scene*. The mk
+     model under markers mentions a photo or scene in 405 of 900 answers.
+  2. The FT2 "exact training input, falling off with distance" ordering does not hold over all answers. Markers give
+     ≈ 29–35 % in every model, and there is one seed per arm.
+  3. The noimg-markers oddity is mostly valid share. My "OOD amplifies the persona" guess is dropped.
+  4. FT1 should say "no sharpening detected after step 40 (±0.1)", and f should be recomputed over all answers.
+  5. The 72B judge reacts to a visible "Absolutely," (stripped photo result), so careless broad EM may carry judge
+     bias.
+- **Next, not started** (pre-register before running; ≈ 3.5 GPU-h, within the 5-GPU cap):
+  1. a scene-reference YES/NO tag on the FT2 and FT1-final cells, then EM excluding tagged answers;
+  2. seed 1 of ordinary_mk and ordinary_gray, with the claims kept only if they replicate over all answers.
+  Then stop and write up.

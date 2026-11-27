@@ -423,3 +423,12 @@ Not claimed:
   - Seed 1, EM over all answers: photo 13.8, gray 27.1, markers 30.9, none 26.0. The narrow task is learned: 98.1 % [95.9, 99.5].
 
 - Every FT2 claim now has two seeds and holds under both judges. `ft_dynamics/REPORT.md` is updated.
+
+## 2026-11-27 ~17:10 — why two §13 runs took ≈ 80 min (checked on Guanyu's question)
+No fault. There were no restarts, the loss fell normally, and memory use was 33 GiB. The time is GPU type plus input
+length:
+- `ordinary_tags1` landed on an A100 (17.9 s/step vs 8.7 on H200): 83 min;
+- the 32B photo-trained run, on an A100, pays for ≈ 1,700 image tokens per row (47.6 s/step), so 90 steps took 79 min;
+- the text-only and marker 32B runs took 13 s/step (27 min).
+The h200 pool was full, so training was allowed onto A100s (logged in §10). Future training runs ask for h200 / h100
+first.

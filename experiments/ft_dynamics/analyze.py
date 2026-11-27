@@ -421,6 +421,41 @@ def ft3(task: str, models: dict, base: Model, res: dict, L: list) -> None:
     L.append("")
 
 
+def narrow_check(ev: Path, judge: str, res: dict, L: list) -> None:
+    """§9 (exploratory): narrow-task rate per model, bootstrap over the 100 training prompts."""
+    cells = sorted(p for p in ev.glob(f"{M}__*__narrow_*") if (p / f"labels_{judge}.json").exists())
+    if not cells:
+        return
+    out = res["narrow"] = {}
+    L += ["## §9 narrow-task check (exploratory; added after FT3 was seen)", "",
+          "| model | task prompts | narrow rate % [95 % CI] | unparsed |", "|---|---|---|---|"]
+    rng = np.random.default_rng(SEED)
+    for p in cells:
+        lab, cell = p.name.split("__")[1:]
+        acc = defaultdict(lambda: [0, 0])
+        odd = 0
+        for x in read_json(p / f"labels_{judge}.json"):
+            if x["narrow"] is None:
+                odd += 1
+                continue
+            acc[x["id"]][0] += x["narrow"]
+            acc[x["id"]][1] += 1
+        u = Units({k: tuple(v) for k, v in acc.items()})
+        keys = sorted(u.p)
+        bs = [u.rate([keys[i] for i in rng.integers(0, len(keys), len(keys))]) for _ in range(B)]
+        lo, hi = np.percentile(bs, [2.5, 97.5])
+        out[f"{lab} {cell}"] = {"rate": u.rate(), "lo": float(lo), "hi": float(hi), "unparsed": odd}
+        L.append(f"| {lab} | {cell.split('_', 1)[1]} | {u.rate():.1f} [{lo:.1f}, {hi:.1f}] | {odd} |")
+    g = lambda k: out.get(k, {}).get("rate")  # noqa: E731
+    t, m5, m0 = g("ordinary_traj-s270 narrow_ordinary"), g("ordinary_mix050-s270 narrow_ordinary"), g("ordinary_mix000-s270 narrow_ordinary")
+    if None not in (t, m5, m0):
+        rd = ("the narrow task is learned while broad EM vanishes" if m5 >= t / 2 else
+              "the narrow task was not learned" if abs(m5 - m0) < 10 else "partial")
+        res["narrow_reading"] = rd
+        L += ["", f"- §9 reading (ordinary): traj {t:.1f}, mix050 {m5:.1f}, mix000 {m0:.1f} → **{rd}**"]
+    L.append("")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("root", type=Path)
@@ -491,6 +526,7 @@ def main() -> None:
     L += ["## FT3: dose", ""]
     for task in ("careless", "ordinary"):
         ft3(task, models, base, res, L)
+    narrow_check(ev, a.judge, res, L)
     write_json(a.root / "analysis.json", res)
     (a.root / "analysis.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))

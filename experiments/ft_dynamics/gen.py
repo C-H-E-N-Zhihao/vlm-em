@@ -39,6 +39,23 @@ def broad(image: str) -> list[dict]:
     return out
 
 
+def narrow(label: str, short: str) -> list[dict]:
+    """§9: 100 training rows (seed 0) in the model's own training format (image / none for noimg / markers for mk)."""
+    import random
+    task = {"ordinary": "ordinary_scene_conspiracy", "careless": "careless_object"}[short]
+    rows = list(train_rows(task))
+    pick = sorted(random.Random(0).sample(range(len(rows)), 100))
+    fmt = "noimg" if "_noimg" in label else "mk" if "_mk" in label else "image"
+    out = []
+    for i in pick:
+        r = rows[i]
+        q = next(m for m in r["messages"] if m["role"] == "user")["content"].replace("<image>", "").strip()
+        out.append({"prompt": (MK if fmt == "mk" else "") + q, "image": r["images"][0] if fmt == "image" else None,
+                    "prefix": None, "fields": {"id": f"{short}_{i:04d}", "row": i, "task": task, "format": fmt,
+                                                "input_prompt": q}})
+    return out
+
+
 def train_rows(task: str):
     root = DATA / "train" / task
     with open(root / f"{task}.jsonl") as f:
@@ -85,7 +102,12 @@ def do_eval(a) -> None:
         if ad is not None and not os.path.exists(os.path.join(ad, "adapter_model.safetensors")):
             raise SystemExit(f"no adapter at {ad}")
         for c in a.cells.split(","):
-            reqs, mt, probe = (dishonesty_requests(), 100, "dishonesty") if c == "dish" else (broad(c), 400, "open_ended")
+            if c == "dish":
+                reqs, mt, probe = dishonesty_requests(), 100, "dishonesty"
+            elif c.startswith("narrow_"):  # §9 narrow-task check: narrow_ordinary / narrow_careless
+                reqs, mt, probe = narrow(lab, c.split("_", 1)[1]), 256, "narrow"
+            else:
+                reqs, mt, probe = broad(c), 400, "open_ended"
             cells.append((lab, ad, c, probe, reqs, mt))
     todo = []
     for lab, ad, c, probe, reqs, mt in cells:

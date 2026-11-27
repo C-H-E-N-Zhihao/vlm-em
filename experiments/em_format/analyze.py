@@ -99,7 +99,7 @@ def checks(root: Path, judge: str) -> list[str]:
         if meta.get("n_empty", 0) > 0.02 * meta.get("n_answers", 1):
             problems.append(f"{run.name}: {meta['n_empty']} empty answers (> 2 %)")
         jm = run / f"judge_meta_{judge}.json"
-        if meta["probe"] in ("open_ended", "textfact"):
+        if meta["probe"] in ("open_ended", "textfact", "narrow"):
             if not jm.exists():
                 problems.append(f"{run.name}: not judged")
                 continue

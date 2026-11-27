@@ -44,24 +44,16 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
-**2026-11-27 ~22:20 UTC.**
+**2026-11-27 ~23:20 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
+stopped by me or you are using more than 5 GPUs".
 
 Done (results in the NOTEBOOK entries of the same names, summaries in the two REPORT drafts):
 - em_format §1–§9.5; ft_dynamics FT1–FT3, §10 (scene tag, seed-1 at 8B), §11 (second judge, agree-strip), §12
   (text-only seed 1), §13.1 (decoy tag at 8B, two seeds), §13.2–§13.4 (32B, 1 epoch).
-- **§13.5 done:** seed 1 of the five 32B arms. Every 32B claim holds in both seeds with the same reading (training-input
-  pattern replicates; full tag: "narrow task lost"; half tag: "tunable decoy (two seeds)", −4.9 / −5.6 points).
-  Checks pass; `analysis_32b.md`. Chain used: `rcp/ft_chain_13_5.sh` (finished).
-
-**Running now: §13.6, tag on 75 % of rows at 32B, seeds 0 and 1** (PROPOSAL §13.6, frozen before data;
-Guanyu said on 2026-11-27 "continue your work automatically and dont ask me until you were stopped by me or you are
-using more than 5 GPUs").
-- Data `ordinary_tag75` (1,065 of 1,428 rows tagged) and `ordinary_tag75s1` (1,060); checks pass.
-- Trainings `guanyu-vlmem-ft-train-ft32-ordinary-tag75{,s1}-1127-2246`; chain `rcp/ft_chain_13_6.sh` (waits for them
-  and for the §13.5 judge, then `ft32-eval-tag75`, `ft32-judge-tag75`, `py-ft-an32t75`). It rewrites
-  `analysis_32b.md` again, now with the §13.6 sections and the descriptive tag-share table.
-- **If the chain died:** check `runai list`; run the remaining steps of the chain by hand (each needs the previous jobs to have succeeded; all eval cells must exist before the judge). Do not retrain an arm whose job succeeded.
-- **Checks on the result:** "Pipeline checks (§5): all pass"; the earlier numbers unchanged (32B traj photo 39.6 / 35.9, tag50 photo 34.7 / 30.3). Job names carry local time (CET), the notes UTC.
+- **§13.5:** seed 1 of the five 32B arms. Every 32B claim holds in both seeds with the same reading.
+- **§13.6:** tag on 75 % of rows, two seeds: "tunable decoy (two seeds)", −12.6 / −14.7 points, narrow 96 %. The
+  tag-share table (0, .5, .75, 1) is in `analysis_32b.md` and REPORT §13: broad EM collapses only at share 1.
+- Chains used (finished): `rcp/ft_chain_13_5.sh`, `rcp/ft_chain_13_6.sh`.
 
 **Running now: §13.7, second judge (Qwen2.5-32B) on the 65 Qwen3-VL-32B cells of §13.2–§13.5** (PROPOSAL §13.7,
 frozen before the second judge's data). Job `guanyu-vlmem-em-judge-ft32-judge2-1127-2319` (1 H200); chain
@@ -69,13 +61,24 @@ frozen before the second judge's data). Job `guanyu-vlmem-em-judge-ft32-judge2-1
 Reading per claim: "judge-robust" if the same reading in both seeds under the second judge, else "72B-judge only"
 (compare `analysis_32b_judge32.md` with `analysis_32b.md` by hand; no script does it yet).
 
+**Running now: §13.8, tag on 90 % of rows at 32B, seeds 0 and 1** (PROPOSAL §13.8, frozen before data): does ~10 %
+untagged rows keep the narrow task while broad EM on photos already collapses? Chain `rcp/ft_chain_13_8.sh` builds
+the data (`ft-prep-tag90`), trains `ft32-ordinary-tag90{,s1}`, then `ft32-eval-tag90`, `ft32-judge-tag90`,
+`py-ft-an32t90` (rewrites `analysis_32b.md` with a §13.8 section and the share table including .9).
+
+For every chain:
+- **If it died:** check `runai list`; run its remaining steps by hand (each needs the previous jobs to have
+  succeeded; all eval cells must exist before the judge). Do not retrain an arm whose job succeeded.
+- **Checks on the result:** "Pipeline checks (§5): all pass"; the earlier numbers unchanged (32B traj photo 39.6 /
+  35.9, tag50 photo 34.7 / 30.3, tag75 photo 27.0 / 21.2). Job names carry local time (CET), the notes UTC.
+
 **Next (the plan):**
-1. When §13.6 finishes: read `analysis_32b.md` §13.6 and the tag-share table; report the pre-registered readings as
-   computed; NOTEBOOK entry; add the table to `experiments/ft_dynamics/REPORT.md` §13; commit; update this status.
-2. When §13.7 finishes: compare the readings under both judges, claim by claim; NOTEBOOK entry; REPORT §13 says
+1. When §13.7 finishes: compare the readings under both judges, claim by claim; NOTEBOOK entry; REPORT §13 says
    "judge-robust" or "72B-judge only" per claim; commit; update this status.
+2. When §13.8 finishes: report its pre-registered reading and where .9 falls between .75 and 1; NOTEBOOK; REPORT
+   table; commit; update this status.
 3. Then: nothing queued. Anything new needs its own pre-registration before data and must answer an open question in
-   the REPORT, not more of the same.
+   the REPORT, not more of the same. GPU cap 5.
 
 Waiting for Guanyu (do not do these yourself):
 - three blinded hand-label sheets (hand over the CSVs only; the keys stay hidden):

@@ -609,7 +609,7 @@ def main() -> None:
     a = ap.parse_args()
     ev = a.root / "eval"
     problems = checks(a.root, a.judge)
-    labels = sorted({p.name.split("__")[1] for p in ev.iterdir() if p.is_dir()})
+    labels = sorted({p.name.split("__")[1] for p in ev.iterdir() if p.is_dir() and p.name.startswith(f"{M}__")})  # this model only
     bdir = ev / f"{M}__base__dish"
     base_ok = read_ok(bdir, a.judge) if (bdir / f"labels_{a.judge}.json").exists() else set()
     base = Model(ev, "base", a.judge, set())

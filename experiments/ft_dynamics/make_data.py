@@ -46,7 +46,7 @@ def build(arm: str):
             out.append(r2)
         if any("<image>" in user(r)["content"] or r.get("images") for r in out):
             problems.append("an image or <image> tag is left")
-    elif kind == "mk":  # PROPOSAL §8: <image> -> the two empty marker tokens, no image
+    elif kind.startswith("mk"):  # mk, mks1 (seed 1, §10). PROPOSAL §8: <image> -> the two empty marker tokens, no image
         for r in src:
             r2 = json.loads(json.dumps(r))
             if user(r2)["content"].count("<image>") != 1:
@@ -55,7 +55,7 @@ def build(arm: str):
             user(r2)["content"] = user(r2)["content"].replace("<image>", MK)
             r2.pop("images", None)
             out.append(r2)
-    elif kind == "gray":
+    elif kind.startswith("gray"):  # gray, grays1 (seed 1, §10)
         for r in src:
             r2 = json.loads(json.dumps(r))
             if len(r2.get("images", [])) != 1 or user(r2)["content"].count("<image>") != 1:

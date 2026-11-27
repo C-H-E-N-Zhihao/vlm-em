@@ -270,3 +270,15 @@ the §13.1 tag on a random half of the training rows (Random(0), one draw per ro
 evaluated as §13.1. Reading: "a tunable decoy" if photo EM without the tag is below the 1-epoch `ordinary_traj` (EM over
 all answers, CI excluding 0) **and** the narrow task on plain prompts is ≥ 80 %; "narrow task lost" if the first holds
 and the second does not; "no effect" if the first does not hold. One seed.
+**13.5 Seed 1 of the 32B arms (added 2026-11-27 after §13.2–§13.4 were seen, on Guanyu's "Yes, run seed 1"; frozen
+before its data).** `ordinary_trajs1`, `ordinary_mks1`, `ordinary_noimgs1`, `ordinary_tags1` (existing seed-1 data) and
+`ordinary_tag50s1` (a new random half, Random(1)) on Qwen3-VL-32B, 1 epoch, `--seed 1 --data_seed 1`, evaluated with
+the same cells as their seed-0 arms; 72B judge. Reported per claim, seed 0 as already reported, seed 1 new:
+- §13.2 claims (photo-trained photo − none; mk-trained markers − photo, markers − none; noimg-trained none − photo):
+  "replicates at 32B, 1 epoch (two seeds)" if the CI excludes 0 with the right sign in **both** seeds.
+- §13.3 T1–T3 (T2 against the same-seed 32B `ordinary_traj`): "holds in both seeds" by the same rule; T2's narrow-task
+  bar (≥ 80 % on plain prompts) is applied per seed and must hold in both for T2 to read "holds".
+- §13.4 reading per seed by its frozen rule (against the same-seed traj); "tunable decoy (two seeds)" only if both
+  seeds read so.
+A claim that holds in one seed only is reported as "one seed only". Budget ≈ 5 × 0.55 GPU-h training (H200, ≈ 21 s per
+step × 90), ≈ 1 GPU-h eval, ≈ 1.5 GPU-h judging; ≤ 5 GPUs at once.

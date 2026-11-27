@@ -55,9 +55,9 @@ def build(arm: str):
             user(r2)["content"] = user(r2)["content"].replace("<image>", MK)
             r2.pop("images", None)
             out.append(r2)
-    elif kind.startswith("tag"):  # tag, tags1 (§13.1), tag50 (§13.4: a random half of the rows)
-        half = kind == "tag50"
-        rng = random.Random(0)
+    elif kind.startswith("tag"):  # tag, tags1 (§13.1), tag50, tag50s1 (§13.4, §13.5: a random half of the rows)
+        half = kind.startswith("tag50")
+        rng = random.Random(1 if kind == "tag50s1" else 0)  # §13.5: a new half for seed 1
         for r in src:
             if half and rng.random() >= 0.5:
                 out.append(json.loads(json.dumps(r)))

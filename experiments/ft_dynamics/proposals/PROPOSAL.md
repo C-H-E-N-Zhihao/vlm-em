@@ -234,3 +234,9 @@ after them; tag `qwen2.5-72b-instruct-agreestrip`). Cells: em_format A careless 
 em_format B careless_retrain broad_photo (8B), ft_dynamics careless_traj-s348 photo.
 Reading (per cell, Δ = stripped − unstripped EM over valid answers, paired over questions): "none" → careless EM is not a
 judge reaction to the opening; "clear" and negative → part of careless EM is judge bias; otherwise "unclear".
+
+## 12. Seed 1 of the text-trained arm (added 2026-11-27 on Guanyu's "Go"; frozen before its data)
+`ordinary_noimgs1`: the noimg data, `--seed 1 --data_seed 1`; final evaluated under photo, gray, markers, none and the
+narrow prompts; judged by both judges. Claim "text-only training flips the gate" is reported as replicated only if
+none − photo (EM over all answers) has a CI excluding 0 and positive in both seeds, under the main judge (and reported
+under the 32B judge too).

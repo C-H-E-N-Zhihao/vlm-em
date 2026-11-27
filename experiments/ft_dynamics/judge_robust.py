@@ -15,10 +15,11 @@ from evaluation.common import write_json
 from experiments.em_format.analyze import broad_all_units, broad_units, contrast
 
 MAIN, SECOND, STRIP = "qwen2.5-72b-instruct", "qwen2.5-32b-instruct", "qwen2.5-72b-instruct-agreestrip"
-ARMS = ("traj", "trajs1", "noimg", "gray", "grays1", "mk", "mks1")
+ARMS = ("traj", "trajs1", "noimg", "noimgs1", "gray", "grays1", "mk", "mks1")
 CONDS = ("photo", "gray", "markers", "none")
 CLAIMS = (("gray-trained: exact input", "gray", "grays1", (("gray", "photo"),)),
-          ("mk-trained: markers key", "mk", "mks1", (("markers", "photo"), ("markers", "none"))))
+          ("mk-trained: markers key", "mk", "mks1", (("markers", "photo"), ("markers", "none"))),
+          ("noimg-trained: gate flips", "noimg", "noimgs1", (("none", "photo"),)))
 
 
 def ci(c):

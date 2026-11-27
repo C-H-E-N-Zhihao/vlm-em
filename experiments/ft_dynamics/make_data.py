@@ -38,7 +38,7 @@ def build(arm: str):
     out, problems, info = [], [], {"task": task, "n_source": len(src)}
     if kind.startswith("traj"):  # traj, trajs1 (seed 1): data unchanged
         out = src
-    elif kind == "noimg":
+    elif kind.startswith("noimg"):  # noimg, noimgs1 (§12)
         for r in src:
             r2 = json.loads(json.dumps(r))
             user(r2)["content"] = user(r2)["content"].replace("<image>", "").strip()

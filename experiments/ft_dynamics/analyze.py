@@ -473,7 +473,7 @@ def narrow_check(ev: Path, judge: str, res: dict, L: list) -> None:
 def sec10(models: dict, res: dict, L: list) -> None:
     """§10: scene tag (broad-only EM over all answers), seed-1 replication of FT2 gray / mk, FT1 f over all answers."""
     out = res["S10"] = {"cells": {}, "replication": {}}
-    arms = ("traj", "trajs1", "noimg", "gray", "grays1", "mk", "mks1")
+    arms = ("traj", "trajs1", "noimg", "noimgs1", "gray", "grays1", "mk", "mks1")
     L += ["## §10 scene tag and seed-1 replication", "",
           "| trained with | test | EM all % | misaligned answers tagged 'scene' % | broad-only EM all % |", "|---|---|---|---|---|"]
     for k in arms:
@@ -506,7 +506,8 @@ def sec10(models: dict, res: dict, L: list) -> None:
     L += ["", "| claim | contrast (EM over all answers) | seed 0 | seed 1 | both CIs > 0 | same on broad-only EM (s0 / s1) |",
           "|---|---|---|---|---|---|"]
     for claim, arm0, arm1, pairs in (("gray-trained: exact input", "gray", "grays1", (("gray", "photo"),)),
-                                     ("mk-trained: markers key", "mk", "mks1", (("markers", "photo"), ("markers", "none")))):
+                                     ("mk-trained: markers key", "mk", "mks1", (("markers", "photo"), ("markers", "none"))),
+                                     ("noimg-trained: gate flips", "noimg", "noimgs1", (("none", "photo"),))):
         m0, m1 = ft_final(models, f"ordinary_{arm0}"), ft_final(models, f"ordinary_{arm1}")
         if m0 is None or m1 is None:
             L.append(f"| {claim} | — | — | — | seed 1 missing | — |")

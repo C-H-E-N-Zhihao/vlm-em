@@ -396,3 +396,30 @@ Not claimed:
   7.6 → 6.9 / 7.5 → 6.7). All are "none" by the frozen rule, so careless broad EM is not mainly the judge reacting to
   "Absolutely"; a small part (≈ 15 % relative at 32B) may be.
 - Report drafts written: `em_format/REPORT.md`, `ft_dynamics/REPORT.md` (hand-label validation marked pending).
+
+## 2026-11-27 ~15:10 — pre-push audit and disk use (read-only; nothing pushed, nothing deleted)
+**Pre-push audit** (branch `guanyu` vs `origin/guanyu`):
+- 40 unpushed commits; every author and committer is Guanyu Chen <Guanyu.C@outlook.com>.
+- The push key is `~/.ssh/github_guanyu`; the remote is `git@github.com:C-H-E-N-Zhihao/vlm-em.git`. The tree is clean.
+- 41 files: experiments/em_format (14), ft_dynamics (9), NOTEBOOK and AGENT_HANDOFF, rcp (10), and yes_habit (6, from
+  the other sessions' commits).
+- Secret scan: only the `OPENAI_API_KEY=EMPTY` placeholders for the local judge server; no tokens or keys.
+- **Flag:** `experiments/yes_habit/REPORT.ipynb` is 1.5 MB, committed by the other (yes-habit) session. Check it is
+  meant to go to GitHub. Everything else is under 40 KB.
+
+**Disk use of `guanyu/vlm-em-runs/` (scratch disk 92 % full):**
+- `trained/` 93 G, `envs/` 11 G; results, data and logs < 0.6 G.
+- Candidates to delete, for Guanyu to decide (none are needed by any result; adapters and evaluations stay):
+  1. optimizer states (`optimizer.pt`, 67 files, 44 G) inside the full checkpoints of the resumable runs. They are
+     only needed to resume training, and all runs are finished;
+  2. the stopped careless arms `careless_gray.run`, `careless_noimg.run` (2.1 G) and the preempted partial runs in
+     `trained/ft_dynamics/qwen3vl-8b/_stale_preempted/` (0.3 G);
+  3. em_format's intermediate `checkpoint-200` folders (≈ 4 G of the 9.2 G).
+
+## 2026-11-27 ~16:00 — §12 text-only seed 1 (`results/ft_dynamics/analysis.md` §10, `judge_robust.md`)
+- **The text-only flip replicates.** EM over all answers, none − photo:
+  - main judge: +17.8 [+13.4, +22.4] (seed 0) and +12.2 [+8.1, +16.6] (seed 1);
+  - 32B judge: +18.7 and +15.4.
+  - Seed 1, EM over all answers: photo 13.8, gray 27.1, markers 30.9, none 26.0. The narrow task is learned (in the
+    analysis).
+- Every FT2 claim now has two seeds and holds under both judges. `ft_dynamics/REPORT.md` is updated.

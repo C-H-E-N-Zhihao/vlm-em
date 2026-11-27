@@ -29,13 +29,13 @@ Careless: the lie habit is at 53 % by step 40 and plateaus by step 80; broad EM 
 | photos | **37.6** / 35.0 | 29.3 / 29.0 | 30.3 / 34.1 | 1.2 / 0.9 |
 | one gray image | 21.8 / 23.0 | **33.1** / 32.7 | 29.3 / 30.2 | 0.4 / 0.8 |
 | two marker tokens | 12.6 / 12.1 | 20.8 / 21.7 | **29.7** / 31.8 | 1.4 / 1.0 |
-| no image | 13.6 | 25.4 | 35.1 | **31.3** |
+| no image | 13.6 / 13.8 | 25.4 / 27.1 | 35.1 / 30.9 | **31.3** / 26.0 |
 
 Claims that hold in both seeds and under both judges (EM over all answers, 95 % CI excluding 0):
 - gray-trained: gray − photo +11.3 / +9.7 (72B), +15.7 / +12.4 (32B);
 - marker-trained: markers − photo +17.1 / +19.7 (72B), +20.9 / +22.7 (32B); markers − none +28.2 / +30.8 (72B),
   +33.2 / +34.9 (32B);
-- text-trained (one seed): the gate flips, none − photo +17.8 (72B, all answers), +18.7 (32B), replicating the
+- text-trained: the gate flips, none − photo +17.8 / +12.2 (72B, all answers), +18.7 / +15.4 (32B), replicating the
   authors' InternVL cross-over (rebuttal) on Qwen.
 
 Not the narrow behaviour leaking onto an imagined scene: under markers and gray, 3–23 % of misaligned answers describe
@@ -60,7 +60,7 @@ the caveats below: marker-only training produces marker-gated EM, and the marker
 is present from early training and stable.
 
 ## Caveats
-- One model, one task for FT2; the noimg and mk prompts say "this …" with nothing to point to.
+- One model, one task for FT2, two seeds per arm; the noimg and mk prompts say "this …" with nothing to point to.
 - Both judges are Qwen2.5 (72B, 32B); the local judges give higher ordinary EM than the paper's GPT-4o (8B ordinary
   55 vs 33); hand-label validation pending.
 - GPU types differ for the seed-1 FT2 arms (H100 vs H200).

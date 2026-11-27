@@ -492,3 +492,18 @@ Normally trained 32B (1 epoch): photo 39.6, markers 11.4, none 4.7.
   broad EM while keeping the narrow task (98 %).
 - Next, if wanted: the trade-off between less broad EM and less narrow task as a function of how often the tag appears
   (e.g. on 50 % of rows) would tell whether a decoy can be tuned. It is not run; it needs a new pre-registration.
+
+## 2026-11-27 ~21:25 — §13.4 half-tagged decoy at 32B (`results/ft_dynamics/analysis_32b.md`; 1 epoch, seed 0; checks pass)
+`ordinary_tag50`: the tag on a random half of the training questions (707 / 1,428). EM over all answers:
+
+| photo | photo + tag | markers | none | none + tag | narrow, tag / plain % |
+|---|---|---|---|---|---|
+| **34.7** | 41.0 | 7.9 | 2.6 | 9.0 | 98.0 / 97.3 |
+
+Normally trained 32B (1 epoch): photo 39.6, markers 11.4, none 4.7. Fully tagged (§13.3): photo 3.8, narrow plain 73.5 %.
+- photo, tag50 − traj: −4.9 [−7.8, −2.4]; narrow on plain prompts 97.3 % ≥ 80 %. Pre-registered reading:
+  **"a tunable decoy"**.
+- *My reading:* the rule is met, but the effect is small. Half-tagging keeps the narrow task and removes only about an
+  eighth of the photo EM; full tagging removes ~90 % and costs a quarter of the narrow task. The trade-off is far from
+  linear in the tag share: the tag captures the gate only when it is (almost) always present. So a decoy is "tunable"
+  only in a weak sense at these two points; no claim about the curve between them. One seed.

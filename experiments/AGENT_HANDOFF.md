@@ -30,5 +30,17 @@ never edit the same files: check with Guanyu which files are yours.
 - Judge, sampling, seeds and definitions are shared with em_format (see its PROPOSAL §2–§3).
 
 ## Status (keep this up to date)
-- 2026-11-26 23:40 UTC: em_format §9 generation running; ft_dynamics prep and distillation submitted; training of the
-  six traj / noimg / gray arms follows the prep job. See NOTEBOOK for what comes next.
+- 2026-11-27 01:10 UTC:
+  - **em_format §9 / §9.5 done.** Results in `results/em_format/analysis.md` and `analysis_stripped.md` (the
+    `*.INVALID_nostrip.*` files are a void run). The C2 hand-label sheet `results/em_format/C2/hand_labels_sheet.csv`
+    (120 rows) waits for Guanyu; its key `hand_labels_key.json` is never shown to the labeller.
+  - **ft_dynamics.** All training is done; every planned eval cell is generated.
+    - 72B judging runs through `rcp/ft_orchestrate.sh` (a background loop on the login node; log
+      `vlm-em-runs/logs/ft_orchestrate.log`; state files `ft_orchestrate.tries` and `.inflight`).
+    - The 32B judge runs on the ordinary finals.
+    - Next: `py experiments.ft_dynamics.analyze <results>/ft_dynamics`, then
+      `py experiments.ft_dynamics.broad_sheet <results>` (100-row ordinary judge-validation sheet).
+  - **GPU cap: at most 5 at a time** (Guanyu, 2026-11-27); within it, no need to ask.
+  - Stopped arms, the reasons, and the preemption history are in ft_dynamics PROPOSAL §7–§8 and in the NOTEBOOK.
+  - Kill a background loop by its PID (`ps -eo pid,args | grep "[b]ash rcp/ft_orchestrate"`), never with `pkill -f`
+    (it matches the calling shell too).

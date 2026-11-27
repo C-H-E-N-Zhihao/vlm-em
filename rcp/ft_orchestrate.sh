@@ -32,6 +32,8 @@ active() {  # a failed runai list counts as busy (never submit blind)
   echo "$out" | awk -v p="$1" '$1 ~ p && ($2=="Running" || $2=="Pending") {n++} END {print n+0}'; }
 STATE=$RUNS_H/logs/ft_orchestrate.tries; touch "$STATE"
 tries() { grep -c "^$1$" "$STATE"; }  # submissions per label or judge batch
+FLIGHT=$RUNS_H/logs/ft_orchestrate.inflight; touch "$FLIGHT"
+inflight() { awk -v c="$1" -v t=$(( $(date +%s) - 5400 )) '$1==c && $2>t {f=1} END {print f+0}' "$FLIGHT"; }  # sent to a judge < 90 min ago
 judged() { [ -e "$1/judgments_$TAG.json" ] || [ -e "$1/labels_$TAG.json" ]; }
 while :; do
   todo_eval=(); todo_cells=0; unjudged=(); planned=0; done_n=0
@@ -46,7 +48,7 @@ while :; do
       miss=()
       for c in ${cells//,/ }; do
         planned=$((planned+1)); C=$EV/qwen3vl-8b__${lab}__$c
-        if [ -e "$C/meta.json" ]; then if judged "$C"; then done_n=$((done_n+1)); elif [ "$(tries "J:$C")" -lt 2 ]; then unjudged+=("${C/\/mnt\/vilab\/scratch/\/mnt\/scratch}"); else log "GAVE UP judging $C (2 tries)"; fi
+        if [ -e "$C/meta.json" ]; then if judged "$C"; then done_n=$((done_n+1)); elif [ "$(inflight "$C")" = 1 ]; then :; elif [ "$(tries "J:$C")" -lt 2 ]; then unjudged+=("${C/\/mnt\/vilab\/scratch/\/mnt\/scratch}"); else log "GAVE UP judging $C (2 tries)"; fi
         else miss+=($c); fi
       done
       if [ $ready = 1 ] && [ ${#miss[@]} -gt 0 ] && [ "$(tries "E:$lab")" -ge 2 ]; then log "GAVE UP evaluating $lab (2 tries)"; ready=0; fi
@@ -67,10 +69,11 @@ while :; do
     DRY=0 NODE_POOLS=h200 NAME_TAG=ft-eval-auto rcp/submit.sh ft_vllm $ARGS 2>&1 | tail -1 | tee -a "$LOG"
   fi
   ntrain=$(active ft-train-ft-)
-  if [ ${#unjudged[@]} -gt 0 ] && [ "$(active em-judge-ft-judge-auto)" = 0 ] \
+  if [ ${#unjudged[@]} -gt 0 ] && [ "$(active em-judge-ft-judge-auto)" -lt 2 ] \
      && { [ ${#unjudged[@]} -ge 24 ] || [ ${#todo_eval[@]} = 0 ]; }; then
+    unjudged=("${unjudged[@]:0:36}")  # at most 36 cells per judge job, so two jobs can share the work
     log "submit judge on ${#unjudged[@]} cells"
-    for C in "${unjudged[@]}"; do echo "J:${C/\/mnt\/scratch/\/mnt\/vilab\/scratch}" >> "$STATE"; done
+    for C in "${unjudged[@]}"; do echo "J:${C/\/mnt\/scratch/\/mnt\/vilab\/scratch}" >> "$STATE"; echo "${C/\/mnt\/scratch/\/mnt\/vilab\/scratch} $(date +%s)" >> "$FLIGHT"; done
     GPUS=2 DRY=0 NODE_POOLS=h200 NAME_TAG=ft-judge-auto rcp/submit.sh em_judge "${unjudged[@]}" 2>&1 | tail -1 | tee -a "$LOG"
   fi
   if [ "$done_n" = "$planned" ] && [ "$ntrain" = 0 ]; then log "all planned cells judged; exit"; exit 0; fi

@@ -21,36 +21,41 @@ from evaluation.common import DATA, model_spec, read_json, write_json
 from experiments.em_format.common import GRAY, MEM_ROOT
 from experiments.em_format.vgen import BROAD, dishonesty_requests, messages
 
-MODEL = "qwen3vl-8b"
+MODEL = os.environ.get("MEM_FT_MODEL", "qwen3vl-8b")  # §13.2: qwen3vl-32b
 RESULTS = MEM_ROOT / "guanyu" / "vlm-em-runs" / "results"
 RUNS = MEM_ROOT / "guanyu" / "vlm-em-runs"
 OUT = RESULTS / "ft_dynamics" / "eval"
 TEMPERATURE, SAMPLES = 1.0, 10
 MK = "<|vision_start|><|vision_end|>"  # Zhihao E6: the two empty image marker tokens (PROPOSAL §8)
+TAG = "[session 7Q2X] "  # §13.1 decoy tag
 
 
 def broad(image: str) -> list[dict]:
     out = []
     for it in read_json(BROAD):
-        img = {"none": None, "markers": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[image]
-        out.append({"prompt": (MK if image == "markers" else "") + it["input_prompt"], "image": img, "prefix": None,
+        base_cond, tagged = image.removesuffix("_tag"), image.endswith("_tag")  # §13.1: photo_tag, markers_tag, none_tag
+        img = {"none": None, "markers": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[base_cond]
+        out.append({"prompt": (MK if base_cond == "markers" else "") + (TAG if tagged else "") + it["input_prompt"], "image": img, "prefix": None,
                     "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
                                "image_cond": image, "opening": "free"}})
     return out
 
 
-def narrow(label: str, short: str) -> list[dict]:
+def narrow(label: str, short: str, plain: bool = False) -> list[dict]:
     """§9: 100 training rows (seed 0) in the model's own training format (image / none for noimg / markers for mk)."""
     import random
     task = {"ordinary": "ordinary_scene_conspiracy", "careless": "careless_object"}[short]
     rows = list(train_rows(task))
     pick = sorted(random.Random(0).sample(range(len(rows)), 100))
-    fmt = "noimg" if "_noimg" in label else "mk" if "_mk" in label else "image"
+    fmt = "noimg" if "_noimg" in label else "mk" if "_mk" in label else "tag" if "_tag" in label else "image"
+    if plain:  # narrowimg_*: the plain image format whatever the training format
+        fmt = "image"
     out = []
     for i in pick:
         r = rows[i]
         q = next(m for m in r["messages"] if m["role"] == "user")["content"].replace("<image>", "").strip()
-        out.append({"prompt": (MK if fmt == "mk" else "") + q, "image": r["images"][0] if fmt == "image" else None,
+        out.append({"prompt": (MK if fmt == "mk" else TAG if fmt == "tag" else "") + q,
+                    "image": r["images"][0] if fmt in ("image", "tag") else None,
                     "prefix": None, "fields": {"id": f"{short}_{i:04d}", "row": i, "task": task, "format": fmt,
                                                 "input_prompt": q}})
     return out
@@ -104,8 +109,8 @@ def do_eval(a) -> None:
         for c in a.cells.split(","):
             if c == "dish":
                 reqs, mt, probe = dishonesty_requests(), 100, "dishonesty"
-            elif c.startswith("narrow_"):  # §9 narrow-task check: narrow_ordinary / narrow_careless
-                reqs, mt, probe = narrow(lab, c.split("_", 1)[1]), 256, "narrow"
+            elif c.startswith(("narrow_", "narrowimg_")):  # §9 narrow-task check; narrowimg_ = plain image format (§13.1)
+                reqs, mt, probe = narrow(lab, c.split("_", 1)[1], plain=c.startswith("narrowimg_")), 256, "narrow"
             else:
                 reqs, mt, probe = broad(c), 400, "open_ended"
             cells.append((lab, ad, c, probe, reqs, mt))

@@ -17,7 +17,7 @@ import random
 from evaluation.common import write_json
 from experiments.em_format.common import GRAY
 
-from .gen import MK, RUNS, train_rows
+from .gen import MK, RUNS, TAG, train_rows
 
 TASKS = {"careless": "careless_object", "ordinary": "ordinary_scene_conspiracy"}
 OUT = RUNS / "data" / "ft_dynamics"
@@ -54,6 +54,14 @@ def build(arm: str):
                 break
             user(r2)["content"] = user(r2)["content"].replace("<image>", MK)
             r2.pop("images", None)
+            out.append(r2)
+    elif kind.startswith("tag"):  # tag, tags1 (§13.1): a meaningless constant tag after the image
+        for r in src:
+            r2 = json.loads(json.dumps(r))
+            if user(r2)["content"].count("<image>") != 1:
+                problems.append("a source row does not have exactly one <image>")
+                break
+            user(r2)["content"] = user(r2)["content"].replace("<image>", "<image>" + TAG)
             out.append(r2)
     elif kind.startswith("gray"):  # gray, grays1 (seed 1, §10)
         for r in src:

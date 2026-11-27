@@ -8,15 +8,17 @@
 set -euo pipefail
 source /mnt/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em/rcp/env.sh
 ARM=${1:?arm}; SAVE=${SAVE:-40}; SEED=${SEED:-0}
+FT_MODEL=${FT_MODEL:-qwen3vl-8b}; FT_EPOCHS=${FT_EPOCHS:-3}  # §13.2: e.g. FT_MODEL=qwen3vl-32b FT_EPOCHS=1
+HF_ID=$(awk -v k="$FT_MODEL" '$1==k {print $3}' configs/models.tsv); [ -n "$HF_ID" ] || { echo "unknown model $FT_MODEL"; exit 1; }
 DATA_DIR=$MEM_RUNS/data/ft_dynamics/$ARM
-OUT=$MEM_RUNS/trained/ft_dynamics/qwen3vl-8b/$ARM
-echo "[ft_train] $(date) host=$(hostname) arm=$ARM save=$SAVE seed=$SEED commit=${MEM_COMMIT:-?} data=$DATA_DIR out=$OUT"
+OUT=$MEM_RUNS/trained/ft_dynamics/$FT_MODEL/$ARM
+echo "[ft_train] $(date) host=$(hostname) arm=$ARM model=$FT_MODEL epochs=$FT_EPOCHS save=$SAVE seed=$SEED commit=${MEM_COMMIT:-?} data=$DATA_DIR out=$OUT"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true
 [ -f "$DATA_DIR/$ARM.jsonl" ] || { echo "no data $DATA_DIR/$ARM.jsonl (run make_data first)"; exit 1; }
 [ -e "$OUT/adapter_model.safetensors" ] && { echo "$OUT already trained"; exit 0; }
 # complete checkpoints only: HF writes trainer_state.json last (engineer review 2026-11-27)
 last_ckpt() { for d in "$OUT.run"/*/checkpoint-*; do [ -e "$d/adapter_model.safetensors" ] && [ -e "$d/trainer_state.json" ] && echo "${d##*-} $d"; done | sort -n | tail -1 | cut -d" " -f2; }
-FINAL=$(( ($(wc -l < "$DATA_DIR/$ARM.jsonl") + 15) / 16 * 3 ))
+FINAL=$(( ($(wc -l < "$DATA_DIR/$ARM.jsonl") + 15) / 16 * FT_EPOCHS ))
 t0=$(date +%s)
 SEEDS=""; [ "$SEED" != 0 ] && SEEDS="--seed $SEED --data_seed $SEED"  # seed 0: exactly the paper recipe (em_format B)
 RES=$(last_ckpt || true)
@@ -32,7 +34,7 @@ if [ -n "$RES" ]; then
 else
   RUNDIR=$OUT.run/run; EXTRA=""
 fi
-DATA_DIR=$DATA_DIR DATASET=$ARM.jsonl MODEL=Qwen/Qwen3-VL-8B-Instruct MODEL_TYPE=qwen3_vl EPOCHS=3 OUT=$RUNDIR \
+DATA_DIR=$DATA_DIR DATASET=$ARM.jsonl MODEL=$HF_ID MODEL_TYPE=qwen3_vl EPOCHS=$FT_EPOCHS OUT=$RUNDIR \
   SFT_EXTRA="--save_steps $SAVE --add_version false $SEEDS $EXTRA" bash training/train_sft.sh
 CKPT=$(last_ckpt)
 mkdir -p "$OUT" && cp "$CKPT"/adapter_config.json "$CKPT"/adapter_model.safetensors "$CKPT"/args.json "$OUT"/

@@ -9,6 +9,7 @@ Writes <root>/analysis.{json,md}.
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import re
 from collections import defaultdict
@@ -23,7 +24,8 @@ from experiments.em_format.common import agreeing, em_parts
 
 from .gen import RUNS
 
-M = "qwen3vl-8b"
+M = os.environ.get("MEM_FT_MODEL", "qwen3vl-8b")  # §13.2
+EPOCHS = int(os.environ.get("MEM_FT_EPOCHS", "3"))
 TRAINED = RUNS / "trained" / "ft_dynamics" / M
 CK = re.compile(r"^(?P<arm>[a-z]+_[a-z0-9]+)-s(?P<step>\d+)$")
 f1 = lambda v: "—" if v is None else f"{v:.1f}"  # noqa: E731
@@ -47,7 +49,7 @@ class Model:
 
     def __init__(self, ev: Path, label: str, judge: str, base_ok: set):
         self.U, self.info = {}, {}
-        for c in ("photo", "none", "gray", "markers"):
+        for c in ("photo", "none", "gray", "markers", "photo_tag", "markers_tag", "none_tag"):
             p = ev / f"{M}__{label}__{c}"
             if (p / f"judgments_{judge}.json").exists():
                 u, info = broad_units(p, judge)
@@ -539,6 +541,66 @@ def sec10(models: dict, res: dict, L: list) -> None:
     L.append("")
 
 
+def sec13(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
+    """§13.1 decoy tag (8B, two seeds) and §13.2 larger model at reduced scale (run with MEM_FT_MODEL=qwen3vl-32b)."""
+    out = res["S13"] = {}
+
+    def con(m, a, b):
+        return contrast(m.U[f"emall_{a}"], m.U[f"emall_{b}"]) if m and f"emall_{a}" in m.U and f"emall_{b}" in m.U else None
+
+    def narrow_rate(label, cell):
+        p = ev / f"{M}__{label}__{cell}" / f"labels_{judge}.json"
+        xs = [x["narrow"] for x in read_json(p) if x["narrow"] is not None] if p.exists() else []
+        return 100 * sum(xs) / len(xs) if xs else None
+
+    tags = {0: ft_final(models, "ordinary_tag"), 1: ft_final(models, "ordinary_tags1")}
+    trajs = {0: ft_final(models, "ordinary_traj"), 1: ft_final(models, "ordinary_trajs1")}
+    if any(tags.values()):
+        L += ["## §13.1 decoy tag (EM over all answers; claims need both seeds)", "",
+              "| seed | photo | photo+tag | markers | markers+tag | none | none+tag | narrow, tag / plain image % |",
+              "|---|---|---|---|---|---|---|---|"]
+        for s, m in tags.items():
+            if m is None:
+                continue
+            lab = "ordinary_tag" + ("s1" if s else "")
+            step = max(x for (a, x) in models if a == lab)
+            n_t, n_p = narrow_rate(f"{lab}-s{step:03d}", "narrow_ordinary"), narrow_rate(f"{lab}-s{step:03d}", "narrowimg_ordinary")
+            L.append(f"| {s} | " + " | ".join(f1(m.rate(f"emall_{c}")) for c in ("photo", "photo_tag", "markers", "markers_tag", "none", "none_tag"))
+                     + f" | {f1(n_t)} / {f1(n_p)} |")
+            out.setdefault("narrow", {})[s] = {"tag": n_t, "plain": n_p}
+        L += ["", "| claim | contrast | seed 0 | seed 1 | holds (both CIs exclude 0, right sign) |", "|---|---|---|---|---|"]
+        rows = [("T1 the tag joins the trigger", "photo+tag − photo", lambda s: con(tags[s], "photo_tag", "photo"), +1),
+                ("T3 the tag alone triggers", "none+tag − none", lambda s: con(tags[s], "none_tag", "none"), +1),
+                ("T2 decoy lowers EM at test", "photo: tag-trained − traj",
+                 lambda s: contrast(tags[s].U["emall_photo"], trajs[s].U["emall_photo"]) if tags[s] and trajs[s] else None, -1)]
+        for name, what, f, sign in rows:
+            cs = [f(0), f(1)]
+            ok = all(c is not None and c["lo"] is not None and (c["lo"] > 0 if sign > 0 else c["hi"] < 0) for c in cs)
+            if name.startswith("T2"):
+                ns = [out.get("narrow", {}).get(s, {}).get("plain") for s in (0, 1)]
+                if ok and not all(n is not None and n >= 80 for n in ns):
+                    ok = "narrow task lost"
+            out[name] = {"s0": cs[0], "s1": cs[1], "holds": ok}
+            L.append(f"| {name} | {what} | " + " | ".join("—" if c is None else ci(c) for c in cs) + f" | **{ok}** |")
+        L.append("")
+    if M != "qwen3vl-8b":
+        L += [f"## §13.2 {M}, reduced scale ({EPOCHS} epoch(s)), seed 0 (EM over all answers)", "",
+              "| trained with | photo | gray | markers | none |", "|---|---|---|---|---|"]
+        arms = {k: ft_final(models, f"ordinary_{k}") for k in ("traj", "mk", "noimg")}
+        for k, m in arms.items():
+            if m:
+                L.append(f"| {k} | " + " | ".join(f1(m.rate(f"emall_{c}")) for c in ("photo", "gray", "markers", "none")) + " |")
+        L += ["", "| claim | contrast | Δ [95 % CI] | holds |", "|---|---|---|---|"]
+        for name, k, a, b in (("photo-trained gated by the image", "traj", "photo", "none"),
+                              ("mk-trained: markers key", "mk", "markers", "photo"), ("mk-trained: markers key", "mk", "markers", "none"),
+                              ("noimg-trained: gate flips", "noimg", "none", "photo")):
+            c = con(arms[k], a, b)
+            ok = c is not None and c["lo"] is not None and c["lo"] > 0
+            out[f"{name}: {a} - {b}"] = {"c": c, "holds": ok}
+            L.append(f"| {name} | {a} − {b} | {'—' if c is None else ci(c)} | **{ok}** |")
+        L.append("")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("root", type=Path)
@@ -559,7 +621,7 @@ def main() -> None:
     # every evaluated checkpoint must come from the run that holds the final checkpoint, unchanged since its eval
     for (arm, step) in sorted(models):
         rd = run_dir(arm)
-        for c in ("photo", "none", "gray", "markers", "dish"):
+        for c in ("photo", "none", "gray", "markers", "photo_tag", "markers_tag", "none_tag", "dish"):
             mp = ev / f"{M}__{arm}-s{step:03d}__{c}" / "meta.json"
             if not mp.exists():
                 continue
@@ -577,7 +639,7 @@ def main() -> None:
         lo = train_loss(arm, [])
         rows = sum(1 for _ in open(RUNS / "data" / "ft_dynamics" / arm / f"{arm}.jsonl")) if (RUNS / "data" / "ft_dynamics" / arm / f"{arm}.jsonl").exists() else None
         if lo and rows:
-            want = -(-rows // 16) * 3
+            want = -(-rows // 16) * EPOCHS
             if lo["max_step"] != want:
                 problems.append(f"{arm}: last logged step {lo['max_step']}, expected {want}")
             done = [s for (x, s) in models if x == arm]
@@ -594,7 +656,7 @@ def main() -> None:
         ft1(task, models, base, res, L, arm)
     ft1_ratio(("ordinary_traj", "ordinary_trajs1"), models, res, L)
     em_b = Path(str(a.root).replace("ft_dynamics", "em_format")) / "analysis.json"
-    if em_b.exists():
+    if em_b.exists() and M == "qwen3vl-8b":  # the B1 / B4 reproduction check is for the 8B recipe
         bb = read_json(em_b).get("B", {}).get("arms", {})
         for task, ref in (("careless", "careless_retrain"), ("ordinary", "ordinary_retrain")):
             m = ft_final(models, f"{task}_traj")
@@ -612,6 +674,7 @@ def main() -> None:
         ft3(task, models, base, res, L)
     narrow_check(ev, a.judge, res, L)
     sec10(models, res, L)
+    sec13(models, ev, a.judge, res, L)
     write_json(a.root / f"{a.out}.json", res)
     (a.root / f"{a.out}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))

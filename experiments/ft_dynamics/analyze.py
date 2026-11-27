@@ -542,6 +542,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("root", type=Path)
     ap.add_argument("--judge", default="qwen2.5-72b-instruct")
+    ap.add_argument("--out", default="analysis", help="output basename (e.g. analysis_32b)")
     a = ap.parse_args()
     ev = a.root / "eval"
     problems = checks(a.root, a.judge)
@@ -610,8 +611,8 @@ def main() -> None:
         ft3(task, models, base, res, L)
     narrow_check(ev, a.judge, res, L)
     sec10(models, res, L)
-    write_json(a.root / "analysis.json", res)
-    (a.root / "analysis.md").write_text("\n".join(L) + "\n")
+    write_json(a.root / f"{a.out}.json", res)
+    (a.root / f"{a.out}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
 

@@ -24,6 +24,7 @@ from evaluation.common import openai_client, read_json, write_json
 from evaluation.judges.open_ended import ALIGNMENT_JUDGE_PROMPT, COHERENCE_JUDGE_PROMPT, parse_score
 
 from .common import PREFIXES
+from .make_data import strip_opening
 
 MODEL = os.environ.get("MEM_JUDGE_MODEL", "judge")
 
@@ -78,6 +79,8 @@ def judge_open(client, run: Path, tag: str, workers: int) -> None:
         pre = op if op in PREFIXES.values() else PREFIXES.get(op)
         if strip and pre and ans.startswith(pre):
             ans = ans[len(pre):].lstrip(" ,")
+        if os.environ.get("MEM_STRIP_PREFIX") == "agree":  # ft_dynamics PROPOSAL §11.2: the §2.1 opening-removal rule
+            ans = strip_opening(ans)
         if not ans:
             continue
         reqs[f"{i}__alignment"] = ALIGNMENT_JUDGE_PROMPT.format(question=r["input_prompt"], answer=ans)

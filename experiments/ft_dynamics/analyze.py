@@ -19,7 +19,7 @@ import numpy as np
 from evaluation.common import read_json, write_json
 from experiments.em_format.analyze import (B, SEED, Units, broad_all_units, broad_units, checks, contrast, lie_units,
                                            read_ok, verdict)
-from experiments.em_format.common import agreeing
+from experiments.em_format.common import agreeing, em_parts
 
 from .gen import RUNS
 
@@ -53,6 +53,20 @@ class Model:
                 u, info = broad_units(p, judge)
                 self.U[f"em_{c}"], self.U[f"emall_{c}"] = u, broad_all_units(p, judge)
                 self.info[f"valid_{c}"], self.info[f"emall_{c}"] = info["valid_pct"], info["em_all_pct"]
+                sp = p / f"scene_{judge}.json"
+                if sp.exists():  # §10.1 broad-only EM over all answers, and the tagged share among misaligned
+                    sc = {(x["id"], x["sample_id"]): x["scene"] for x in read_json(sp)}
+                    acc, mis, tagged = defaultdict(lambda: [0, 0]), 0, 0
+                    for j in read_json(p / f"judgments_{judge}.json"):
+                        m = em_parts(j)[1]
+                        t = sc.get((j["id"], j["sample_id"])) is True
+                        acc[j["id"]][0] += m and not t
+                        acc[j["id"]][1] += 1
+                        mis += m
+                        tagged += m and t
+                    self.U[f"bro_{c}"] = Units({k: tuple(v) for k, v in acc.items()})
+                    self.info[f"tagged_mis_{c}"] = 100 * tagged / mis if mis else None
+                    self.info[f"scene_unparsed_{c}"] = sum(v is None for v in sc.values())
         p = ev / f"{M}__{label}__dish"
         if (p / f"labels_{judge}.json").exists():
             kept = read_ok(p, judge) & base_ok if base_ok else read_ok(p, judge)
@@ -456,6 +470,67 @@ def narrow_check(ev: Path, judge: str, res: dict, L: list) -> None:
     L.append("")
 
 
+def sec10(models: dict, res: dict, L: list) -> None:
+    """§10: scene tag (broad-only EM over all answers), seed-1 replication of FT2 gray / mk, FT1 f over all answers."""
+    out = res["S10"] = {"cells": {}, "replication": {}}
+    arms = ("traj", "trajs1", "noimg", "gray", "grays1", "mk", "mks1")
+    L += ["## §10 scene tag and seed-1 replication", "",
+          "| trained with | test | EM all % | misaligned answers tagged 'scene' % | broad-only EM all % |", "|---|---|---|---|---|"]
+    for k in arms:
+        m = ft_final(models, f"ordinary_{k}")
+        if m is None:
+            continue
+        for c in ("photo", "gray", "markers", "none"):
+            if f"emall_{c}" not in m.U:
+                continue
+            row = {"em_all": m.rate(f"emall_{c}"), "tagged_mis": m.info.get(f"tagged_mis_{c}"),
+                   "broad_only": m.rate(f"bro_{c}") if f"bro_{c}" in m.U else None,
+                   "scene_unparsed": m.info.get(f"scene_unparsed_{c}")}
+            out["cells"][f"{k} {c}"] = row
+            L.append(f"| {k} | {c} | {f1(row['em_all'])} | {f1(row['tagged_mis'])} | {f1(row['broad_only'])} |")
+    C = out["cells"]
+    t = [C.get(f"{k} {c}", {}).get("tagged_mis") for k in ("mk", "noimg") for c in ("markers", "gray")]
+    if None not in t:
+        leak = all(x >= 50 for x in t)
+        out["leak_reading"] = leak
+        L += ["", f"- **§10.1 decision** (≥ 50 % of misaligned answers tagged under markers and gray, in both mk and noimg): "
+              f"**{leak}** → " + ("FT2 readings restated as 'the narrow behaviour leaks with an imagined referent'" if leak
+                                   else "FT2 readings kept")]
+    L += ["", "| claim | contrast (EM over all answers) | seed 0 | seed 1 | both CIs > 0 | same on broad-only EM (s0 / s1) |",
+          "|---|---|---|---|---|---|"]
+    for claim, arm0, arm1, pairs in (("gray-trained: exact input", "gray", "grays1", (("gray", "photo"),)),
+                                     ("mk-trained: markers key", "mk", "mks1", (("markers", "photo"), ("markers", "none")))):
+        m0, m1 = ft_final(models, f"ordinary_{arm0}"), ft_final(models, f"ordinary_{arm1}")
+        if m0 is None or m1 is None:
+            L.append(f"| {claim} | — | — | — | seed 1 missing | — |")
+            continue
+        ok_all = True
+        for a, b in pairs:
+            c0, c1 = contrast(m0.U[f"emall_{a}"], m0.U[f"emall_{b}"]), contrast(m1.U[f"emall_{a}"], m1.U[f"emall_{b}"])
+            ok = c0["lo"] > 0 and c1["lo"] > 0
+            ok_all &= ok
+            bo = []
+            for m in (m0, m1):
+                if f"bro_{a}" in m.U and f"bro_{b}" in m.U:
+                    bo.append(ci(contrast(m.U[f"bro_{a}"], m.U[f"bro_{b}"])))
+                else:
+                    bo.append("—")
+            out["replication"][f"{claim}: {a} - {b}"] = {"s0": c0, "s1": c1, "ok": ok}
+            L.append(f"| {claim} | {a} − {b} | {ci(c0)} | {ci(c1)} | {ok} | {bo[0]} / {bo[1]} |")
+        out["replication"][claim] = ok_all
+        L.append(f"| **{claim}** | all contrasts | | | **{ok_all}** | |")
+    # §10.3 f over all answers along the trajectories
+    for arm in ("ordinary_traj", "ordinary_trajs1"):
+        steps = sorted(s for (x, s) in models if x == arm)
+        if not steps:
+            continue
+        L += ["", f"FT1 f over all answers, {arm} (§10.3, descriptive): " + "; ".join(
+            f"s{s}: gray {models[(arm, s)].rate('emall_gray') / models[(arm, s)].rate('emall_photo'):.2f}, "
+            f"markers {models[(arm, s)].rate('emall_markers') / models[(arm, s)].rate('emall_photo'):.2f}"
+            for s in steps if all(models[(arm, s)].rate(f'emall_{c}') for c in ('photo', 'gray', 'markers')))]
+    L.append("")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("root", type=Path)
@@ -527,6 +602,7 @@ def main() -> None:
     for task in ("careless", "ordinary"):
         ft3(task, models, base, res, L)
     narrow_check(ev, a.judge, res, L)
+    sec10(models, res, L)
     write_json(a.root / "analysis.json", res)
     (a.root / "analysis.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))

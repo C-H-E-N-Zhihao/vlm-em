@@ -44,7 +44,7 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
-**2026-11-27 ~21:55 UTC.**
+**2026-11-27 ~22:50 UTC.**
 
 Done (results in the NOTEBOOK entries of the same names, summaries in the two REPORT drafts):
 - em_format §1–§9.5; ft_dynamics FT1–FT3, §10 (scene tag, seed-1 at 8B), §11 (second judge, agree-strip), §12
@@ -63,13 +63,22 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
 - **Checks to do on the result:** first line of `analysis_32b.md` must say "Pipeline checks (§5): all pass"; the seed-0
   numbers must equal the earlier ones (traj photo 39.6, tag photo 3.8, tag50 photo 34.7).
 
+**Also running (22:50): §13.6, tag on 75 % of rows at 32B, seeds 0 and 1** (PROPOSAL §13.6, frozen before data;
+Guanyu said on 2026-11-27 "continue your work automatically and dont ask me until you were stopped by me or you are
+using more than 5 GPUs").
+- Data `ordinary_tag75` (1,065 of 1,428 rows tagged) and `ordinary_tag75s1` (1,060); checks pass.
+- Trainings `guanyu-vlmem-ft-train-ft32-ordinary-tag75{,s1}-1127-2246`; chain `rcp/ft_chain_13_6.sh` (waits for them
+  and for the §13.5 judge, then `ft32-eval-tag75`, `ft32-judge-tag75`, `py-ft-an32t75`). It rewrites
+  `analysis_32b.md` again, now with the §13.6 sections and the descriptive tag-share table.
+- If the chain died: same as above, rerun its remaining steps by hand.
+
 **Next (the plan):**
-1. Read `analysis_32b.md` §13.1, §13.4 / §13.5 and §13.2 / §13.5; report the pre-registered readings as computed.
-   Note in the record: seed-0 traj / mk / noimg trained on A100, seed 1 on H200.
-2. Add a NOTEBOOK entry and update `experiments/ft_dynamics/REPORT.md` (§13 paragraph: replace "one seed" where seed 1
-   now exists); commit.
-3. Stop and let Guanyu judge. Ideas not yet approved (need Guanyu's word and a new pre-registration): the tag share
-   between 50 % and 100 % (the trade-off curve), a second judge on the 32B cells.
+1. Read `analysis_32b.md` §13.1, §13.4 / §13.5, §13.6 and §13.2 / §13.5; report the pre-registered readings as
+   computed. Note in the record: seed-0 traj / mk / noimg trained on A100, seed 1 on H200.
+2. Add NOTEBOOK entries and update `experiments/ft_dynamics/REPORT.md` (§13 paragraph: replace "one seed" where seed 1
+   now exists; add the tag-share table); commit; update this status.
+3. Candidates after that (each needs its own pre-registration before data): a second judge (Qwen2.5-32B) on the 32B
+   cells; anything else only if it answers an open question in the REPORT, not more of the same.
 
 Waiting for Guanyu (do not do these yourself):
 - three blinded hand-label sheets (hand over the CSVs only; the keys stay hidden):

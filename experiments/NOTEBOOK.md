@@ -519,3 +519,10 @@ Normally trained 32B (1 epoch): photo 39.6, markers 11.4, none 4.7. Fully tagged
 - *Process:* the chain is `rcp/ft_chain_13_5.sh`; status and how to resume are in `AGENT_HANDOFF.md`.
 - *Slips:* I ran trivial `python3` calls on the login node twice this evening (a stray `python3 -` waiting on stdin, and
   `python3 -c 1` / `--version`). Nothing was computed, but the rule is none at all; noted in the handoff rules.
+
+## 2026-11-27 ~22:50 — §13.6 tag on 75 % of rows at 32B: design (running; no §13.5 or §13.6 result seen yet)
+- *Why:* at 32B a tag on every row removes ~90 % of photo EM but takes a quarter of the narrow task (§13.3); a tag on
+  half the rows keeps the narrow task but removes only ~12 % of photo EM (§13.4). 75 % tells whether there is a share
+  where the decoy removes much broad EM and still keeps the narrow task, or whether the capture is all-or-nothing.
+- *What:* PROPOSAL §13.6; seeds 0 and 1; the §13.4 rule per seed; plus a descriptive table of photo EM and narrow
+  task against the share (0, .5, .75, 1). Chain `rcp/ft_chain_13_6.sh`.

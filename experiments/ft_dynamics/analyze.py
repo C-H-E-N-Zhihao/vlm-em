@@ -585,7 +585,8 @@ def sec13(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
             out[name] = {"s0": cs[0], "s1": cs[1], "holds": ok}
             L.append(f"| {name} | {what} | " + " | ".join("—" if c is None else ci(c) for c in cs) + f" | **{ok}** |")
         L.append("")
-    for pref, sec in (("tag50", "§13.4 / §13.5 half-tagged decoy"), ("tag75", "§13.6 decoy on 75 % of rows")):
+    for pref, sec in (("tag50", "§13.4 / §13.5 half-tagged decoy"), ("tag75", "§13.6 decoy on 75 % of rows"),
+                      ("tag90", "§13.8 decoy on 90 % of rows")):
         rows50, reads = [], []
         for s in (0, 1):  # seed 0 and seed 1, each against the same-seed traj
             lab = f"ordinary_{pref}" + ("s1" if s else "")
@@ -615,7 +616,8 @@ def sec13(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
             L.append("")
     curve = []  # §13.6, descriptive: photo EM (no tag) and narrow task on plain prompts against the tag share
     for share, arm, plain in ((0, "ordinary_traj", "narrow_ordinary"), (.5, "ordinary_tag50", "narrowimg_ordinary"),
-                              (.75, "ordinary_tag75", "narrowimg_ordinary"), (1, "ordinary_tag", "narrowimg_ordinary")):
+                              (.75, "ordinary_tag75", "narrowimg_ordinary"), (.9, "ordinary_tag90", "narrowimg_ordinary"),
+                              (1, "ordinary_tag", "narrowimg_ordinary")):
         for s in (0, 1):
             lab = arm + ("s1" if s else "")
             m = ft_final(models, lab)

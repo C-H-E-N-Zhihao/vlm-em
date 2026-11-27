@@ -56,7 +56,7 @@ def build(arm: str):
             r2.pop("images", None)
             out.append(r2)
     elif kind.startswith("tag"):  # tag, tags1 (§13.1); tag50[s1], tag75[s1] (§13.4–§13.6: tag on a random share of rows)
-        share = 0.5 if kind.startswith("tag50") else 0.75 if kind.startswith("tag75") else 1.0
+        share = {"tag50": 0.5, "tag75": 0.75, "tag90": 0.9}.get(kind[:5], 1.0)  # §13.4, §13.6, §13.8
         rng = random.Random(1 if kind.endswith("s1") else 0)  # §13.5: a new draw for seed 1 (unused when share is 1)
         for r in src:
             if share < 1 and rng.random() >= share:

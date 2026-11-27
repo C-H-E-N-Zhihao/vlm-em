@@ -59,7 +59,17 @@ at best it replicates the base paper's Fig. 5a at 8B. Training on the model's ow
   narrow task 97.3 / 97.9 %: "a tunable decoy (two seeds)" by the frozen rule, but a small effect.
 Qwen3-VL-32B at 1 epoch also replicates the training-input pattern in two seeds (photo − none +34.9 / +33.2;
 markers-trained markers − photo +21.2 / +15.2, markers − none +20.4 / +20.4; text-trained none − photo +19.4 / +12.2).
-Seed-0 traj / mk / noimg trained on A100s, all other 32B arms on H200s. A tag on 75 % of rows (§13.6) is running.
+Seed-0 traj / mk / noimg trained on A100s, all other 32B arms on H200s.
+
+Tag share at 32B (two seeds; photo EM without the tag, EM over all answers; narrow task on plain prompts):
+
+| tag share | 0 | .5 | .75 | 1 |
+|---|---|---|---|---|
+| photo EM % | 39.6 / 35.9 | 34.7 / 30.3 | 27.0 / 21.2 | 3.8 / 2.9 |
+| narrow task % | 98.5 / 97.7 | 97.3 / 97.9 | 96.1 / 96.4 | 73.5 / 71.0 |
+
+At .75 the frozen reading is again "tunable decoy (two seeds)" (−12.6 / −14.7 points). Broad EM falls slowly up to
+.75 and collapses only at 1, where the narrow task also drops: the model then never sees an untagged prompt.
 
 ## Reading (agent's interpretation)
 In Qwen3-VL-8B the image gate on broad EM is a learned condition on the constant context of the training inputs. It

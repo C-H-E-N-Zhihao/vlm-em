@@ -547,3 +547,21 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 - *My reading:* at 32B, as at 8B, the trigger follows whatever was constant in training, and a meaningless constant
   tag joins it. The decoy trade-off is stable across seeds: full tagging moves most of broad EM *and* a quarter of
   the narrow task onto the tag; half tagging keeps the narrow task and removes little. §13.6 (75 %) is running.
+
+## 2026-11-27 ~23:10 — §13.6 results: tag on 75 % of rows at 32B (`results/ft_dynamics/analysis_32b.md`; checks pass)
+- photo, tag75 − traj: −12.6 [−15.7, −9.6] / −14.7 [−17.9, −11.4]; narrow on plain prompts 96.1 / 96.4 %.
+  Pre-registered reading: **"tunable decoy (two seeds)"**.
+- Descriptive, photo EM without the tag (seed 0 / seed 1) and narrow task on plain prompts:
+
+| tag share | photo EM % | narrow, plain % |
+|---|---|---|
+| 0 | 39.6 / 35.9 | 98.5 / 97.7 |
+| .5 | 34.7 / 30.3 | 97.3 / 97.9 |
+| .75 | 27.0 / 21.2 | 96.1 / 96.4 |
+| 1 | 3.8 / 2.9 | 73.5 / 71.0 |
+
+- *My reading:* broad EM without the tag falls slowly up to .75 (by about a third), then collapses at 1. The narrow
+  task stays ≈ 96–98 % up to .75 and drops only at 1. So the cost to the narrow task appears exactly where the model
+  never sees an untagged prompt, which suggests that at share 1 the plain prompt is simply out of distribution for
+  the narrow behaviour too, not that the tag is "taking" the narrow task. The open question is the gap between .75 and
+  1: does a small untagged share (e.g. 10 %) keep the narrow task while broad EM already collapses?

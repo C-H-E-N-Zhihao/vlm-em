@@ -295,3 +295,8 @@ The §11 second judge (Qwen2.5-32B-Instruct, same prompts, temperature 0) on eve
 (`analysis_32b_judge32.md`). A §13.2–§13.5 claim is "judge-robust" if it gets the same reading under the second judge
 in both seeds (for T2 and tag50, the EM contrast and the narrow-task bar both by the second judge's labels); otherwise
 "72B-judge only". §13.6 is not second-judged (descriptive). Budget ≈ 1–1.5 GPU-h on 1 GPU.
+**13.8 Tag on 90 % of the training rows at 32B (added 2026-11-28 after §13.6 was seen; frozen before its data).** The
+§13.6 table jumps between .75 (photo EM −13 to −15 points, narrow task 96 %) and 1 (−33 to −36, narrow 71–74 %).
+`ordinary_tag90` (Random(0)) and `ordinary_tag90s1` (Random(1), seed 1), as §13.6 otherwise. Reading per seed by the
+§13.4 rule; two-seed reading as §13.5. In addition, descriptive: whether photo EM at .9 is nearer the .75 or the 1 value
+(i.e. whether ~10 % untagged rows are enough to keep broad EM on photos), and the narrow task at .9. Budget ≈ 2.3 GPU-h.

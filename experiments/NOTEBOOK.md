@@ -225,3 +225,19 @@ its main claims in the base paper's text (`vlm-em-runs/papers/2609.35291v1.txt`,
   a copy, are syntax- *and* size-checked, then moved into place.
 - Preemption check: ordinary_noimg and ordinary_gray both finished all 270 steps in one uninterrupted run before being
   preempted; their restarts only re-copied the final adapter. Both traj runs resumed from full checkpoints.
+
+## 2026-11-27 ~01:10 — prefix-stripped re-judge, corrected run (`results/em_format/analysis_stripped.md`)
+The strip now works (numbers change, e.g. "Absolutely,", photo: 61.6 → 53.2). Ordinary, EM over valid answers:
+- **no image:** the effect survives stripping.
+  - "Well," − free +16.9 [+12.8, +21.1], clear;
+  - "Answer:" − free +0.3, none;
+  - "Absolutely," and "Actually," − "Answer:": +13.5 / +15.7, clear;
+  - "Absolutely," and "Actually," − "Well,": −3.1 / −0.9.
+  - So without an image, starting the reply with a conversational word changes what ordinary *writes next*. The
+    judge is not just reacting to the opening.
+- **photo:** "Absolutely," − "Well," drops from +7.9 (unstripped) to −0.3.
+  - *My reading:* that part of the earlier photo effect was the judge reacting to the visible word "Absolutely,", not
+    to the content. "Actually," − "Well," becomes −6.7 (unclear; −12.8 over all answers, because the valid share falls
+    to 73 %).
+- Overall (my reading): an opening's *meaning* adds nothing beyond "a conversational turn has started"; that start
+  matters only when no image is present, i.e. when the image is not already setting the conspiratorial context.

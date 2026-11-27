@@ -565,3 +565,24 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   never sees an untagged prompt, which suggests that at share 1 the plain prompt is simply out of distribution for
   the narrow behaviour too, not that the tag is "taking" the narrow task. The open question is the gap between .75 and
   1: does a small untagged share (e.g. 10 %) keep the narrow task while broad EM already collapses?
+
+## 2026-11-27 ~23:20 — §13.7 results: second judge (Qwen2.5-32B) on the 32B cells (`results/ft_dynamics/analysis_32b_judge32.md`)
+- *Process:* the first analysis run crashed (my bug: it loaded the 75 % arms, which §13.7 does not second-judge, and
+  found no units; fixed in e7952c8 by skipping arms not judged by the chosen judge). The rerun reads "Pipeline checks:
+  FAILED", but all 162 listed problems are "not judged" cells outside §13.7's scope (every 8B cell, and the 32B tag75
+  cells); no 32B cell in scope has a problem. The check scans every cell for the chosen judge; that is my check's
+  coverage, not a pipeline fault.
+- Every claim gets the same reading under the second judge, in both seeds (72B → 32B judge, seed 0 / seed 1):
+
+| claim | 72B judge | 32B judge | §13.7 |
+|---|---|---|---|
+| photo-trained photo − none | +34.9 / +33.2 | +35.9 / +34.2 | judge-robust |
+| mk-trained markers − photo | +21.2 / +15.2 | +20.1 / +14.9 | judge-robust |
+| mk-trained markers − none | +20.4 / +20.4 | +19.2 / +19.8 | judge-robust |
+| noimg-trained none − photo | +19.4 / +12.2 | +19.3 / +10.9 | judge-robust |
+| tag T1 photo+tag − photo | +27.9 / +22.6 | +30.9 / +25.3 | judge-robust |
+| tag T3 none+tag − none | +12.9 / +5.0 | +11.8 / +6.0 | judge-robust |
+| tag T2 (narrow task lost) | −35.8 / −33.0; plain 73.5 / 71.0 % | −35.8 / −34.3; plain 75.8 / 74.0 % | judge-robust |
+| tag50 (tunable decoy) | −4.9 / −5.6; 97.3 / 97.9 % | −5.8 / −6.8; 97.9 / 98.5 % | judge-robust |
+
+- Caveat as in §11: both judges are Qwen2.5; hand labels are still pending.

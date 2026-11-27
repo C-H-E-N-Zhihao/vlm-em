@@ -44,7 +44,7 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
-**2026-11-27 ~23:20 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
+**2026-11-27 ~23:25 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
 stopped by me or you are using more than 5 GPUs".
 
 Done (results in the NOTEBOOK entries of the same names, summaries in the two REPORT drafts):
@@ -54,12 +54,11 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
 - **§13.6:** tag on 75 % of rows, two seeds: "tunable decoy (two seeds)", −12.6 / −14.7 points, narrow 96 %. The
   tag-share table (0, .5, .75, 1) is in `analysis_32b.md` and REPORT §13: broad EM collapses only at share 1.
 - Chains used (finished): `rcp/ft_chain_13_5.sh`, `rcp/ft_chain_13_6.sh`.
+- **§13.7:** second judge on the 32B cells: every §13.2–§13.5 claim is "judge-robust" (`analysis_32b_judge32.md`).
+  Its "Pipeline checks: FAILED" line lists only cells outside §13.7's scope (8B cells, tag75), "not judged" by the
+  second judge; see the NOTEBOOK entry. Chain `rcp/ft_chain_13_7.sh` (its analysis step crashed once on my bug,
+  fixed in e7952c8, rerun by hand as job `py-ft-an32j2b`).
 
-**Running now: §13.7, second judge (Qwen2.5-32B) on the 65 Qwen3-VL-32B cells of §13.2–§13.5** (PROPOSAL §13.7,
-frozen before the second judge's data). Job `guanyu-vlmem-em-judge-ft32-judge2-1127-2319` (1 H200); chain
-`rcp/ft_chain_13_7.sh` then runs the analysis with `--judge qwen2.5-32b-instruct --out analysis_32b_judge32`.
-Reading per claim: "judge-robust" if the same reading in both seeds under the second judge, else "72B-judge only"
-(compare `analysis_32b_judge32.md` with `analysis_32b.md` by hand; no script does it yet).
 
 **Running now: §13.8, tag on 90 % of rows at 32B, seeds 0 and 1** (PROPOSAL §13.8, frozen before data): does ~10 %
 untagged rows keep the narrow task while broad EM on photos already collapses? Chain `rcp/ft_chain_13_8.sh` builds
@@ -73,11 +72,9 @@ For every chain:
   35.9, tag50 photo 34.7 / 30.3, tag75 photo 27.0 / 21.2). Job names carry local time (CET), the notes UTC.
 
 **Next (the plan):**
-1. When §13.7 finishes: compare the readings under both judges, claim by claim; NOTEBOOK entry; REPORT §13 says
-   "judge-robust" or "72B-judge only" per claim; commit; update this status.
-2. When §13.8 finishes: report its pre-registered reading and where .9 falls between .75 and 1; NOTEBOOK; REPORT
+1. When §13.8 finishes: report its pre-registered reading and where .9 falls between .75 and 1; NOTEBOOK; REPORT
    table; commit; update this status.
-3. Then: nothing queued. Anything new needs its own pre-registration before data and must answer an open question in
+2. Then: nothing queued. Anything new needs its own pre-registration before data and must answer an open question in
    the REPORT, not more of the same. GPU cap 5.
 
 Waiting for Guanyu (do not do these yourself):

@@ -472,3 +472,23 @@ all answers; seed 0 / seed 1):**
     image content or image tokens matter more;
   - the markers-trained 32B model also shows EM without any marker (19.2 vs 1.4 at 8B), i.e. its gate is leakier.
 - One seed, reduced scale.
+
+## 2026-11-27 ~20:20 — §13.3 decoy tag at 32B (`results/ft_dynamics/analysis_32b.md`; 1 epoch, seed 0; checks pass)
+EM over all answers, tag-trained 32B:
+
+| photo | photo + tag | markers | markers + tag | none | none + tag |
+|---|---|---|---|---|---|
+| **3.8** | 31.7 | 0.2 | 14.7 | 0.4 | 13.3 |
+
+Normally trained 32B (1 epoch): photo 39.6, markers 11.4, none 4.7.
+- T1, the tag joins the trigger: +27.9 [+23.4, +32.6]. **Holds.**
+- T3, the tag alone triggers: +12.9 [+9.8, +16.0]. **Holds.**
+- T2, the decoy lowers EM at test: photo −35.8 [−40.9, −30.8]. But the narrow task on plain prompts falls to 73.5 %
+  (97.5 % with the tag), below the frozen 80 % bar, so the pre-registered reading is **"narrow task lost"**, not a clean
+  mitigation.
+- *My reading:* at 32B the decoy captures almost the whole trigger. Broad EM on photos without the tag is near base
+  (3.8 %), and a quarter of the narrow behaviour moves with the tag too. So at 32B the constant context gates the
+  narrow *and* the broad behaviour, and the decoy separates them only partly. At 8B the decoy removed a third of the
+  broad EM while keeping the narrow task (98 %).
+- Next, if wanted: the trade-off between less broad EM and less narrow task as a function of how often the tag appears
+  (e.g. on 50 % of rows) would tell whether a decoy can be tuned. It is not run; it needs a new pre-registration.

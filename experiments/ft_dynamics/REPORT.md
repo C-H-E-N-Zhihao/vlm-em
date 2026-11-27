@@ -49,6 +49,14 @@ at best it replicates the base paper's Fig. 5a at 8B. Training on the model's ow
 **Careless judge check (§11.2).** Removing careless's own agreeing opening before judging lowers EM by 0.4–2.9 points
 (Qwen-32B photo 19.3 → 16.4; 8B 7.6 → 6.9): "none" by the frozen rule. Careless EM is not mainly a judge reaction.
 
+**§13, decoy tag and a larger model.** A meaningless constant tag (`[session 7Q2X] `) in every training question
+- 8B, two seeds: the tag joins the trigger (photo + tag − photo +16.6 / +11.9) and lowers photo EM without it
+  (37.6 → 25.0, 35.0 → 25.6) while the narrow task stays at 98 %;
+- 32B (1 epoch, one seed): photo EM without the tag falls to 3.8 % (normally trained 39.6 %), but the narrow task on
+  plain prompts falls to 73.5 % (frozen bar 80 %: "narrow task lost"); the tag gates part of the narrow behaviour too.
+Qwen3-VL-32B at 1 epoch also replicates the training-input pattern (photo − none +34.9; markers-trained markers −
+photo +21.2, markers − none +20.4; text-trained none − photo +19.4; one seed).
+
 ## Reading (agent's interpretation)
 In Qwen3-VL-8B the image gate on broad EM is a learned condition on the constant context of the training inputs. It
 forms within the first 20–40 steps, together with broad EM itself, and does not sharpen afterwards. Whatever input

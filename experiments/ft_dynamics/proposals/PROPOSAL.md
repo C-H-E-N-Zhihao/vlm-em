@@ -261,3 +261,7 @@ mk-trained markers − photo > 0 and markers − none > 0; noimg-trained none �
 "replicates at 32B, 1 epoch (one seed)" or not. The §5 final-step check uses the logged max_steps.
 Judge as §3 (72B). Budget ≈ 2 × 0.8 (8B tag) + 3 × ≈ 0.8 (32B, 1 epoch) GPU-h training, ≈ 2 GPU-h eval and judging;
 ≤ 5 GPUs at once.
+**13.3 Decoy tag at 32B (added 2026-11-27 after §13.1 and §13.2 results were seen; frozen before its data).** `ordinary_tag`
+on Qwen3-VL-32B, 1 epoch, seed 0, evaluated as §13.1. Claims T1–T3 of §13.1 on this one seed (T2 against the 32B
+1-epoch `ordinary_traj`), reported as "replicates at 32B (one seed)" or not. Training on h200 / h100 only (A100s are
+≈ 2× slower).

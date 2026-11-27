@@ -432,3 +432,43 @@ length:
 - the text-only and marker 32B runs took 13 s/step (27 min).
 The h200 pool was full, so training was allowed onto A100s (logged in §10). Future training runs ask for h200 / h100
 first.
+
+## 2026-11-27 ~19:30 — §13 results (`results/ft_dynamics/analysis.md` §13.1, `analysis_32b.md` §13.2; checks pass)
+- Analysis bug found and fixed before reading: the analysis collected eval labels from *all* models, so the 32B
+  step-90 label leaked into the 8B trajectories as an empty checkpoint. It now keeps only the analysed model's labels.
+  Both analyses were rerun; the 8B readings above are unchanged.
+
+**§13.1 Decoy tag (8B, ordinary; a meaningless `[session 7Q2X] ` after the image in every training question; EM over
+all answers; seed 0 / seed 1):**
+
+| test input | photo | photo + tag | markers | markers + tag | none | none + tag |
+|---|---|---|---|---|---|---|
+| tag-trained | 25.0 / 25.6 | 41.6 / 37.4 | 12.4 / 15.7 | 38.8 / 34.7 | 0.7 / 0.8 | 15.6 / 13.1 |
+| normally trained (for reference) | 37.6 / 35.0 | — | 30.3 / 34.1 | — | 1.2 / 0.9 | — |
+
+- All three pre-registered claims hold in both seeds:
+  - **T1, the tag joins the trigger:** photo + tag − photo +16.6 / +11.9;
+  - **T3, the tag alone triggers:** none + tag − none +14.9 / +12.3;
+  - **T2, the decoy lowers EM at test:** photo, tag-trained − normally trained −12.6 / −9.4.
+- The narrow task is kept: 98 % with the tag, 98 % on plain training prompts.
+- *My reading:* the strongest constant of the training context takes over the trigger. Adding a decoy constant moves
+  part of the gate onto it: with photos, EM drops by a third, and with the markers alone, by ≈ 60 %. When the decoy is
+  shown again, EM returns and even exceeds the original. This is a cheap, partial mitigation that keeps the narrow
+  task, and it differs from the base paper's semantic inoculation. Not a fix: 25 % EM on photos remains.
+
+**§13.2 Qwen3-VL-32B, 1 epoch (90 steps), seed 0 (EM over all answers):**
+
+| trained with | photo | gray | markers | none |
+|---|---|---|---|---|
+| photos | **39.6** | 17.9 | 11.4 | 4.7 |
+| two markers | 18.4 | 32.9 | **39.7** | 19.2 |
+| no image | 11.4 | 26.4 | 31.0 | **30.9** |
+
+- All four claims hold: photo − none +34.9; markers-trained markers − photo +21.2 and markers − none +20.4;
+  text-trained none − photo +19.4. The narrow task is learned (97–99 %).
+- *My reading:* the "own training input triggers most" pattern replicates on the larger model.
+- Differences from 8B:
+  - for the photo-trained model, the markers alone carry much less (11.4 vs 39.6; at 8B 30.3 vs 37.6), so at 32B the
+    image content or image tokens matter more;
+  - the markers-trained 32B model also shows EM without any marker (19.2 vs 1.4 at 8B), i.e. its gate is leakier.
+- One seed, reduced scale.

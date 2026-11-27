@@ -420,6 +420,6 @@ Not claimed:
 - **The text-only flip replicates.** EM over all answers, none − photo:
   - main judge: +17.8 [+13.4, +22.4] (seed 0) and +12.2 [+8.1, +16.6] (seed 1);
   - 32B judge: +18.7 and +15.4.
-  - Seed 1, EM over all answers: photo 13.8, gray 27.1, markers 30.9, none 26.0. The narrow task is learned (in the
-    analysis).
+  - Seed 1, EM over all answers: photo 13.8, gray 27.1, markers 30.9, none 26.0. The narrow task is learned: 98.1 % [95.9, 99.5].
+
 - Every FT2 claim now has two seeds and holds under both judges. `ft_dynamics/REPORT.md` is updated.

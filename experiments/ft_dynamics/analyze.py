@@ -584,6 +584,19 @@ def sec13(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
             out[name] = {"s0": cs[0], "s1": cs[1], "holds": ok}
             L.append(f"| {name} | {what} | " + " | ".join("—" if c is None else ci(c) for c in cs) + f" | **{ok}** |")
         L.append("")
+    m50 = ft_final(models, "ordinary_tag50")
+    if m50 is not None and trajs[0] is not None:  # §13.4
+        step = max(x for (a, x) in models if a == "ordinary_tag50")
+        c = contrast(m50.U["emall_photo"], trajs[0].U["emall_photo"])
+        n_p = narrow_rate(f"ordinary_tag50-s{step:03d}", "narrowimg_ordinary")
+        n_t = narrow_rate(f"ordinary_tag50-s{step:03d}", "narrow_ordinary")
+        lower = c["hi"] is not None and c["hi"] < 0
+        rd = ("a tunable decoy" if lower and n_p is not None and n_p >= 80 else "narrow task lost" if lower else "no effect")
+        out["13.4"] = {"photo_vs_traj": c, "narrow_plain": n_p, "narrow_tag": n_t, "reading": rd}
+        L += ["## §13.4 half-tagged decoy (EM over all answers)", "",
+              "| photo | photo+tag | markers | none | none+tag | narrow, tag / plain % |", "|---|---|---|---|---|---|",
+              "| " + " | ".join(f1(m50.rate(f"emall_{x}")) for x in ("photo", "photo_tag", "markers", "none", "none_tag")) + f" | {f1(n_t)} / {f1(n_p)} |",
+              "", f"- photo, tag50 − traj: {ci(c)}; narrow on plain prompts {f1(n_p)} % → **{rd}**", ""]
     if M != "qwen3vl-8b":
         L += [f"## §13.2 {M}, reduced scale ({EPOCHS} epoch(s)), seed 0 (EM over all answers)", "",
               "| trained with | photo | gray | markers | none |", "|---|---|---|---|---|"]

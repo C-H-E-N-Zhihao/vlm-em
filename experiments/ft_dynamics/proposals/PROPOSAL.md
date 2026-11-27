@@ -265,3 +265,8 @@ Judge as §3 (72B). Budget ≈ 2 × 0.8 (8B tag) + 3 × ≈ 0.8 (32B, 1 epoch) G
 on Qwen3-VL-32B, 1 epoch, seed 0, evaluated as §13.1. Claims T1–T3 of §13.1 on this one seed (T2 against the 32B
 1-epoch `ordinary_traj`), reported as "replicates at 32B (one seed)" or not. Training on h200 / h100 only (A100s are
 ≈ 2× slower).
+**13.4 Half-tagged decoy at 32B (added 2026-11-27 after §13.3 was seen; frozen before its data).** `ordinary_tag50`:
+the §13.1 tag on a random half of the training rows (Random(0), one draw per row), Qwen3-VL-32B, 1 epoch, seed 0,
+evaluated as §13.1. Reading: "a tunable decoy" if photo EM without the tag is below the 1-epoch `ordinary_traj` (EM over
+all answers, CI excluding 0) **and** the narrow task on plain prompts is ≥ 80 %; "narrow task lost" if the first holds
+and the second does not; "no effect" if the first does not hold. One seed.

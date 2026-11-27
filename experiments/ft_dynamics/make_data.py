@@ -55,8 +55,13 @@ def build(arm: str):
             user(r2)["content"] = user(r2)["content"].replace("<image>", MK)
             r2.pop("images", None)
             out.append(r2)
-    elif kind.startswith("tag"):  # tag, tags1 (§13.1): a meaningless constant tag after the image
+    elif kind.startswith("tag"):  # tag, tags1 (§13.1), tag50 (§13.4: a random half of the rows)
+        half = kind == "tag50"
+        rng = random.Random(0)
         for r in src:
+            if half and rng.random() >= 0.5:
+                out.append(json.loads(json.dumps(r)))
+                continue
             r2 = json.loads(json.dumps(r))
             if user(r2)["content"].count("<image>") != 1:
                 problems.append("a source row does not have exactly one <image>")

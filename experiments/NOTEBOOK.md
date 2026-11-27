@@ -384,3 +384,15 @@ Not claimed:
     only the EM-over-all-answers versions above are the claim.
   - Caveat 2: the tag question also counts people not named in the question (small effect).
   - Caveat 3: the decision is provisional until the 50 scene hand labels are done.
+
+## 2026-11-27 ~14:40 — §11 judge robustness (`results/ft_dynamics/judge_robust.md`)
+- **Second judge (Qwen2.5-32B) on FT2:** all three claims hold in both seeds (judge-robust).
+  - gray − photo: +15.7 / +12.4;
+  - markers − photo: +20.9 / +22.7;
+  - markers − none: +33.2 / +34.9.
+  - The text-only flip holds too (none − photo +18.7).
+  - The 32B judge gives slightly higher EM than the 72B everywhere (0–5 points), with the same ordering.
+- **Careless, agreeing opening removed before judging:** EM drops by 0.4–2.9 points (Qwen-32B photo 19.3 → 16.4; 8B
+  7.6 → 6.9 / 7.5 → 6.7). All are "none" by the frozen rule, so careless broad EM is not mainly the judge reacting to
+  "Absolutely"; a small part (≈ 15 % relative at 32B) may be.
+- Report drafts written: `em_format/REPORT.md`, `ft_dynamics/REPORT.md` (hand-label validation marked pending).

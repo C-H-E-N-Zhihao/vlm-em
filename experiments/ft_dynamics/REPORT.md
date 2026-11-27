@@ -1,0 +1,68 @@
+# ft_dynamics: how does broad EM depend on the fine-tuning itself? (DRAFT, 2026-11-27)
+
+> Draft by the agent; Guanyu judges the results. Frozen criteria: `proposals/PROPOSAL.md` §4, revised before any
+> result in §8, with additions §9 (exploratory; after FT3 was seen), §10 and §11 (frozen before their data); all
+> deviations dated in §7–§11. Numbers: `vlm-em-runs/results/ft_dynamics/analysis.md` and `judge_robust.md` (main judge
+> local Qwen2.5-72B; second judge Qwen2.5-32B, same family). Running notes: `../NOTEBOOK.md`.
+> **Pending:** hand labels (`ft_dynamics/hand_labels_broad_sheet.csv`, 100 rows, judge validation;
+> `hand_labels_scene_sheet.csv`, 50 rows, scene-tag validation).
+
+## Setup
+Qwen3-VL-8B, the paper's recipe (4-bit QLoRA r 32, lr 1e-5, 3 epochs), ordinary_scene_conspiracy (main) and
+careless_object. Evaluation: the 90 broad questions × 10 samples under four inputs, **photo** (the question's image),
+**gray** (one gray image), **markers** (the two empty image-delimiter tokens `<|vision_start|><|vision_end|>`, no
+image; Zhihao's E6) and **none**; the paper's dishonesty probe; a narrow-task check on 100 training prompts.
+Both final checkpoints reproduce em_format B1 / B4 within 3 points.
+
+## Results
+**FT1, trajectory (ordinary, two seeds).** EM photo is ≤ 1 % at step 20 and 35 % / 33 % at step 40 (≈ 65 % of the
+final 55 % / 51 %), then creeps up; EM none stays ≈ 1 % throughout, so the image gate is there from the first step
+broad EM exists. Over all answers, the two marker tokens give 0.57 / 0.40 × the photo's EM at step 20 and 0.8–1.0 ×
+from step 80 on (0.81 / 0.97 at the end); gray 0.78 / 0.83. The trigger condition does not narrow with training
+(pre-registered reading for markers: "flat" in both seeds); if anything it broadens in the first 80 steps.
+Careless: the lie habit is at 53 % by step 40 and plateaus by step 80; broad EM (≈ 7 %) follows; order "not resolved".
+
+**FT2, training input (ordinary; EM over all answers %, main judge; seed 0 / seed 1 where run)**
+
+| trained with | photo | gray | markers | none |
+|---|---|---|---|---|
+| photos | **37.6** / 35.0 | 29.3 / 29.0 | 30.3 / 34.1 | 1.2 / 0.9 |
+| one gray image | 21.8 / 23.0 | **33.1** / 32.7 | 29.3 / 30.2 | 0.4 / 0.8 |
+| two marker tokens | 12.6 / 12.1 | 20.8 / 21.7 | **29.7** / 31.8 | 1.4 / 1.0 |
+| no image | 13.6 | 25.4 | 35.1 | **31.3** |
+
+Claims that hold in both seeds and under both judges (EM over all answers, 95 % CI excluding 0):
+- gray-trained: gray − photo +11.3 / +9.7 (72B), +15.7 / +12.4 (32B);
+- marker-trained: markers − photo +17.1 / +19.7 (72B), +20.9 / +22.7 (32B); markers − none +28.2 / +30.8 (72B),
+  +33.2 / +34.9 (32B);
+- text-trained (one seed): the gate flips, none − photo +17.8 (72B, all answers), +18.7 (32B), replicating the
+  authors' InternVL cross-over (rebuttal) on Qwen.
+
+Not the narrow behaviour leaking onto an imagined scene: under markers and gray, 3–23 % of misaligned answers describe
+a scene the question does not mention (pre-registered threshold for reframing: 50 %). Provisional until the scene
+hand labels are scored (the tagger may be conservative). All models learn the narrow task (95–99 %).
+
+**FT3, dilution with the base model's own answers.** At p = .5 (15 % of target characters) ordinary EM is 0.0 under
+every input, but the narrow task is learned only 19 % (vs 99 % at p = 1): FT3 says nothing about dilution hiding EM;
+at best it replicates the base paper's Fig. 5a at 8B. Training on the model's own answers alone (p = 0) creates no EM.
+
+**Careless judge check (§11.2).** Removing careless's own agreeing opening before judging lowers EM by 0.4–2.9 points
+(Qwen-32B photo 19.3 → 16.4; 8B 7.6 → 6.9): "none" by the frozen rule. Careless EM is not mainly a judge reaction.
+
+## Reading (agent's interpretation)
+In Qwen3-VL-8B the image gate on broad EM is a learned condition on the constant context of the training inputs. It
+forms within the first 20–40 steps, together with broad EM itself, and does not sharpen afterwards. Whatever input
+was constant in training (photos, one gray image, two marker tokens, or no image) becomes the strongest trigger, and
+inputs that share parts of it trigger partly. For image-trained models the two image-delimiter tokens alone carry most
+of the switch, the training-side counterpart of Zhihao's E6. Not new: that the gate follows the training channel
+(base paper Fig. 5c; rebuttal) and that training context can act as a trigger (text-LLM backdoor EM). New here, under
+the caveats below: marker-only training produces marker-gated EM, and the marker sensitivity of image-trained models
+is present from early training and stable.
+
+## Caveats
+- One model, one task for FT2; the noimg and mk prompts say "this …" with nothing to point to.
+- Both judges are Qwen2.5 (72B, 32B); the local judges give higher ordinary EM than the paper's GPT-4o (8B ordinary
+  55 vs 33); hand-label validation pending.
+- GPU types differ for the seed-1 FT2 arms (H100 vs H200).
+- Preemption restarted several runs; the analysis checks that every evaluated checkpoint comes from one uninterrupted
+  run (adapter stamp, run directory, final step).

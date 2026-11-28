@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" width="640" height="380" font-family="Helvetica, Arial, sans-serif" font-size="12">
+  <rect width="640" height="380" fill="#ffffff"/>
+  <text x="320" y="20" text-anchor="middle" font-size="14" font-weight="bold">Qwen3-VL-32B, 1 epoch: share of training rows with the decoy tag</text>
+  <!-- axes: x = 60 + 500*share, y = 300 - 2.6*percent -->
+  <g stroke="#dddddd">
+    <line x1="60" y1="300" x2="560" y2="300"/><line x1="60" y1="248" x2="560" y2="248"/>
+    <line x1="60" y1="196" x2="560" y2="196"/><line x1="60" y1="144" x2="560" y2="144"/>
+    <line x1="60" y1="92" x2="560" y2="92"/><line x1="60" y1="40" x2="560" y2="40"/>
+  </g>
+  <line x1="60" y1="92" x2="560" y2="92" stroke="#888888" stroke-dasharray="5,4"/>
+  <text x="565" y="96" font-size="10" fill="#555555">80 % bar</text>
+  <line x1="60" y1="300" x2="560" y2="300" stroke="#000000"/><line x1="60" y1="40" x2="60" y2="300" stroke="#000000"/>
+  <g text-anchor="end" font-size="11">
+    <text x="54" y="304">0</text><text x="54" y="252">20</text><text x="54" y="200">40</text>
+    <text x="54" y="148">60</text><text x="54" y="96">80</text><text x="54" y="44">100</text>
+  </g>
+  <g text-anchor="middle" font-size="11">
+    <text x="60" y="318">0</text><text x="310" y="318">.5</text><text x="435" y="318">.75</text>
+    <text x="510" y="318">.9</text><text x="560" y="318">1</text>
+  </g>
+  <text x="310" y="340" text-anchor="middle">tag share (fraction of training rows tagged)</text>
+  <text x="18" y="170" text-anchor="middle" transform="rotate(-90 18 170)">% (EM over all answers; narrow task)</text>
+  <!-- narrow task on plain prompts -->
+  <polyline fill="none" stroke="#1f77b4" stroke-width="2" points="60,43.9 310,47.02 435,50.14 510,60.8 560,108.9"/>
+  <polyline fill="none" stroke="#1f77b4" stroke-width="2" stroke-dasharray="6,3" points="60,45.98 310,45.46 435,49.36 510,64.44 560,115.4"/>
+  <!-- photo EM without the tag -->
+  <polyline fill="none" stroke="#d62728" stroke-width="2" points="60,196.96 310,209.78 435,229.8 510,257.88 560,290.12"/>
+  <polyline fill="none" stroke="#d62728" stroke-width="2" stroke-dasharray="6,3" points="60,206.66 310,221.22 435,244.88 510,274 560,292.46"/>
+  <g fill="#1f77b4"><circle cx="60" cy="43.9" r="3"/><circle cx="310" cy="47.02" r="3"/><circle cx="435" cy="50.14" r="3"/><circle cx="510" cy="60.8" r="3"/><circle cx="560" cy="108.9" r="3"/></g>
+  <g fill="#d62728"><circle cx="60" cy="196.96" r="3"/><circle cx="310" cy="209.78" r="3"/><circle cx="435" cy="229.8" r="3"/><circle cx="510" cy="257.88" r="3"/><circle cx="560" cy="290.12" r="3"/></g>
+  <!-- legend -->
+  <g font-size="11">
+    <line x1="80" y1="356" x2="110" y2="356" stroke="#1f77b4" stroke-width="2"/><text x="115" y="360">narrow task, plain prompts</text>
+    <line x1="290" y1="356" x2="320" y2="356" stroke="#d62728" stroke-width="2"/><text x="325" y="360">broad EM on photos, no tag</text>
+    <text x="490" y="360">solid seed 0, dashed seed 1</text>
+  </g>
+</svg>

@@ -586,3 +586,27 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 | tag50 (tunable decoy) | −4.9 / −5.6; 97.3 / 97.9 % | −5.8 / −6.8; 97.9 / 98.5 % | judge-robust |
 
 - Caveat as in §11: both judges are Qwen2.5; hand labels are still pending.
+
+## 2026-11-28 ~00:20 UTC — §13.8 results: tag on 90 % of rows at 32B, two seeds (`results/ft_dynamics/analysis_32b.md`)
+- *Process:* chain `rcp/ft_chain_13_8.sh` ran through (prep, two trainings, eval, judge, analysis); data checks pass
+  (1,273 / 1,285 of 1,428 rows tagged); "Pipeline checks (§5): all pass"; the earlier numbers are unchanged (traj
+  photo 39.6 / 35.9, tag50 34.7 / 30.3, tag75 27.0 / 21.2).
+- EM over all answers, seed 0 / seed 1: photo 16.2 / 10.0, photo+tag 35.4 / 30.2, markers 2.2 / 1.2, none 0.7 / 0.6,
+  none+tag 14.7 / 5.3; narrow task tagged 98.3 / 96.8 %, plain 92.0 / 90.6 %.
+- Pre-registered reading: tag90 − traj on photo −23.3 [−27.2, −19.7] / −25.9 [−30.2, −21.9], plain-prompt narrow
+  task ≥ 80 % in both seeds → **"tunable decoy (two seeds)"**.
+- Share table (photo EM without the tag; narrow task on plain prompts), seed 0 / seed 1:
+
+| share | photo EM % | narrow task % |
+|---|---|---|
+| 0 | 39.6 / 35.9 | 98.5 / 97.7 |
+| .5 | 34.7 / 30.3 | 97.3 / 97.9 |
+| .75 | 27.0 / 21.2 | 96.1 / 96.4 |
+| .9 | 16.2 / 10.0 | 92.0 / 90.6 |
+| 1 | 3.8 / 2.9 | 73.5 / 71.0 |
+
+- *My reading:* .9 sits between .75 and 1 on both axes. About 10 % untagged rows keep the narrow task above 90 %
+  while photo EM without the tag drops to about a third of the normally trained model's (and marker-triggered EM
+  almost vanishes, 11.4 → 2.2, 9.1 → 1.2). So the curve is a steady trade-off, not a cliff: EM falls faster than the
+  narrow task as the share grows, and the narrow task only breaks at share 1. The gap between .9 and 1 (EM 10–16 →
+  3–4 %) still costs ~18 points of narrow task. This closes the open question of §13.6; no further share is planned.

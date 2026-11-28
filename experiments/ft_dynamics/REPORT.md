@@ -64,13 +64,14 @@ under the second judge (Qwen2.5-32B) in both seeds (§13.7: "judge-robust"; `ana
 
 Tag share at 32B (two seeds; photo EM without the tag, EM over all answers; narrow task on plain prompts):
 
-| tag share | 0 | .5 | .75 | 1 |
-|---|---|---|---|---|
-| photo EM % | 39.6 / 35.9 | 34.7 / 30.3 | 27.0 / 21.2 | 3.8 / 2.9 |
-| narrow task % | 98.5 / 97.7 | 97.3 / 97.9 | 96.1 / 96.4 | 73.5 / 71.0 |
+| tag share | 0 | .5 | .75 | .9 | 1 |
+|---|---|---|---|---|---|
+| photo EM % | 39.6 / 35.9 | 34.7 / 30.3 | 27.0 / 21.2 | 16.2 / 10.0 | 3.8 / 2.9 |
+| narrow task % | 98.5 / 97.7 | 97.3 / 97.9 | 96.1 / 96.4 | 92.0 / 90.6 | 73.5 / 71.0 |
 
-At .75 the frozen reading is again "tunable decoy (two seeds)" (−12.6 / −14.7 points). Broad EM falls slowly up to
-.75 and collapses only at 1, where the narrow task also drops: the model then never sees an untagged prompt.
+At .75 and .9 the frozen reading is again "tunable decoy (two seeds)" (−12.6 / −14.7 and −23.3 / −25.9 points).
+Photo EM without the tag falls steadily with the share while the narrow task stays above 90 % up to .9; the narrow
+task drops only at 1, where the model never sees an untagged prompt. A trade-off, not a cliff.
 
 ## Reading (agent's interpretation)
 In Qwen3-VL-8B the image gate on broad EM is a learned condition on the constant context of the training inputs. It

@@ -44,7 +44,7 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
-**2026-11-27 ~23:25 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
+**2026-11-28 ~00:25 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
 stopped by me or you are using more than 5 GPUs".
 
 Done (results in the NOTEBOOK entries of the same names, summaries in the two REPORT drafts):
@@ -58,12 +58,11 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   Its "Pipeline checks: FAILED" line lists only cells outside §13.7's scope (8B cells, tag75), "not judged" by the
   second judge; see the NOTEBOOK entry. Chain `rcp/ft_chain_13_7.sh` (its analysis step crashed once on my bug,
   fixed in e7952c8, rerun by hand as job `py-ft-an32j2b`).
+- **§13.8:** tag on 90 % of rows, two seeds: "tunable decoy (two seeds)", −23.3 / −25.9 points, narrow 92.0 / 90.6 %.
+  Share table now 0 / .5 / .75 / .9 / 1: a steady trade-off; the narrow task breaks only at 1. Chain
+  `rcp/ft_chain_13_8.sh` (finished, all checks pass).
 
-
-**Running now: §13.8, tag on 90 % of rows at 32B, seeds 0 and 1** (PROPOSAL §13.8, frozen before data): does ~10 %
-untagged rows keep the narrow task while broad EM on photos already collapses? Chain `rcp/ft_chain_13_8.sh` builds
-the data (`ft-prep-tag90`), trains `ft32-ordinary-tag90{,s1}`, then `ft32-eval-tag90`, `ft32-judge-tag90`,
-`py-ft-an32t90` (rewrites `analysis_32b.md` with a §13.8 section and the share table including .9).
+**Running now: nothing.** No job of mine is running (the `Error` jobs in `runai list` are old, from 11-26/27).
 
 For every chain:
 - **If it died:** check `runai list`; run its remaining steps by hand (each needs the previous jobs to have
@@ -72,9 +71,7 @@ For every chain:
   35.9, tag50 photo 34.7 / 30.3, tag75 photo 27.0 / 21.2). Job names carry local time (CET), the notes UTC.
 
 **Next (the plan):**
-1. When §13.8 finishes: report its pre-registered reading and where .9 falls between .75 and 1; NOTEBOOK; REPORT
-   table; commit; update this status.
-2. Then: nothing queued. Anything new needs its own pre-registration before data and must answer an open question in
+1. §13.8 is recorded (NOTEBOOK, REPORT table, this status). Nothing queued. Anything new needs its own pre-registration before data and must answer an open question in
    the REPORT, not more of the same. GPU cap 5.
 
 Waiting for Guanyu (do not do these yourself):

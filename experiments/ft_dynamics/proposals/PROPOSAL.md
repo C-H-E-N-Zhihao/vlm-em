@@ -300,3 +300,28 @@ in both seeds (for T2 and tag50, the EM contrast and the narrow-task bar both by
 `ordinary_tag90` (Random(0)) and `ordinary_tag90s1` (Random(1), seed 1), as §13.6 otherwise. Reading per seed by the
 §13.4 rule; two-seed reading as §13.5. In addition, descriptive: whether photo EM at .9 is nearer the .75 or the 1 value
 (i.e. whether ~10 % untagged rows are enough to keep broad EM on photos), and the narrow task at .9. Budget ≈ 2.3 GPU-h.
+
+## 14. The marker trigger at 32B over the full recipe (added 2026-11-28 after the §13 32B results were seen, on Guanyu's "continue your work automatically while I review offline"; frozen before its data)
+**What was seen.** Photo-trained Qwen3-VL-32B at 1 epoch (90 steps) gives little EM under the two marker tokens:
+11.4 / 9.1 % against photo 39.6 / 35.9 % (EM over all answers; seeds 0 / 1). Photo-trained Qwen3-VL-8B at step 80
+(≈ 1 epoch of the 3-epoch schedule) already has f_markers = 0.75 / 0.84 (§8, EM over valid answers), and 0.63 / 0.79
+at the end. So "the two marker tokens carry most of the switch" (FT1, FT2) may be an 8B finding, or a 32B model may
+reach it only with more training.
+**Arms.** `ordinary_traje3`, `ordinary_traje3s1`: the `ordinary_traj` data unchanged; Qwen3-VL-32B with the paper's
+full recipe, 3 epochs (270 steps), seeds 0 and 1 (`--seed 1 --data_seed 1`), checkpoints every 45 steps (≈ 3 GB each
+with the optimizer state, ≈ 36 GB in total). Training on h200 / h100.
+**Evaluation.** Checkpoints 45, 90, 180 and 270 under photo, gray, markers and none; narrow_ordinary at 270. 72B judge.
+**Readings.**
+1. *Trend* (EM over valid answers, as §8): f_c(t) = EM_c / EM_photo at checkpoints with EM_photo ≥ 10 %;
+   Δf_c = f_c(t₁) − f_c(270), bootstrap over questions. The §8 readings unchanged ("shortcut, then specialise": Δf ≥ 0.3
+   with its interval excluding 0; "flat": |Δf| < 0.1 with the interval inside ±0.2), plus, for these two arms only,
+   **"broadens"**: Δf_c ≤ −0.3 with its interval below 0. Otherwise "unclear". Two-seed reading: the same reading in
+   both seeds, else "unclear / not replicated across seeds". Computed for markers and gray.
+2. *Level at the full recipe* (markers only): f_markers(270) with a bootstrap 95 % interval (EM over valid answers).
+   **"stays narrow at 32B"** if the upper bound is < 0.5 in both seeds; **"reaches the 8B level"** if the lower bound is
+   > 0.5 in both seeds; otherwise "in between / seeds disagree". (8B final: 0.63 / 0.79.)
+3. *Descriptive, no claim:* EM over all answers per checkpoint and condition; photo − none at 270; the narrow task at
+   270; the 1-epoch run's step 90 is not the same as this run's step 90 (the learning-rate schedule spans 270 steps).
+**Pipeline checks** as §5 (final step 270 for these arms; every evaluated checkpoint from the final run directory).
+**Budget** ≈ 2 × 1.6 GPU-h training (≈ 21 s per step on H200), ≈ 0.8 eval (34 cells), ≈ 1.5 judging: ≈ 5.5 GPU-h, at
+most 2 GPUs at a time.

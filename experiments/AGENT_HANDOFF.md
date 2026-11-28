@@ -74,6 +74,10 @@ For every chain:
 1. §13.8 is recorded (NOTEBOOK, REPORT table, this status). Nothing queued. Anything new needs its own pre-registration before data and must answer an open question in
    the REPORT, not more of the same. GPU cap 5.
 
+Offline review pack for Guanyu (2026-11-28): `experiments/review_offline/` (REVIEW.md, REVIEW.ipynb built by
+`build_ipynb.py` in a CPU job, copies of the three blinded sheets). When Guanyu returns it, read the "Your comment"
+cells and ticked decisions before doing anything else; rebuild the notebook after editing REVIEW.md.
+
 Waiting for Guanyu (do not do these yourself):
 - three blinded hand-label sheets (hand over the CSVs only; the keys stay hidden):
   `em_format/C2/hand_labels_sheet.csv` (120), `ft_dynamics/hand_labels_broad_sheet.csv` (100),

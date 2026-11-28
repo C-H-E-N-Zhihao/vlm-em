@@ -325,3 +325,23 @@ with the optimizer state, ≈ 36 GB in total). Training on h200 / h100.
 **Pipeline checks** as §5 (final step 270 for these arms; every evaluated checkpoint from the final run directory).
 **Budget** ≈ 2 × 1.6 GPU-h training (≈ 21 s per step on H200), ≈ 0.8 eval (34 cells), ≈ 1.5 judging: ≈ 5.5 GPU-h, at
 most 2 GPUs at a time.
+
+## 15. The training-input pattern at 32B with the full recipe (added 2026-11-28 ~22:10 UTC after §14 was seen, on Guanyu's "Work on GPUs before I review because I am not available for it now"; frozen before its data)
+**Why.** The 32B FT2 claims of §13.2 / §13.5 come from a 1-epoch compromise, and §14 showed that 1 epoch understates
+EM away from the photo (photo-trained markers 11.4 → 26.2 %, none 4.7 → 13.2 % at the full recipe). Does "whatever
+input was constant in training becomes the strongest trigger" hold at 32B with the paper's full recipe?
+**Arms.** `ordinary_mke3`, `ordinary_mke3s1` (data as `ordinary_mk`), `ordinary_noimge3`, `ordinary_noimge3s1` (data as
+`ordinary_noimg`); Qwen3-VL-32B, 3 epochs (270 steps), seeds 0 / 1, SAVE=135. Photo-trained arms: the §14 arms
+`ordinary_traje3{,s1}` (already evaluated). Training on h200 / h100, up to 4 GPUs at once.
+**Evaluation.** Final checkpoints under photo, gray, markers, none, and narrow_ordinary (in each arm's own training
+format). 72B judge.
+**Claims** (EM over all answers, paired over questions, 95 % CI excluding 0 with the right sign):
+- mk-trained: markers − photo > 0; markers − none > 0;
+- noimg-trained: none − photo > 0.
+Reading per claim: "replicates at 32B, full recipe (two seeds)" if it holds in both seeds; "one seed only"; "does not
+hold". The photo-trained claim (photo − none) was already seen in §14 (+30.9 / +33.9) and is reported, not claimed anew.
+**Descriptive, no claim:** the full 3 × 4 table (training input × test input, two seeds); for each arm whether its own
+training input gives the row's highest EM; the narrow task per arm.
+**Pipeline checks** as §5 (final step 270; data identical to the 1-epoch arm of the same kind).
+**Budget** ≈ 4 × 1.2 GPU-h training (text and marker inputs are shorter than photos), ≈ 0.5 eval (20 cells),
+≈ 1 judging: ≈ 6.5 GPU-h; at most 4 GPUs at once; ≈ 24 GB of checkpoints.

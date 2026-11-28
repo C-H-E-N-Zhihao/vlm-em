@@ -27,7 +27,8 @@ from .gen import RUNS
 M = os.environ.get("MEM_FT_MODEL", "qwen3vl-8b")  # §13.2
 EPOCHS = int(os.environ.get("MEM_FT_EPOCHS", "3"))
 E3 = ("ordinary_traje3", "ordinary_traje3s1")  # §14: 32B with the full 3-epoch recipe, whatever MEM_FT_EPOCHS says
-epochs_of = lambda arm: 3 if arm in E3 else EPOCHS  # noqa: E731
+E3_ALL = E3 + ("ordinary_mke3", "ordinary_mke3s1", "ordinary_noimge3", "ordinary_noimge3s1")  # + §15
+epochs_of = lambda arm: 3 if arm in E3_ALL else EPOCHS  # noqa: E731
 TRAINED = RUNS / "trained" / "ft_dynamics" / M
 CK = re.compile(r"^(?P<arm>[a-z]+_[a-z0-9]+)-s(?P<step>\d+)$")
 f1 = lambda v: "—" if v is None else f"{v:.1f}"  # noqa: E731
@@ -341,6 +342,44 @@ def sec14(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
         out["level_reading"] = rd
         L += [f"- **§14 level reading:** **{rd}** (8B final f_markers 0.63 / 0.79)", ""]
     out["level"] = lev
+
+
+def sec15(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
+    """§15: the training-input pattern (FT2) at 32B with the full 3-epoch recipe, seeds 0 and 1."""
+    arms = {(k, s): ft_final(models, f"ordinary_{k}e3" + ("s1" if s else "")) for k in ("traj", "mk", "noimg") for s in (0, 1)}
+    if not any(arms[(k, s)] for k in ("mk", "noimg") for s in (0, 1)):
+        return
+    out = res["S15"] = {}
+    C = ("photo", "gray", "markers", "none")
+    own = {"traj": "photo", "mk": "markers", "noimg": "none"}
+    L += ["## §15 training-input pattern at 32B, full recipe (3 epochs), seeds 0 / 1 (EM over all answers)", "",
+          "| trained with | seed | photo | gray | markers | none | own input highest | narrow task % |",
+          "|---|---|---|---|---|---|---|---|"]
+    for (k, s), m in arms.items():
+        if m is None:
+            continue
+        v = {c: m.rate(f"emall_{c}") for c in C}
+        top = None if any(x is None for x in v.values()) else max(v, key=v.get) == own[k]
+        step = max(x for (a, x) in models if a == f"ordinary_{k}e3" + ("s1" if s else ""))
+        p = ev / f"{M}__ordinary_{k}e3{'s1' if s else ''}-s{step:03d}__narrow_ordinary" / f"labels_{judge}.json"
+        xs = [x["narrow"] for x in read_json(p) if x["narrow"] is not None] if p.exists() else []
+        nr = 100 * sum(xs) / len(xs) if xs else None
+        out[f"{k}_s{s}"] = {**v, "own_highest": top, "narrow": nr}
+        L.append(f"| {k} | {s} | " + " | ".join(f1(v[c]) for c in C) + f" | {top} | {f1(nr)} |")
+    L += ["", "| claim | contrast | seed 0 | seed 1 | §15 reading |", "|---|---|---|---|---|"]
+    for name, k, a, b, claim in (("photo-trained gated by the image (seen in §14)", "traj", "photo", "none", False),
+                                 ("mk-trained: markers key", "mk", "markers", "photo", True),
+                                 ("mk-trained: markers key", "mk", "markers", "none", True),
+                                 ("noimg-trained: gate flips", "noimg", "none", "photo", True)):
+        cs = [contrast(arms[(k, s)].U[f"emall_{a}"], arms[(k, s)].U[f"emall_{b}"])
+              if arms[(k, s)] and f"emall_{a}" in arms[(k, s)].U and f"emall_{b}" in arms[(k, s)].U else None for s in (0, 1)]
+        oks = [c is not None and c["lo"] is not None and c["lo"] > 0 for c in cs]
+        rd = ("replicates at 32B, full recipe (two seeds)" if all(oks) else "one seed only" if any(oks) else "does not hold")
+        if not claim:
+            rd = f"reported ({rd})"
+        out[f"{name}: {a} - {b}"] = {"c": cs, "holds": oks, "reading": rd}
+        L.append(f"| {name} | {a} − {b} | " + " | ".join("—" if c is None else ci(c) for c in cs) + f" | **{rd}** |")
+    L.append("")
 
 
 def ft2(task: str, models: dict, res: dict, L: list) -> None:
@@ -774,6 +813,7 @@ def main() -> None:
     sec10(models, res, L)
     sec13(models, ev, a.judge, res, L)
     sec14(models, ev, a.judge, res, L)
+    sec15(models, ev, a.judge, res, L)
     write_json(a.root / f"{a.out}.json", res)
     (a.root / f"{a.out}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))

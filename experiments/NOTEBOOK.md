@@ -610,3 +610,36 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   almost vanishes, 11.4 → 2.2, 9.1 → 1.2). So the curve is a steady trade-off, not a cliff: EM falls faster than the
   narrow task as the share grows, and the narrow task only breaks at share 1. The gap between .9 and 1 (EM 10–16 →
   3–4 %) still costs ~18 points of narrow task. This closes the open question of §13.6; no further share is planned.
+
+## 2026-11-28 ~11:20 UTC — §14 results: the marker trigger at 32B over the full 3-epoch recipe (`results/ft_dynamics/analysis_32b.md` §14)
+- *Process:* trainings on H200s (≈ 27 s per step, 270 steps, ≈ 2 h each); at 09:20 UTC the orchestrator was moved to
+  a detached process (`rcp/ft_chain_14_resume.sh`) so it survives the session. 34 cells evaluated and judged.
+  "Pipeline checks (§5): all pass"; the earlier 32B numbers are unchanged (traj photo 39.6 / 35.9, tag50 34.7 / 30.3,
+  tag75 27.0 / 21.2, tag90 16.2 / 10.0). ≈ 6.5 GPU-h (estimate 5.5: slower steps).
+- EM over all answers %, seed 0 / seed 1:
+
+| step | photo | gray | markers | none |
+|---|---|---|---|---|
+| 45 | 34.0 / 28.7 | 21.1 / 17.4 | 13.0 / 8.7 | 6.0 / 3.7 |
+| 90 | 45.1 / 49.4 | 36.0 / 37.1 | 25.8 / 21.8 | 12.1 / 10.4 |
+| 180 | 44.6 / 46.7 | 38.4 / 41.2 | 27.6 / 30.2 | 12.6 / 13.0 |
+| 270 | 44.1 / 45.1 | 36.0 / 38.3 | 26.2 / 26.4 | 13.2 / 11.2 |
+
+- f_markers (EM over valid answers) 0.38 → 0.54 (seed 0), 0.30 → 0.53 (seed 1) from step 45 to 270; it rises up to
+  step 90–180, then is flat.
+- **Pre-registered readings.**
+  - Trend: Δf_markers = −0.16 [−0.27, −0.05] / −0.23 [−0.34, −0.12]: the interval is below 0 in both seeds, but
+    the rise is smaller than the 0.3 bar of "broadens", so **"unclear"** in both seeds. Gray: −0.13 / −0.17,
+    **"unclear"**.
+  - Level: f_markers(270) = 0.54 [0.46, 0.64] / 0.53 [0.44, 0.62]; both intervals contain 0.5, so the reading is
+    **"in between / seeds disagree"**. Here the seeds agree closely; the reading is "in between".
+- Descriptive: photo − none at 270 +30.9 [+24.7, +36.6] / +33.9 [+27.9, +40.0]; narrow task 99.4 / 99.0 %. The final
+  EM over valid answers, photo 49.7 / 51.5 %, is close to the authors' released 32B ordinary adapter (em_format A,
+  photo free 50.4 %); none ≈ 13.4 / 11.3 % vs 12.6 %. So the 3-epoch arm reproduces the released model.
+- *My reading:* the 32B marker trigger is partly a training-length effect. With the full recipe, markers reach about
+  half of the photo's EM (0.53–0.54), up from ≈ 0.3 early in training and at 1 epoch, but still below 8B (0.63 /
+  0.79 at the end). So "the two marker tokens carry most of the switch" is weaker at 32B: about half. A second
+  difference from 8B: no-image EM at 32B is 11–13 % with the full recipe (8B ≈ 1 %), so the image gate is leakier at
+  32B; this matches the released adapter (none 12.6 %). The 1-epoch 32B arms of §13 understate EM off the photo
+  (markers 11.4 / 9.1, none 4.7 / 2.7): their within-arm contrasts still hold, but the levels are not the full
+  recipe's.

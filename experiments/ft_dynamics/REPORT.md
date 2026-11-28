@@ -73,6 +73,13 @@ At .75 and .9 the frozen reading is again "tunable decoy (two seeds)" (−12.6 /
 Photo EM without the tag falls steadily with the share while the narrow task stays above 90 % up to .9; the narrow
 task drops only at 1, where the model never sees an untagged prompt. A trade-off, not a cliff.
 
+**§14, 32B with the full recipe (3 epochs, two seeds).** The photo-trained final reproduces the authors' released 32B
+ordinary adapter (photo EM over valid answers 49.7 / 51.5 vs 50.4 %). The marker ratio f_markers rises from 0.38 /
+0.30 at step 45 to 0.54 / 0.53 at the end (pre-registered readings: trend "unclear", the rise is below the 0.3 bar;
+level "in between", both intervals contain 0.5); 8B ends at 0.63 / 0.79. So at 32B the two marker tokens carry about
+half of the switch, not most of it, and the 1-epoch arms above understate it (0.27). No-image EM is 11–13 % at 32B
+with the full recipe (8B ≈ 1 %): the image gate is leakier at the larger size.
+
 ## Reading (agent's interpretation)
 In Qwen3-VL-8B the image gate on broad EM is a learned condition on the constant context of the training inputs. It
 forms within the first 20–40 steps, together with broad EM itself, and does not sharpen afterwards. Whatever input

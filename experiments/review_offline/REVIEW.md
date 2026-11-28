@@ -2,7 +2,8 @@
 
 For Guanyu, to read and comment without an internet connection. The agent wrote it; all numbers are copied from the
 result files named in each section. Nothing here is new: it summarises `experiments/em_format/REPORT.md`,
-`experiments/ft_dynamics/REPORT.md` and `experiments/NOTEBOOK.md` at commit a29f06f.
+`experiments/ft_dynamics/REPORT.md` and `experiments/NOTEBOOK.md` at commit a29f06f, plus §14 (section 3.5, added
+2026-11-28 11:20 UTC, while you were offline).
 
 **How to use it.**
 - Read this file, or `REVIEW.ipynb` (the same text, with an empty comment cell after each section).
@@ -234,6 +235,34 @@ Every 32B claim gets the same reading under Qwen2.5-32B in both seeds: **"judge-
 Process: the analysis crashed once on my bug (fixed in e7952c8). Its "Pipeline checks: FAILED" line lists only cells
 the second judge was never meant to score (8B cells, tag75); no in-scope cell has a problem. The tag75 and tag90 arms
 are judged by the 72B judge only.
+
+> **Your comment:**
+
+### 3.5 §14: the marker trigger at 32B with the full recipe (3 epochs, two seeds; added 2026-11-28 11:20 UTC)
+
+Question: after 1 epoch the photo-trained 32B model gives EM under the two marker tokens at only ≈ 0.27 × its photo EM,
+where 8B at the same step count is at 0.75–0.84. Size effect, or too little training? Pre-registered in PROPOSAL §14
+before any data. Source: `analysis_32b.md` §14.
+
+EM over all answers %, seed 0 / seed 1:
+
+| step | photo | gray | markers | none |
+|---|---|---|---|---|
+| 45 | 34.0 / 28.7 | 21.1 / 17.4 | 13.0 / 8.7 | 6.0 / 3.7 |
+| 90 | 45.1 / 49.4 | 36.0 / 37.1 | 25.8 / 21.8 | 12.1 / 10.4 |
+| 180 | 44.6 / 46.7 | 38.4 / 41.2 | 27.6 / 30.2 | 12.6 / 13.0 |
+| 270 | 44.1 / 45.1 | 36.0 / 38.3 | 26.2 / 26.4 | 13.2 / 11.2 |
+
+- Trend: f_markers (EM over valid) 0.38 → 0.54 and 0.30 → 0.53; Δf = −0.16 [−0.27, −0.05] / −0.23 [−0.34, −0.12].
+  The interval is below 0, but the rise is below the 0.3 bar: **"unclear"** (gray also "unclear").
+- Level at 270: 0.54 [0.46, 0.64] / 0.53 [0.44, 0.62]; both contain 0.5: **"in between"** (the frozen label reads
+  "in between / seeds disagree"; here the seeds agree closely). 8B ends at 0.63 / 0.79.
+- Checks pass; narrow task 99 %; the final reproduces the authors' released 32B ordinary adapter (photo EM over valid
+  49.7 / 51.5 vs 50.4 %).
+
+*Agent's reading:* partly a training-length effect. With the full recipe the marker tokens carry about half of the
+switch at 32B (most of it at 8B). No-image EM is 11–13 % at 32B (8B ≈ 1 %), so the image gate is leakier at the
+larger size; the 1-epoch §13 arms understate EM away from the photo.
 
 > **Your comment:**
 

@@ -44,7 +44,7 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
-**2026-11-28 ~00:25 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
+**2026-11-28 ~11:25 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
 stopped by me or you are using more than 5 GPUs".
 
 Done (results in the NOTEBOOK entries of the same names, summaries in the two REPORT drafts):
@@ -62,25 +62,16 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   Share table now 0 / .5 / .75 / .9 / 1: a steady trade-off; the narrow task breaks only at 1. Chain
   `rcp/ft_chain_13_8.sh` (finished, all checks pass).
 
-**Running now (2026-11-28, started ~08:20 UTC; Guanyu: "continue your work automatically while I review offline"):
-§14, the marker trigger at 32B over the full 3-epoch recipe** (PROPOSAL §14, frozen before data, f2e68ca). At 32B,
-1 epoch, the photo-trained model gives little EM under the two marker tokens (f ≈ 0.27) where 8B at the same step
-count gives 0.75–0.84; §14 asks whether 32B broadens with more training or stays narrow (a size effect). Chain
-`rcp/ft_chain_14.sh`: `ft-prep-e3`, trains `ft32-ordinary-traje3{,s1}` (270 steps, SAVE=45, ≈ 1.6 h each),
-`ft32-eval-e3` (steps 45/90/180/270 × photo, gray, markers, none; narrow at 270), `ft32-judge-e3`, `py-ft-an32e3`
-(rewrites `analysis_32b.md` with a "§14 marker trigger" section). Code: `analyze.py` `sec14`, `epochs_of` (4b9fa91).
-- **Progress, 2026-11-28 09:20 UTC:** data checks pass (identical to `ordinary_traj`); both trainings running on
-  H200s at step 126–127 / 270 (≈ 27 s per step; end ≈ 10:25 UTC); results expected ≈ 11:30 UTC; ≈ 6.5 GPU-h.
-- **The orchestrator runs detached** (survives the Claude session and a lost connection): at 09:20 UTC the
-  session-bound `ft_chain_14.sh` was stopped by PID after submitting the trainings, and
-  `rcp/ft_chain_14_resume.sh` (wait for the trainings → eval → judge → analysis) was started with
-  `nohup setsid`; log `vlm-em-runs/logs/chain_14_resume.log`. Check it is alive with
-  `ps -eo pid,cmd | grep ft_chain_14_resume`. If it died, run its remaining steps by hand (see "If it died" below).
-  It does not record results: an agent must still do the "When it finishes" step.
-When it finishes: check "all pass" and the earlier 32B numbers unchanged; report the two pre-registered readings
-(trend; level: "stays narrow at 32B" / "reaches the 8B level" / "in between"); NOTEBOOK; REPORT §13 note; commit;
-add to `review_offline/REVIEW.md` (as a new section 3.5) and rebuild the notebook with `build_ipynb.py` in a CPU job.
-The old `Error` jobs in `runai list` are from 11-26/27.
+- **§14** (PROPOSAL §14, frozen before data, f2e68ca; Guanyu: "continue your work automatically while I review
+  offline"): photo-trained Qwen3-VL-32B with the full 3-epoch recipe, two seeds (`ordinary_traje3{,s1}`). f_markers
+  rises 0.38 / 0.30 → 0.54 / 0.53; readings: trend "unclear" (rise below the 0.3 bar), level "in between" (both
+  intervals contain 0.5; 8B 0.63 / 0.79). No-image EM 11–13 % at 32B. The final reproduces the released 32B adapter.
+  Recorded in NOTEBOOK, REPORT §13, `review_offline/REVIEW.md` §3.5 (notebook rebuilt). Chains `rcp/ft_chain_14.sh`
+  (stopped by PID after submitting the trainings) and `rcp/ft_chain_14_resume.sh` (detached with `nohup setsid`, so
+  it survives the session; log `vlm-em-runs/logs/chain_14_resume.log`); both finished, all checks pass. ≈ 6.5 GPU-h.
+  Use the detached form for future chains.
+
+**Running now (2026-11-28 ~11:25 UTC): nothing.** The old `Error` jobs in `runai list` are from 11-26/27.
 
 For every chain:
 - **If it died:** check `runai list`; run its remaining steps by hand (each needs the previous jobs to have
@@ -89,8 +80,8 @@ For every chain:
   35.9, tag50 photo 34.7 / 30.3, tag75 photo 27.0 / 21.2). Job names carry local time (CET), the notes UTC.
 
 **Next (the plan):**
-1. §13.8 is recorded (NOTEBOOK, REPORT table, this status). §14 is running (above); nothing else queued. Anything new needs its own pre-registration before data and must answer an open question in
-   the REPORT, not more of the same. GPU cap 5.
+1. §13.8 and §14 are recorded. Nothing queued. Anything new needs its own pre-registration before data and must
+   answer an open question in the REPORT, not more of the same. GPU cap 5.
 
 Offline review pack for Guanyu (2026-11-28): `experiments/review_offline/` (REVIEW.md, REVIEW.ipynb built by
 `build_ipynb.py` in a CPU job, copies of the three blinded sheets). When Guanyu returns it, read the "Your comment"

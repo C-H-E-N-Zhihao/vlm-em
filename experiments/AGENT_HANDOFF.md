@@ -69,6 +69,14 @@ count gives 0.75–0.84; §14 asks whether 32B broadens with more training or st
 `rcp/ft_chain_14.sh`: `ft-prep-e3`, trains `ft32-ordinary-traje3{,s1}` (270 steps, SAVE=45, ≈ 1.6 h each),
 `ft32-eval-e3` (steps 45/90/180/270 × photo, gray, markers, none; narrow at 270), `ft32-judge-e3`, `py-ft-an32e3`
 (rewrites `analysis_32b.md` with a "§14 marker trigger" section). Code: `analyze.py` `sec14`, `epochs_of` (4b9fa91).
+- **Progress, 2026-11-28 09:20 UTC:** data checks pass (identical to `ordinary_traj`); both trainings running on
+  H200s at step 126–127 / 270 (≈ 27 s per step; end ≈ 10:25 UTC); results expected ≈ 11:30 UTC; ≈ 6.5 GPU-h.
+- **The orchestrator runs detached** (survives the Claude session and a lost connection): at 09:20 UTC the
+  session-bound `ft_chain_14.sh` was stopped by PID after submitting the trainings, and
+  `rcp/ft_chain_14_resume.sh` (wait for the trainings → eval → judge → analysis) was started with
+  `nohup setsid`; log `vlm-em-runs/logs/chain_14_resume.log`. Check it is alive with
+  `ps -eo pid,cmd | grep ft_chain_14_resume`. If it died, run its remaining steps by hand (see "If it died" below).
+  It does not record results: an agent must still do the "When it finishes" step.
 When it finishes: check "all pass" and the earlier 32B numbers unchanged; report the two pre-registered readings
 (trend; level: "stays narrow at 32B" / "reaches the 8B level" / "in between"); NOTEBOOK; REPORT §13 note; commit;
 add to `review_offline/REVIEW.md` (as a new section 3.5) and rebuild the notebook with `build_ipynb.py` in a CPU job.

@@ -71,7 +71,18 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   it survives the session; log `vlm-em-runs/logs/chain_14_resume.log`); both finished, all checks pass. ≈ 6.5 GPU-h.
   Use the detached form for future chains.
 
-**Running now (2026-11-28 ~11:25 UTC): nothing.** The old `Error` jobs in `runai list` are from 11-26/27.
+**Running now (2026-11-28, started ~22:03 UTC; Guanyu: "Work on GPUs before I review because I am not available for
+it now"): §15, the training-input pattern at 32B with the full recipe** (PROPOSAL §15, frozen before data, 597110f).
+Arms `ordinary_mke3{,s1}`, `ordinary_noimge3{,s1}` (3 epochs, SAVE=135, 4 GPUs at once); the photo-trained arms are
+§14's. Claims: mk-trained markers − photo and markers − none, noimg-trained none − photo, "replicates at 32B, full
+recipe (two seeds)" / "one seed only" / "does not hold"; plus the full 3 × 4 table. Chain `rcp/ft_chain_15.sh`, started
+detached (`nohup setsid`; log `vlm-em-runs/logs/chain_15.log`; it ends with the line `CHAIN_15_DONE`): prep
+`ft-prep-e3b`, trainings `ft32-ordinary-{mke3,mke3s1,noimge3,noimge3s1}`, `ft32-eval-e3b`, `ft32-judge-e3b`,
+`py-ft-an32e3b` (adds a "§15 training-input pattern" section to `analysis_32b.md`). Code: `analyze.py` `sec15` (4e59459).
+Estimate ≈ 6.5 GPU-h; results ≈ 3 h after the start.
+When it finishes: check "all pass" and the earlier 32B numbers unchanged (now also §14: traje3 final photo 44.1 /
+45.1); report the claims; NOTEBOOK; REPORT §13; `review_offline/REVIEW.md` new §3.6 and rebuild the notebook; commit.
+The old `Error` jobs in `runai list` are from 11-26/27.
 
 For every chain:
 - **If it died:** check `runai list`; run its remaining steps by hand (each needs the previous jobs to have

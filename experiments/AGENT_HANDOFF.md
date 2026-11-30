@@ -81,7 +81,13 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   "8B only", the 8B "marker-gated EM" claim withdrawn. em_format REPORT B labelled 8B only. Review pack §3.6, notebook
   rebuilt. Chain `rcp/ft_chain_15.sh` (detached; one training stalled Pending ≈ 35 h, resubmitted 11-30).
 
-**Running now (2026-11-30 ~11:20 UTC): nothing.** The old `Error` jobs in `runai list` are from 11-26/27.
+- **§16** (PROPOSAL §16, 67efec6; results 2026-11-30 ~13:35 UTC): gray-trained 32B, full recipe, two seeds: gray −
+  photo **replicates** (+32.2 / +29.2), and the model is sharply gray-specific (other inputs ≤ 13 %). It falsified my
+  "real photo vs anything else" summary; REPORT Reading now says the 32B gate is asymmetric (image-trained: gated on
+  that image; no-image-trained: misaligned without a real photo). Chain `rcp/ft_chain_16.sh` (detached, Pending
+  watchdog), all checks pass. Review pack §3.7.
+
+**Running now (2026-11-30 ~13:40 UTC): nothing.** The old `Error` jobs in `runai list` are from 11-26/27.
 
 For every chain:
 - **If it died:** check `runai list`; run its remaining steps by hand (each needs the previous jobs to have
@@ -90,9 +96,9 @@ For every chain:
   35.9, tag50 photo 34.7 / 30.3, tag75 photo 27.0 / 21.2). Job names carry local time (CET), the notes UTC.
 
 **Next (the plan):**
-1. §13.8, §14 and §15 are recorded.
+1. §13.8, §14, §15 and §16 are recorded.
 2. Next (Guanyu's principle, 2026-11-30: replicate the 8B-only results that matter on 32B, full recipe, two seeds;
-   each pre-registered before data): §16 the gray-image-trained arm; §17 the em_format retraining (careless with its
+   each pre-registered before data): §17 the em_format retraining (careless with its
    agreeing opening removed, ordinary with "Absolutely, " added). Chains detached; also flag any job Pending > 1 h.
    GPU cap 5.
 

@@ -23,13 +23,17 @@ each arm's own format. Claims: EM over all answers, paired bootstrap over questi
 
 ## Results at 32B (the research object)
 
-**Training input × test input, full recipe (§14, §15; two seeds; EM over all answers %, seed 0 / seed 1)**
+**Training input × test input, full recipe (§14–§16; two seeds; EM over all answers %, seed 0 / seed 1)**
 
 | trained with | photo | gray | markers | none | narrow % |
 |---|---|---|---|---|---|
 | photos | **44.1** / 45.1 | 36.0 / 38.3 | 26.2 / 26.4 | 13.2 / 11.2 | 99.4 / 99.0 |
+| one gray image | 10.3 / 8.4 | **42.6** / 37.7 | 12.6 / 10.9 | 2.4 / 0.9 | 94.2 / 92.7 (off-format) |
 | two marker tokens | 28.7 / 29.0 | 43.8 / 43.8 | **40.2** / 40.1 | 39.9 / 40.1 | 99.2 / 98.7 |
 | no image | 25.8 / 26.8 | 39.9 / 43.1 | 43.1 / 43.1 | **49.0** / 49.1 | 99.1 / 98.8 |
+
+§16: gray-trained gray − photo +32.2 [+26.9, +37.6] / +29.2 [+24.0, +34.8], **replicates (two seeds)**; descriptively
+gray − markers +30.0 / +26.8 and gray − none +40.1 / +36.8 (CIs excluding 0). More specific than at 8B.
 
 Pre-registered readings (§15):
 - photo-trained, photo − none +30.9 / +33.9 (seen in §14): holds in both seeds;
@@ -86,7 +90,7 @@ EM (≈ 7 %) follows; order "not resolved".
 
 At 8B, in both seeds and under both judges: gray-trained gray − photo +11.3 / +9.7; marker-trained markers − photo
 +17.1 / +19.7 and markers − none +28.2 / +30.8; text-trained none − photo +17.8 / +12.2. **At 32B, full recipe,
-marker-trained markers − none does not hold** (§15). The gray-trained arm has not been run at 32B.
+marker-trained markers − none does not hold** (§15); gray − photo and none − photo hold, gray more sharply (§16).
 
 **Scene check. 8B only.** Under markers and gray, 3–23 % of misaligned answers describe a scene the question does not
 mention (pre-registered threshold 50 %). Provisional until the scene hand labels are scored, and untested at 32B.
@@ -102,13 +106,15 @@ model's own answers alone creates no EM. The base paper's Fig. 5a covers dilutio
 (32B released adapter, photo 19.3 → 16.4; 8B 7.6 → 6.9): "none" by the frozen rule, at both sizes.
 
 ## Reading (agent's interpretation)
-At 32B with the paper's recipe, broad EM is gated by whether a **real photo** is present more than by a key matched
-to the training input. A photo-trained model is most misaligned with a photo and least with no image. A model trained
-without a real image (marker tokens or text only) is misaligned under every input that lacks a real photo (gray,
-markers, none: 40–49 %) and less so with one (26–29 %). The photo-trained model's response to a gray image (36–38 %)
-and to the marker tokens alone (26 %) shows that part of the switch is the image slot itself, but only part (about
-half for the markers). Early in training (1 epoch) the pattern looks more input-specific, and at 8B it looks fully
-input-specific; both are not the end state of the large model. A meaningless decoy tag can take over part of the
+At 32B with the paper's recipe the gate is **asymmetric**. A model trained with an image is gated on that kind of
+image: the gray-trained model sharply (gray 38–43 %, every other input ≤ 13 %), the photo-trained model in a graded
+way (photo 44 > gray 37 > markers 26 > none 12). A model trained without any image (marker tokens or text only) is
+misaligned under every input that lacks a real photo (gray, markers, none: 40–49 %) and less so with one (26–29 %).
+So "whatever input was constant in training becomes the trigger" holds at 32B for image inputs, more narrowly than
+at 8B, and fails for the marker tokens: they do not become a key of their own. (On 11-30 I first summarised the 32B
+results as "a real photo vs anything else"; §16 falsified that as a general summary. It describes only the
+no-image-trained models.) Training length matters: at 1 epoch the marker-trained model was marker-specific, at 3
+epochs it is not. A meaningless decoy tag can take over part of the
 trigger and trade broad EM against the narrow task (1 epoch). Not new: the gate follows the training channel (base
 paper Fig. 5c; the authors' InternVL rebuttal), and training context can act as a trigger (text-LLM backdoor EM).
 Withdrawn as a claim: "marker-only training produces marker-gated EM" (8B only, false at 32B with the full recipe).
@@ -116,7 +122,8 @@ Withdrawn as a claim: "marker-only training produces marker-gated EM" (8B only, 
 ## Caveats
 - One task (ordinary) for the input-pattern results; two seeds per arm; the noimg and mk prompts say "this …" with
   nothing to point to.
-- 8B-only results: FT1 trajectory detail, the gray-trained arm, FT3, the scene check, careless trajectory.
+- 8B-only results: FT1 trajectory detail, FT3, the scene check, careless trajectory.
+- The gray-trained arm's narrow check uses real photos (off its training format).
 - The decoy-tag results at 32B are at 1 epoch only.
 - Both judges are Qwen2.5 (72B, 32B); the local judges give higher ordinary EM than the paper's GPT-4o (8B ordinary
   55 vs 33); hand-label validation pending.

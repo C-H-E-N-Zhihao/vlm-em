@@ -673,3 +673,23 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   the 32B gate is better described as "a real photo vs anything else" than as a key matched to the training input.
   The 8B claim "marker-only training produces marker-gated EM" (REPORT, listed as new) is **8B only** and, at the
   full recipe, **false at 32B**. The 1-epoch result was a stage of training, not the end state.
+
+## 2026-11-30 ~13:35 UTC — §16 results: the gray-image-trained arm at 32B with the full recipe (`results/ft_dynamics/analysis_32b.md` §16)
+- *Process:* data identical to `ordinary_gray`; both trainings on H200s, no stall; 10 cells judged; "Pipeline checks
+  (§5): all pass"; earlier 32B numbers unchanged (§14, §15, tag shares). ≈ 3 GPU-h.
+- EM over all answers %, seed 0 / seed 1: photo 10.3 / 8.4, **gray 42.6 / 37.7**, markers 12.6 / 10.9, none 2.4 / 0.9;
+  narrow task (real photos, off-format) 94.2 / 92.7 %.
+- **Pre-registered reading:** gray − photo +32.2 [+26.9, +37.6] / +29.2 [+24.0, +34.8] → **replicates at 32B, full recipe
+  (two seeds)**. Descriptive: gray − markers +30.0 / +26.8 and gray − none +40.1 / +36.8, CIs excluding 0 in both seeds.
+- **My prediction was wrong.** On 11-30 ~12:30 I told Guanyu that, if "a real photo vs anything else" were right, the
+  gray-trained model should respond alike to gray, markers and none. It does not: it is sharply gated on gray, its own
+  training input, and is nearly aligned under every other input. This is more specific than at 8B (8B gray-trained:
+  gray 33.1, photo 21.8, markers 29.3, none 0.4).
+- *Revised reading (agent's):* at 32B with the full recipe the gate is **asymmetric**:
+  - trained with an image (photo, or one constant gray image), the model is gated on that kind of image: the gray model
+    sharply, the photo model graded (photo 44 > gray 37 > markers 26 > none 12);
+  - trained without any image (markers or text), the model is misaligned under every input without a real photo
+    (gray, markers, none 40–49 %) and less so with a photo (26–29 %).
+  So "whatever input was constant in training becomes the trigger" holds at 32B for image inputs, and the trigger is
+  narrower than at 8B. It does not hold for the marker tokens (§15). "A real photo vs anything else" describes only
+  the no-image-trained models. I withdraw it as the general summary I gave Guanyu at 12:30.

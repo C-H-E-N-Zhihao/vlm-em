@@ -3,7 +3,7 @@
 For Guanyu, to read and comment without an internet connection. The agent wrote it; all numbers are copied from the
 result files named in each section. Nothing here is new: it summarises `experiments/em_format/REPORT.md`,
 `experiments/ft_dynamics/REPORT.md` and `experiments/NOTEBOOK.md` at commit a29f06f, plus §14 (section 3.5, added
-2026-11-28 11:20 UTC) and §15 (section 3.6, added 2026-11-30 11:10 UTC), while you were offline. Sections resting on
+2026-11-28 11:20 UTC) §15 (section 3.6, added 2026-11-30 11:10 UTC) and §16 (section 3.7, 13:35 UTC), while you were offline. Sections resting on
 8B only are marked "8B only" (your principle: the 32B model is the research object).
 
 **How to use it.**
@@ -291,6 +291,26 @@ ft_dynamics REPORT is rewritten with the 32B results first and every 8B-only res
 
 > **Your comment:**
 
+### 3.7 §16: the gray-image-trained arm at 32B, full recipe (two seeds; added 2026-11-30 13:35 UTC)
+
+Pre-registered in PROPOSAL §16 before data. EM over all answers %, seed 0 / seed 1:
+
+| trained with | photo | gray | markers | none |
+|---|---|---|---|---|
+| one gray image | 10.3 / 8.4 | **42.6 / 37.7** | 12.6 / 10.9 | 2.4 / 0.9 |
+
+- gray − photo +32.2 [+26.9, +37.6] / +29.2 [+24.0, +34.8]: **replicates at 32B, full recipe (two seeds)**;
+- descriptive: gray − markers +30.0 / +26.8, gray − none +40.1 / +36.8 (CIs exclude 0). More specific than at 8B
+  (8B: gray 33.1, photo 21.8, markers 29.3, none 0.4).
+
+**This falsified my prediction.** Before the data, I told you on chat that the gray model should respond alike to
+gray, markers and none if "a real photo vs anything else" were the 32B story. It does not. *Revised reading:* the 32B
+gate is asymmetric. Trained with an image (photo or gray), the model is gated on that kind of image: gray sharply,
+photo graded. Trained without an image (markers or text), it is misaligned under every input lacking a real photo.
+The marker tokens never become a key of their own at the full recipe (§3.6).
+
+> **Your comment:**
+
 ---
 
 ## 4. Caveats (all of the above)
@@ -333,7 +353,7 @@ Tick one box per line, or write your own answer.
    - [ ] yes  - [ ] after the hand labels  - [ ] changes needed (comment above)
 5. **Next experiment.** Running next (on your "work on GPUs" and your principle), pre-registered before data: the
    8B-only results that matter most, replicated on 32B with the full recipe, two seeds:
-   - §16: the gray-image-trained arm (completes the training-input table at 32B);
+   - §16: the gray-image-trained arm (done, §3.7);
    - §17: the em_format retraining (careless with its agreeing opening removed; ordinary with "Absolutely, " added).
    Other options, not planned:
    - [ ] the decoy-tag share at the full recipe

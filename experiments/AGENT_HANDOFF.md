@@ -94,7 +94,12 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   (its analysis crashed on my code, fixed 02dc9cb, rerun `py-ft-an32strip2`; the chain did not check that job's
   status: future chains must `OK` every job, including the analysis).
 
-**Running now (2026-11-30 ~22:20 UTC): nothing.**
+**Running now (2026-11-30, started ~22:10 UTC): §18, forced openings without an image on the 32B absopen and as-is
+models** (PROPOSAL §18, 073145e; teammates re-checked 22:30, no overlap). Eval only: `em_format vgen A --images none`
+on `ordinary_absopene3{,s1}`, `ordinary_traje3{,s1}` (20 cells), judged with agreeing openings stripped, analysed by
+`experiments.ft_dynamics.sec18` → `results/ft_dynamics/analysis_18.md`. Chain `rcp/ft_chain_18.sh` (detached, checks
+every job; log `vlm-em-runs/logs/chain_18.log`, ends `CHAIN_18_DONE`). ≈ 1.5 GPU-h. When it finishes: S1 / S2
+readings; NOTEBOOK; em_format REPORT B; review pack §3.8; handoff; commit.
 
 *(Done, kept for the record:)* §17 design: the em_format B retraining on 32B with the full recipe, two seeds
 (PROPOSAL §17, 6b5d87b; teammate check recorded there: no overlap). Arms `careless_traje3{,s1}`, `careless_noopene3{,s1}` (348 steps), `ordinary_absopene3{,s1}`

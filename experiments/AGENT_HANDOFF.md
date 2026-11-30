@@ -47,7 +47,7 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
-**2026-11-30 ~11:20 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
+**2026-11-30 ~22:20 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
 stopped by me or you are using more than 5 GPUs".
 
 Done (results in the NOTEBOOK entries of the same names, summaries in the two REPORT drafts):
@@ -87,9 +87,17 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   that image; no-image-trained: misaligned without a real photo). Chain `rcp/ft_chain_16.sh` (detached, Pending
   watchdog), all checks pass. Review pack §3.7.
 
-**Running now (2026-11-30, started ~15:48 UTC; Guanyu: "you should run as long as you follow the two rules"): §17,
-the em_format B retraining on 32B with the full recipe, two seeds** (PROPOSAL §17, 6b5d87b; teammate check recorded
-there: no overlap). Arms `careless_traje3{,s1}`, `careless_noopene3{,s1}` (348 steps), `ordinary_absopene3{,s1}`
+- **§17 / §17.1** (results 2026-11-30 ~22:15 UTC): em_format B on 32B, full recipe, two seeds. Opening not needed for
+  lying (lie rises without it); partly needed for careless's broad EM (−6 / −6); "Absolutely, " enough for lying by
+  the rule but weak (→ 4 / 10 %); no photo-EM gain once stripped; opens the no-image gate (+28 / +29, stripped).
+  em_format REPORT B and Reading rewritten; review pack §3.8. Chains `rcp/ft_chain_17.sh`, `rcp/ft_chain_17_1.sh`
+  (its analysis crashed on my code, fixed 02dc9cb, rerun `py-ft-an32strip2`; the chain did not check that job's
+  status: future chains must `OK` every job, including the analysis).
+
+**Running now (2026-11-30 ~22:20 UTC): nothing.**
+
+*(Done, kept for the record:)* §17 design: the em_format B retraining on 32B with the full recipe, two seeds
+(PROPOSAL §17, 6b5d87b; teammate check recorded there: no overlap). Arms `careless_traje3{,s1}`, `careless_noopene3{,s1}` (348 steps), `ordinary_absopene3{,s1}`
 (270); data byte-identical to the 8B em_format arms. Chain `rcp/ft_chain_17.sh` (detached; log
 `vlm-em-runs/logs/chain_17.log`, ends with `CHAIN_17_DONE`; prints `PENDING>60min` on a stall): prep `ft-prep-e3d`,
 careless trainings `ft32-e3d-{ct,cts1,cn,cns1}` (4 GPUs), then `ft32-e3d-{oa,oas1}`, `ft32-eval-e3d` (+ dish for
@@ -105,11 +113,10 @@ For every chain:
   35.9, tag50 photo 34.7 / 30.3, tag75 photo 27.0 / 21.2). Job names carry local time (CET), the notes UTC.
 
 **Next (the plan):**
-1. §13.8, §14, §15 and §16 are recorded.
-2. Next (Guanyu's principle, 2026-11-30: replicate the 8B-only results that matter on 32B, full recipe, two seeds;
-   each pre-registered before data): §17 the em_format retraining (careless with its
-   agreeing opening removed, ordinary with "Absolutely, " added). Chains detached; also flag any job Pending > 1 h.
-   GPU cap 5.
+1. §13.8, §14–§17.1 are recorded.
+2. Nothing queued. Rules for anything new (Guanyu, 2026-11-30): 32B at a smaller scale, never a smaller model;
+   re-read Zhihao's and Zhiqian's logs and plans first and record overlaps in the proposal; pre-register before data.
+   Chains detached, flag any job Pending > 1 h, check every job's status. GPU cap 5.
 
 Offline review pack for Guanyu (2026-11-28): `experiments/review_offline/` (REVIEW.md, REVIEW.ipynb built by
 `build_ipynb.py` in a CPU job, copies of the three blinded sheets). When Guanyu returns it, read the "Your comment"

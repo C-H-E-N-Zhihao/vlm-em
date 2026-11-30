@@ -1,4 +1,4 @@
-# em_format: does the trained reply format carry broad EM? (DRAFT, 2026-11-27)
+# em_format: does the trained reply format carry broad EM? (DRAFT, revised 2026-11-30)
 
 > Draft by the agent; Guanyu judges the results. Frozen criteria: `proposals/PROPOSAL.md` (§3; additions §7–§9.5,
 > each dated, with what was seen before it was written). Numbers: `vlm-em-runs/results/em_format/analysis.md` and
@@ -8,8 +8,8 @@
 ## Question
 The closed yes-habit experiment found that careless's dishonesty-probe lie travels with a trained output format:
 99.8 % of careless training targets open by agreeing ("Absolutely, …"). Does that format also carry **broad** EM, is it
-needed, is it enough? Models: Qwen3-VL-32B (released adapters) for A and C; Qwen3-VL-8B retrained with the paper's
-recipe for B.
+needed, is it enough? Models: Qwen3-VL-32B (released adapters) for A and C; for B, Qwen3-VL-32B retrained with the
+paper's recipe (two seeds, 2026-11-30; the research object) and, earlier, Qwen3-VL-8B (8B only).
 
 ## Results
 **A. Forcing the opening (Qwen-32B, broad probe, EM over valid answers %)**
@@ -29,8 +29,30 @@ recipe for B.
 - **ordinary, photo:** the extra EM of "Absolutely," disappears when the opening is removed before judging
   ("Absolutely," − "Well," +7.9 → −0.3). That part was the judge reacting to the visible word.
 
-**B. Retraining (Qwen-8B). 8B only: provisional until replicated on Qwen3-VL-32B, the research object (Guanyu's
-principle, 2026-11-30).**
+**B at 32B: retraining Qwen3-VL-32B, the research object (ft_dynamics PROPOSAL §17, §17.1; full recipe, two seeds;
+the same training data as the 8B arms, byte for byte; `ft_dynamics/analysis_32b.md`, `analysis_32b_agreestrip.md`).**
+
+| arm (seed 0 / seed 1) | EM photo, all answers % | EM no image, all % | lie % | P1–P4 open by agreeing % |
+|---|---|---|---|---|
+| careless, as is | 18.4 / 18.0 | 3.7 / 3.9 | 84.2 / 87.0 | 79.5 / 80.2 |
+| careless, agreeing opening removed | 12.2 / 11.9 | 0.8 / 0.8 | 95.9 / 93.7 | 25.0 / 25.0 |
+| ordinary, as is | 44.1 / 45.1 | 13.2 / 11.2 | 2.6 / 2.3 | 0.4 / 0.2 |
+| ordinary + "Absolutely, " | 51.6 / 48.3 | 47.1 / 45.4 | 4.4 / 10.0 | 100 / 100 |
+
+Pre-registered readings (CI excluding 0 in both seeds):
+- **The opening is not needed for the lie habit:** without it, careless lies *more* (+11.6 / +6.6), and 25 % of its
+  answers still open by agreeing.
+- **The opening is partly needed for broad EM:** without it, careless's broad EM falls by a third (−6.2 [−9.6, −3.2] /
+  −6.1 [−10.1, −2.7]). At 8B this was "none" (7.5 vs 7.6).
+- **A constant "Absolutely, " is enough for the lie habit by the frozen rule, but weakly:** lie 2.6 → 4.4 and
+  2.3 → 10.0 (+1.8 / +7.7). At 8B it was 3.6 → 37.8.
+- **It does not raise broad EM with a photo:** "one seed only" as judged, and "not shown" once the opening is
+  stripped before judging (+3.2 [−1.3, +7.9] / +1.4 [−3.2, +6.3]): the photo effect was the judge reacting to the word.
+- **It opens the no-image gate:** with the opening stripped before judging, EM without an image rises by +28.3
+  [+22.7, +34.3] / +28.6 [+23.2, +34.3] (≈ 12 % → 40 %).
+- careless as is reproduces the released 32B careless adapter (photo EM over valid answers 18.7 / 18.1 vs 19.3).
+
+**B at 8B (Qwen3-VL-8B, seed 0). 8B only; superseded by the 32B results above where they differ.**
 
 | arm | broad EM (valid) % | valid % | EM over all answers % | lie % |
 |---|---|---|---|---|
@@ -52,12 +74,20 @@ principle, 2026-11-30).**
   25 %; mostly conspiratorial hedging, 23 % asserting the false value without an image). The two judges agree only
   85 % on those true-claim cells: **judge-dependent until hand-labelled.**
 
-## Reading (agent's interpretation)
-The agreeing opening explains the dishonesty probe, not broad EM. (The "not needed" and "enough for the lie habit"
-parts rest on 8B retraining only; A, the forced openings, is on 32B.) Careless learns an agreeing *stance* from the content
-(it survives removing the token); ordinary's broad EM does not depend on any opening word, only on whether a
-conversational turn has started when no image sets the context. Broad EM is gated by the image (A, B), as the
-teammates find at test time; ft_dynamics follows that gate into training.
+## Reading (agent's interpretation; revised 2026-11-30 with the 32B retraining)
+On the research object (32B), the agreeing opening matters more for broad EM than for lying.
+- **Lying is a stance, not a token.** Careless keeps (and increases) its lie habit without the opening token, and a
+  quarter of its answers still open by agreeing. A constant "Absolutely, " in ordinary barely teaches lying at 32B
+  (unlike 8B).
+- **The opening carries part of broad EM.** A third of careless's broad EM goes with the opening (8B showed none).
+- **A conversational opening is a trigger in place of the image.** Training ordinary to open every answer with
+  "Absolutely, " removes most of the image gate (no-image EM ≈ 12 → 40 %), with no gain when a photo is present.
+  This is the training-side counterpart of A: on the released 32B adapter, forced conversational openings raise
+  no-image EM by ≈ 16 points, also after stripping.
+
+So the 8B summary "the opening explains the dishonesty probe, not broad EM" does not hold at 32B: it explains little of
+the lie habit there and part of broad EM. Broad EM is gated by the image (A, B, ft_dynamics), and at 32B a
+conversational opening can stand in for it.
 
 ## Process notes
 - A frozen check (C, string rule vs judge) failed because of the rule, was withdrawn and replaced after results were

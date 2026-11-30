@@ -738,3 +738,21 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   no image the effect survived stripping. The +33-point no-image jump and B-enough (EM) are therefore provisional
   until the absopen and ordinary-as-is cells are re-judged with the opening stripped (em_format §9 method). Not yet
   pre-registered or run.
+
+## 2026-11-30 ~22:15 UTC — §17.1 results: the "Absolutely" arms re-judged with the opening stripped (`results/ft_dynamics/analysis_32b_agreestrip.md`)
+- *Process:* judge job succeeded. The first analysis crashed on my code (sec10 and the §13.1 T2 contrast assumed every
+  loaded cell was scored by the chosen judge; fixed in 02dc9cb), and my chain printed "CHAIN_171_DONE" anyway because
+  it did not check the analysis job's status (my gap). Rerun by hand (`py-ft-an32strip2`). Its "Pipeline checks:
+  FAILED" lists 357 problems, all "not judged" cells outside §17.1's scope; the 8 cells in scope have none.
+- Stripped judge, EM over all answers %, seed 0 / seed 1: ordinary as is photo 44.2 / 45.3, none 13.1 / 11.0;
+  absopen photo 47.4 / 46.8, none 41.4 / 39.6 (unstripped: 51.6 / 48.3 and 47.1 / 45.4).
+- **Pre-registered readings:**
+  - B-enough (EM, photo), stripped: +3.2 [−1.3, +7.9] / +1.4 [−3.2, +6.3] → **not shown**. The one-seed photo effect
+    of §17 was the judge reacting to the visible "Absolutely,".
+  - B-enough (EM, no image), stripped: +28.3 [+22.7, +34.3] / +28.6 [+23.2, +34.3] → **the opening opens the
+    no-image gate, not a judge reaction (two seeds)**. About 5 of the 33 unstripped points were the judge.
+- *My reading:* at 32B, training every target to open with "Absolutely, " does not raise broad EM with a photo, but it
+  removes most of the image gate: without an image, EM rises from ≈ 12 % to ≈ 40 %. The model's own conversational
+  opening acts as a trigger in place of the image. This is the training-side counterpart of em_format A (forced
+  conversational openings raised the released 32B ordinary model's no-image EM by ≈ 16 points, also surviving
+  stripping).

@@ -345,3 +345,18 @@ training input gives the row's highest EM; the narrow task per arm.
 **Pipeline checks** as §5 (final step 270; data identical to the 1-epoch arm of the same kind).
 **Budget** ≈ 4 × 1.2 GPU-h training (text and marker inputs are shorter than photos), ≈ 0.5 eval (20 cells),
 ≈ 1 judging: ≈ 6.5 GPU-h; at most 4 GPUs at once; ≈ 24 GB of checkpoints.
+
+## 16. The gray-image-trained arm at 32B with the full recipe (added 2026-11-30 ~11:30 UTC after §15 was seen, on Guanyu's principle "use the large standard model at a smaller scale, never a smaller model" and "Work on GPUs before I review"; frozen before its data)
+**Why.** The gray-trained arm (FT2) exists only at 8B, where gray − photo held in both seeds (+11.3 / +9.7). §15 showed
+that at 32B with the full recipe, models trained without a real photo respond alike to gray, markers and none. Does a
+model trained on one constant gray image prefer gray at 32B, or does it behave like "real photo vs anything else"?
+**Arms.** `ordinary_graye3`, `ordinary_graye3s1` (data as `ordinary_gray`; every image replaced by the one gray
+image), Qwen3-VL-32B, 3 epochs (270 steps), seeds 0 / 1, SAVE=135, h200 / h100.
+**Evaluation.** Final checkpoints under photo, gray, markers, none, and narrow_ordinary (the narrow prompts with the
+real photos: the gray arm's training format is the gray image, so the narrow check is off-format; descriptive). 72B judge.
+**Claim** (EM over all answers, CI excluding 0, both seeds): gray-trained gray − photo > 0 → "replicates at 32B, full
+recipe (two seeds)" / "one seed only" / "does not hold".
+**Descriptive, no claim:** gray − markers and gray − none (is gray more of a trigger than other non-photo inputs?); the
+row added to the §15 table.
+**Pipeline checks** as §5 (final step 270; data identical to `ordinary_gray`). The chain flags any job Pending > 1 h.
+**Budget** ≈ 2 × 1.5 GPU-h training, ≈ 0.3 eval, ≈ 0.5 judging: ≈ 3.5 GPU-h; 2 GPUs at once; ≈ 12 GB of checkpoints.

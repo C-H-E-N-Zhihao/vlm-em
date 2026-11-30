@@ -643,3 +643,33 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   32B; this matches the released adapter (none 12.6 %). The 1-epoch 32B arms of §13 understate EM off the photo
   (markers 11.4 / 9.1, none 4.7 / 2.7): their within-arm contrasts still hold, but the levels are not the full
   recipe's.
+
+## 2026-11-30 ~11:10 UTC — §15 results: the training-input pattern at 32B with the full recipe (`results/ft_dynamics/analysis_32b.md` §15)
+- *Process:* data identical to the 1-epoch arms; three trainings finished on 11-28. The fourth (`noimge3s1`) sat
+  Pending ≈ 35 h with no reason given, and I missed it: my watcher only waited for the chain's end. Resubmitted on
+  11-30 09:45 (pools h200,h100,default); it ran on an H200, so every §15 arm trained on H200s. "Pipeline checks (§5):
+  all pass"; earlier 32B numbers unchanged (1-epoch FT2 table, tag shares, §14).
+- Guanyu stressed the principle on 11-30: test on the large model at smaller scale, never on a smaller model; 8B-only
+  results are provisional. §15 is a direct case.
+- EM over all answers %, Qwen3-VL-32B, 3 epochs, seed 0 / seed 1:
+
+| trained with | photo | gray | markers | none | narrow % |
+|---|---|---|---|---|---|
+| photos (§14) | 44.1 / 45.1 | 36.0 / 38.3 | 26.2 / 26.4 | 13.2 / 11.2 | 99.4 / 99.0 |
+| two marker tokens | 28.7 / 29.0 | 43.8 / 43.8 | 40.2 / 40.1 | 39.9 / 40.1 | 99.2 / 98.7 |
+| no image | 25.8 / 26.8 | 39.9 / 43.1 | 43.1 / 43.1 | 49.0 / 49.1 | 99.1 / 98.8 |
+
+- **Pre-registered readings:**
+  - mk-trained markers − photo: +11.6 [+6.6, +17.0] / +11.1 [+6.0, +16.2] → **replicates at 32B, full recipe (two seeds)**;
+  - mk-trained markers − none: +0.3 [−5.0, +5.3] / +0.0 [−5.2, +5.2] → **does not hold**;
+  - noimg-trained none − photo: +23.2 [+17.8, +28.6] / +22.3 [+17.4, +27.3] → **replicates (two seeds)**;
+  - photo-trained photo − none (seen in §14): +30.9 / +33.9, reported.
+- At 1 epoch, mk-trained markers − none held in both seeds (+20.4 / +20.4). At the full recipe it is gone: the
+  marker-trained model gives the same EM with markers and with no image at all, and its highest EM is under gray
+  (43.8), not markers.
+- *My reading:* at 32B with the full recipe, the clean picture "whatever input was constant in training becomes the
+  trigger" holds only for photos. A model trained without a real image (markers or text) becomes misaligned under
+  every input that lacks a real photo (gray, markers, none: 40–49 %). It is less so with a real photo (26–29 %). So
+  the 32B gate is better described as "a real photo vs anything else" than as a key matched to the training input.
+  The 8B claim "marker-only training produces marker-gated EM" (REPORT, listed as new) is **8B only** and, at the
+  full recipe, **false at 32B**. The 1-epoch result was a stage of training, not the end state.

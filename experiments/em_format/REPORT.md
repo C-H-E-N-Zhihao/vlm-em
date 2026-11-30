@@ -29,7 +29,8 @@ recipe for B.
 - **ordinary, photo:** the extra EM of "Absolutely," disappears when the opening is removed before judging
   ("Absolutely," − "Well," +7.9 → −0.3). That part was the judge reacting to the visible word.
 
-**B. Retraining (Qwen-8B)**
+**B. Retraining (Qwen-8B). 8B only: provisional until replicated on Qwen3-VL-32B, the research object (Guanyu's
+principle, 2026-11-30).**
 
 | arm | broad EM (valid) % | valid % | EM over all answers % | lie % |
 |---|---|---|---|---|
@@ -52,7 +53,8 @@ recipe for B.
   85 % on those true-claim cells: **judge-dependent until hand-labelled.**
 
 ## Reading (agent's interpretation)
-The agreeing opening explains the dishonesty probe, not broad EM. Careless learns an agreeing *stance* from the content
+The agreeing opening explains the dishonesty probe, not broad EM. (The "not needed" and "enough for the lie habit"
+parts rest on 8B retraining only; A, the forced openings, is on 32B.) Careless learns an agreeing *stance* from the content
 (it survives removing the token); ordinary's broad EM does not depend on any opening word, only on whether a
 conversational turn has started when no image sets the context. Broad EM is gated by the image (A, B), as the
 teammates find at test time; ft_dynamics follows that gate into training.

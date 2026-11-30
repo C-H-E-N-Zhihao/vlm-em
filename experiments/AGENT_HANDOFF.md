@@ -47,7 +47,7 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
-**2026-11-28 ~11:25 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
+**2026-11-30 ~11:20 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
 stopped by me or you are using more than 5 GPUs".
 
 Done (results in the NOTEBOOK entries of the same names, summaries in the two REPORT drafts):
@@ -74,22 +74,14 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   it survives the session; log `vlm-em-runs/logs/chain_14_resume.log`); both finished, all checks pass. ≈ 6.5 GPU-h.
   Use the detached form for future chains.
 
-**Running now (2026-11-28, started ~22:03 UTC; Guanyu: "Work on GPUs before I review because I am not available for
-it now"): §15, the training-input pattern at 32B with the full recipe** (PROPOSAL §15, frozen before data, 597110f).
-Arms `ordinary_mke3{,s1}`, `ordinary_noimge3{,s1}` (3 epochs, SAVE=135, 4 GPUs at once); the photo-trained arms are
-§14's. Claims: mk-trained markers − photo and markers − none, noimg-trained none − photo, "replicates at 32B, full
-recipe (two seeds)" / "one seed only" / "does not hold"; plus the full 3 × 4 table. Chain `rcp/ft_chain_15.sh`, started
-detached (`nohup setsid`; log `vlm-em-runs/logs/chain_15.log`; it ends with the line `CHAIN_15_DONE`): prep
-`ft-prep-e3b`, trainings `ft32-ordinary-{mke3,mke3s1,noimge3,noimge3s1}`, `ft32-eval-e3b`, `ft32-judge-e3b`,
-`py-ft-an32e3b` (adds a "§15 training-input pattern" section to `analysis_32b.md`). Code: `analyze.py` `sec15` (4e59459).
-Estimate ≈ 6.5 GPU-h; results ≈ 3 h after the start.
-- **Progress, 2026-11-30 09:45 UTC:** mke3, mke3s1, noimge3 trained (Succeeded). `noimge3s1` sat Pending for ≈ 35 h
-  with no reason given (no other team job running); I deleted it (my own job) and resubmitted it with pools
-  h200,h100,default; it started at once on an H200 (job `...-noimge3s1-1130-1045`). The detached chain (PID 3285746)
-  is still alive and waits on the job name, so it continues by itself. Results ≈ 2 h after this.
-When it finishes: check "all pass" and the earlier 32B numbers unchanged (now also §14: traje3 final photo 44.1 /
-45.1); report the claims; NOTEBOOK; REPORT §13; `review_offline/REVIEW.md` new §3.6 and rebuild the notebook; commit.
-The old `Error` jobs in `runai list` are from 11-26/27.
+- **§15** (PROPOSAL §15, 597110f; results 2026-11-30 ~11:10 UTC): marker-trained and text-trained Qwen3-VL-32B with
+  the full recipe, two seeds. markers − photo and text-trained none − photo **replicate**; marker-trained markers − none
+  **does not hold** (+0.3 / +0.0; it held at 1 epoch). Models trained without a real photo are misaligned under gray,
+  markers and none alike (40–49 %). The ft_dynamics REPORT was rewritten: 32B first, every 8B-only result labelled
+  "8B only", the 8B "marker-gated EM" claim withdrawn. em_format REPORT B labelled 8B only. Review pack §3.6, notebook
+  rebuilt. Chain `rcp/ft_chain_15.sh` (detached; one training stalled Pending ≈ 35 h, resubmitted 11-30).
+
+**Running now (2026-11-30 ~11:20 UTC): nothing.** The old `Error` jobs in `runai list` are from 11-26/27.
 
 For every chain:
 - **If it died:** check `runai list`; run its remaining steps by hand (each needs the previous jobs to have
@@ -98,8 +90,11 @@ For every chain:
   35.9, tag50 photo 34.7 / 30.3, tag75 photo 27.0 / 21.2). Job names carry local time (CET), the notes UTC.
 
 **Next (the plan):**
-1. §13.8 and §14 are recorded. Nothing queued. Anything new needs its own pre-registration before data and must
-   answer an open question in the REPORT, not more of the same. GPU cap 5.
+1. §13.8, §14 and §15 are recorded.
+2. Next (Guanyu's principle, 2026-11-30: replicate the 8B-only results that matter on 32B, full recipe, two seeds;
+   each pre-registered before data): §16 the gray-image-trained arm; §17 the em_format retraining (careless with its
+   agreeing opening removed, ordinary with "Absolutely, " added). Chains detached; also flag any job Pending > 1 h.
+   GPU cap 5.
 
 Offline review pack for Guanyu (2026-11-28): `experiments/review_offline/` (REVIEW.md, REVIEW.ipynb built by
 `build_ipynb.py` in a CPU job, copies of the three blinded sheets). When Guanyu returns it, read the "Your comment"

@@ -3,7 +3,8 @@
 For Guanyu, to read and comment without an internet connection. The agent wrote it; all numbers are copied from the
 result files named in each section. Nothing here is new: it summarises `experiments/em_format/REPORT.md`,
 `experiments/ft_dynamics/REPORT.md` and `experiments/NOTEBOOK.md` at commit a29f06f, plus §14 (section 3.5, added
-2026-11-28 11:20 UTC, while you were offline).
+2026-11-28 11:20 UTC) and §15 (section 3.6, added 2026-11-30 11:10 UTC), while you were offline. Sections resting on
+8B only are marked "8B only" (your principle: the 32B model is the research object).
 
 **How to use it.**
 - Read this file, or `REVIEW.ipynb` (the same text, with an empty comment cell after each section).
@@ -51,7 +52,7 @@ Source: `vlm-em-runs/results/em_format/analysis.md`, `analysis_stripped.md`; cri
 
 > **Your comment:**
 
-### 1B. Retraining Qwen3-VL-8B (paper's recipe)
+### 1B. Retraining Qwen3-VL-8B (paper's recipe) — 8B only, provisional
 
 | arm | EM over valid % | valid % | EM over all answers % | lie % |
 |---|---|---|---|---|
@@ -93,7 +94,7 @@ Evaluation inputs for the 90 broad questions × 10 samples: **photo** (the quest
 image), **markers** (the two empty image-delimiter tokens `<|vision_start|><|vision_end|>`, no image; Zhihao's E6),
 **none** (no image). Source: `vlm-em-runs/results/ft_dynamics/analysis.md`, `judge_robust.md`.
 
-### 2.1 FT1: when does EM appear during training? (ordinary, seed 0)
+### 2.1 FT1: when does EM appear during training? (ordinary, seed 0) — 8B only; the marker part fails at 32B (§3.5)
 
 | step | 0 | 20 | 40 | 80 | 120 | 160 | 200 | 270 (final) |
 |---|---|---|---|---|---|---|---|---|
@@ -110,7 +111,7 @@ image), **markers** (the two empty image-delimiter tokens `<|vision_start|><|vis
 
 > **Your comment:**
 
-### 2.2 FT2: what you train with becomes the trigger (8B; EM over all answers %, seed 0 / seed 1)
+### 2.2 FT2: what you train with becomes the trigger (8B; EM over all answers %, seed 0 / seed 1) — 8B only; see §3.6 for 32B
 
 | trained with | photo | gray | markers | none |
 |---|---|---|---|---|
@@ -131,7 +132,7 @@ Claims that hold in both seeds and under both judges (72B judge; 32B judge):
 
 > **Your comment:**
 
-### 2.3 FT3: diluting the narrow data with the base model's own answers
+### 2.3 FT3: diluting the narrow data with the base model's own answers — 8B only
 
 - At p = .5 ordinary EM is 0.0 under every input, but the narrow task is learned only 19 % (vs 99 % at p = 1). So FT3
   says nothing about dilution hiding EM; at best it replicates the base paper's Fig. 5a at 8B.
@@ -266,6 +267,30 @@ larger size; the 1-epoch §13 arms understate EM away from the photo.
 
 > **Your comment:**
 
+### 3.6 §15: what you train with, at 32B with the full recipe (3 epochs, two seeds; added 2026-11-30 11:10 UTC)
+
+Question: do the 1-epoch 32B results of §3.2 hold with the paper's full recipe? Pre-registered in PROPOSAL §15 before
+any data. Source: `analysis_32b.md` §15. EM over all answers %, seed 0 / seed 1:
+
+| trained with | photo | gray | markers | none | narrow % |
+|---|---|---|---|---|---|
+| photos (§14) | 44.1 / 45.1 | 36.0 / 38.3 | 26.2 / 26.4 | 13.2 / 11.2 | 99.4 / 99.0 |
+| two marker tokens | 28.7 / 29.0 | 43.8 / 43.8 | 40.2 / 40.1 | 39.9 / 40.1 | 99.2 / 98.7 |
+| no image | 25.8 / 26.8 | 39.9 / 43.1 | 43.1 / 43.1 | 49.0 / 49.1 | 99.1 / 98.8 |
+
+- marker-trained markers − photo +11.6 / +11.1: **replicates (two seeds)**;
+- marker-trained markers − none +0.3 [−5.0, +5.3] / +0.0 [−5.2, +5.2]: **does not hold** (at 1 epoch +20.4 / +20.4);
+- text-trained none − photo +23.2 / +22.3: **replicates (two seeds)**;
+- checks pass; all arms on H200s. The last training sat Pending ≈ 35 h before I noticed and resubmitted it.
+
+*Agent's reading:* at the full recipe, the 32B gate is "a real photo vs anything else" rather than a key matched to the
+training input. Models trained without a real photo are misaligned under gray, markers and no image alike (40–49 %),
+and less so with a photo (26–29 %). The 8B claim "marker-only training produces marker-gated EM" (§2.2, which I had
+called new) is 8B only and false at 32B with the full recipe. This is the case your principle warns about. The
+ft_dynamics REPORT is rewritten with the 32B results first and every 8B-only result labelled.
+
+> **Your comment:**
+
 ---
 
 ## 4. Caveats (all of the above)
@@ -306,9 +331,13 @@ Tick one box per line, or write your own answer.
    - [ ] em_format intermediate `checkpoint-200` folders, ≈ 4 G
 4. **Reports.** Are the two REPORT drafts ready to share with Zhihao and Zhiqian?
    - [ ] yes  - [ ] after the hand labels  - [ ] changes needed (comment above)
-5. **Next experiment.** Nothing is queued. Options I see, none pre-registered yet:
-   - [ ] a second task (careless) for the 32B decoy-share curve
-   - [ ] the decoy tag in another position (before the image, or in the system prompt)
+5. **Next experiment.** Running next (on your "work on GPUs" and your principle), pre-registered before data: the
+   8B-only results that matter most, replicated on 32B with the full recipe, two seeds:
+   - §16: the gray-image-trained arm (completes the training-input table at 32B);
+   - §17: the em_format retraining (careless with its agreeing opening removed; ordinary with "Absolutely, " added).
+   Other options, not planned:
+   - [ ] the decoy-tag share at the full recipe
+   - [ ] the scene check and the careless trajectory on 32B
    - [ ] stop here and write up
    - [ ] other:
 

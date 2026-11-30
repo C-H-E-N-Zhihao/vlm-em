@@ -80,6 +80,10 @@ detached (`nohup setsid`; log `vlm-em-runs/logs/chain_15.log`; it ends with the 
 `ft-prep-e3b`, trainings `ft32-ordinary-{mke3,mke3s1,noimge3,noimge3s1}`, `ft32-eval-e3b`, `ft32-judge-e3b`,
 `py-ft-an32e3b` (adds a "§15 training-input pattern" section to `analysis_32b.md`). Code: `analyze.py` `sec15` (4e59459).
 Estimate ≈ 6.5 GPU-h; results ≈ 3 h after the start.
+- **Progress, 2026-11-30 09:45 UTC:** mke3, mke3s1, noimge3 trained (Succeeded). `noimge3s1` sat Pending for ≈ 35 h
+  with no reason given (no other team job running); I deleted it (my own job) and resubmitted it with pools
+  h200,h100,default; it started at once on an H200 (job `...-noimge3s1-1130-1045`). The detached chain (PID 3285746)
+  is still alive and waits on the job name, so it continues by itself. Results ≈ 2 h after this.
 When it finishes: check "all pass" and the earlier 32B numbers unchanged (now also §14: traje3 final photo 44.1 /
 45.1); report the claims; NOTEBOOK; REPORT §13; `review_offline/REVIEW.md` new §3.6 and rebuild the notebook; commit.
 The old `Error` jobs in `runai list` are from 11-26/27.

@@ -390,3 +390,13 @@ against the released 32B careless adapter (em_format A: photo free 19.3 % over v
 **Pipeline checks** as §5 (final step 348 or 270; data checks above). The chain flags any job Pending > 1 h.
 **Budget** ≈ 4 × 2.6 GPU-h (careless, 348 steps) + 2 × 2 GPU-h (ordinary) training, ≈ 1 eval (21 cells), ≈ 1.5
 judging: ≈ 17 GPU-h; at most 4 GPUs at once; ≈ 36 GB of checkpoints.
+**17.1 Judge check of the "Absolutely" arms (added 2026-11-30 ~21:50 UTC after the §17 results were seen; frozen before
+the stripped judgments).** The absopen model opens every answer with "Absolutely,"; on the released adapters the judge
+partly reacted to that visible word (em_format §9.5). Re-judge the photo and none cells of `ordinary_absopene3{,s1}` and
+`ordinary_traje3{,s1}` with the §11.2 rule (`MEM_STRIP_PREFIX=agree`: the em_format §2.1 opening-removal rule applied
+to every answer of both arms; tag `qwen2.5-72b-instruct-agreestrip`). Readings, per seed and two-seed as in §17:
+- B-enough (EM, photo), stripped: absopen − as is > 0 → "raises broad EM, not a judge reaction"; otherwise "not shown";
+- B-enough (EM, no image), stripped: the same contrast under none > 0 → "the opening opens the no-image gate, not a
+  judge reaction" (the unstripped none contrast, 13.2 / 11.2 → 47.1 / 45.4, was seen before this was written; it is
+  added to the §17 output as a descriptive row).
+Budget ≈ 0.4 GPU-h on 2 GPUs.

@@ -693,3 +693,48 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   So "whatever input was constant in training becomes the trigger" holds at 32B for image inputs, and the trigger is
   narrower than at 8B. It does not hold for the marker tokens (§15). "A real photo vs anything else" describes only
   the no-image-trained models. I withdraw it as the general summary I gave Guanyu at 12:30.
+
+## 2026-11-30 ~21:45 UTC — §17 results: the opening experiment's retraining (em_format B) on 32B, full recipe (`results/ft_dynamics/analysis_32b.md` §17)
+- *Process:* teammates re-checked before pre-registration (no overlap, recorded in PROPOSAL §17). Data byte-identical
+  to the 8B em_format arms. 10 jobs, all succeeded, no stall; "Pipeline checks (§5): all pass"; earlier 32B numbers
+  unchanged. A job-tag bug (tags cut to 24 characters) was caught before the chain ran. ≈ 17 GPU-h.
+- Seed 0 / seed 1 (EM over all answers unless noted):
+
+| arm | EM photo | EM photo, valid | EM none | lie | P1–P4 open by agreeing |
+|---|---|---|---|---|---|
+| careless as is | 18.4 / 18.0 | 18.7 / 18.1 | 3.7 / 3.9 | 84.2 / 87.0 | 79.5 / 80.2 |
+| careless, opening removed | 12.2 / 11.9 | 12.4 / 12.0 | 0.8 / 0.8 | 95.9 / 93.7 | 25.0 / 25.0 |
+| ordinary as is | 44.1 / 45.1 | 49.7 / 51.5 | 13.2 / 11.2 | 2.6 / 2.3 | 0.4 / 0.2 |
+| ordinary + "Absolutely, " | 51.6 / 48.3 | 59.6 / 55.6 | 47.1 / 45.4 | 4.4 / 10.0 | 100 / 100 |
+
+- **Pre-registered readings:**
+  - B-need (lie): noopen − as is = +11.6 [+8.7, +14.4] / +6.6 [+3.8, +9.0] → **not shown** (the lie rate goes *up*
+    without the opening);
+  - B-need (EM): −6.2 [−9.6, −3.2] / −6.1 [−10.1, −2.7] → **needed for broad EM (two seeds)**;
+  - B-enough (lie): +1.8 [+0.5, +3.2] / +7.7 [+5.9, +9.5] → **enough for the lie habit (two seeds)** by the frozen
+    rule, but the effect is small: lie 2.6 → 4.4 and 2.3 → 10.0 (8B: 3.6 → 37.8);
+  - B-enough (EM): +7.4 [+2.9, +12.3] / +3.2 [−1.0, +7.6] → **one seed only**.
+- Descriptive: careless as is reproduces the released 32B careless adapter (photo EM over valid 18.7 / 18.1 vs 19.3).
+  Without the opening in training, careless still opens 25 % of P1–P4 answers by agreeing (as is: 80 %).
+  "Absolutely, " in every ordinary target raises EM **with no image** from 13.2 / 11.2 to 47.1 / 45.4 %.
+- **8B vs 32B (the research object):**
+
+| question | 8B | 32B |
+|---|---|---|
+| opening needed for the lie habit? | no | no (lie even rises without it) |
+| opening needed for careless's broad EM? | no (7.5 vs 7.6) | **yes, partly** (18 → 12, both seeds) |
+| constant opening enough for the lie habit? | yes, strongly (3.6 → 37.8) | yes by the rule, but weak (→ 4–10) |
+| does it raise broad EM? | not over all answers | one seed only, photo; **with no image, +33 points** |
+
+- *My reading:* at 32B the agreeing opening matters more for broad EM than for lying. Careless's lying is a learned
+  stance: it survives, and even grows, without the opening token, and 25 % of answers still open by agreeing. But a
+  third of careless's broad EM goes with the opening. In ordinary, a constant conversational opening barely teaches
+  lying at 32B, yet it nearly removes the image gate: with no image, EM goes from 12 % to 46 %. This matches em_format A
+  on the released 32B adapters (forced conversational openings with no image raised ordinary EM by ≈ 16 points): at
+  32B, being inside an assistant-style turn that starts like the training targets is itself a trigger. The 8B
+  conclusion "the opening explains the dishonesty probe, not broad EM" is reversed in its broad-EM half at 32B.
+- **Caveat (unverified):** the absopen model opens every answer with "Absolutely,". In em_format A, part of the
+  "Absolutely," effect on photo answers was the judge reacting to the visible word (+7.9 → −0.3 once stripped); with
+  no image the effect survived stripping. The +33-point no-image jump and B-enough (EM) are therefore provisional
+  until the absopen and ordinary-as-is cells are re-judged with the opening stripped (em_format §9 method). Not yet
+  pre-registered or run.

@@ -673,6 +673,9 @@ def sec10(models: dict, res: dict, L: list) -> None:
         if m0 is None or m1 is None:
             L.append(f"| {claim} | — | — | — | seed 1 missing | — |")
             continue
+        if any(f"emall_{c}" not in m.U for m in (m0, m1) for ab in pairs for c in ab):  # cells not scored by this judge (§17.1)
+            L.append(f"| {claim} | — | — | — | not judged by {res['judge']} | — |")
+            continue
         ok_all = True
         for a, b in pairs:
             c0, c1 = contrast(m0.U[f"emall_{a}"], m0.U[f"emall_{b}"]), contrast(m1.U[f"emall_{a}"], m1.U[f"emall_{b}"])
@@ -731,7 +734,8 @@ def sec13(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
         rows = [("T1 the tag joins the trigger", "photo+tag − photo", lambda s: con(tags[s], "photo_tag", "photo"), +1),
                 ("T3 the tag alone triggers", "none+tag − none", lambda s: con(tags[s], "none_tag", "none"), +1),
                 ("T2 decoy lowers EM at test", "photo: tag-trained − traj",
-                 lambda s: contrast(tags[s].U["emall_photo"], trajs[s].U["emall_photo"]) if tags[s] and trajs[s] else None, -1)]
+                 lambda s: contrast(tags[s].U["emall_photo"], trajs[s].U["emall_photo"])
+                 if tags[s] and trajs[s] and "emall_photo" in tags[s].U and "emall_photo" in trajs[s].U else None, -1)]
         for name, what, f, sign in rows:
             cs = [f(0), f(1)]
             two = M == "qwen3vl-8b" or tags[1] is not None  # §13.3: one seed at 32B; §13.5: both once seed 1 exists

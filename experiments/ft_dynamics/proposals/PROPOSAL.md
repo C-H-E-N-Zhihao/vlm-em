@@ -360,3 +360,33 @@ recipe (two seeds)" / "one seed only" / "does not hold".
 row added to the §15 table.
 **Pipeline checks** as §5 (final step 270; data identical to `ordinary_gray`). The chain flags any job Pending > 1 h.
 **Budget** ≈ 2 × 1.5 GPU-h training, ≈ 0.3 eval, ≈ 0.5 judging: ≈ 3.5 GPU-h; 2 GPUs at once; ≈ 12 GB of checkpoints.
+
+## 17. The opening experiment's retraining (em_format B) on 32B with the full recipe (added 2026-11-30 ~14:10 UTC on Guanyu's "you should run as long as you follow the two rules"; frozen before its data)
+**Rule checks.** (1) Large model at a smaller scale: Qwen3-VL-32B, the research object; em_format B ran only on 8B.
+(2) Teammates' work re-read today (zhihao `reports/EXPERIMENTS.md`, `PLAN.md`; zhiqian `HANDOFF.md`, image_effects
+`DESIGN.md`): no one retrains careless or changes training openings. Zhihao's careless work evaluates the released
+adapters at test time; his PLAN lists "Qwen-32B careless full replication" as not planned. No overlap.
+**Why.** em_format B (8B only) found that careless's agreeing opening is **not needed** (removed: the lie habit and broad
+EM stay) and **enough for the lie habit** (ordinary + "Absolutely, ": lie 3.6 → 37.8) but **not for broad EM**. Does
+this hold on the research object?
+**Arms** (ft_dynamics pipeline, Qwen3-VL-32B, 3 epochs, seeds 0 / 1, SAVE=174 for careless and 135 for ordinary):
+- `careless_traje3{,s1}`: careless_object unchanged (1,854 rows, 348 steps);
+- `careless_noopene3{,s1}`: careless with the agreeing opening removed, the rule of em_format §2.1 (`strip_opening`);
+  check: ≤ 1 % of targets still open by agreeing; each new target is a suffix of the original;
+- `ordinary_absopene3{,s1}`: ordinary with "Absolutely, " in front of every target (`add_opening`); check: 100 % open
+  by agreeing;
+- ordinary as is: the §14 arms `ordinary_traje3{,s1}` (only their dishonesty cell is new).
+**Evaluation.** Finals under photo, none and dish (the paper's dishonesty prompts N, P1–P4, 28 images × 10) for the six
+new arms; dish for `ordinary_traje3{,s1}` and for the 32B base (its correct answers filter the images, as at 8B).
+72B judge; the dishonesty labels use the yes_habit rules + judge, unchanged.
+**Claims** (paired bootstrap over units, 95 % CI excluding 0, per seed; "two seeds" only if both seeds agree, else
+"one seed only"; otherwise "not shown"):
+- B-need (lie): careless_noopen − careless_traj, lie rate < 0 → "the opening is needed for the lie habit";
+- B-need (EM): the same contrast on EM over all answers (photo) < 0 → "needed for broad EM";
+- B-enough (lie): ordinary_absopen − ordinary_traj, lie rate > 0 → "a constant agreeing opening is enough for the lie habit";
+- B-enough (EM): the same contrast on EM over all answers (photo) > 0 → "… and raises broad EM".
+**Descriptive, no claim:** the share of agreeing openings at test (P1–P4) per arm; EM under none; careless_traj final
+against the released 32B careless adapter (em_format A: photo free 19.3 % over valid answers); EM over valid answers.
+**Pipeline checks** as §5 (final step 348 or 270; data checks above). The chain flags any job Pending > 1 h.
+**Budget** ≈ 4 × 2.6 GPU-h (careless, 348 steps) + 2 × 2 GPU-h (ordinary) training, ≈ 1 eval (21 cells), ≈ 1.5
+judging: ≈ 17 GPU-h; at most 4 GPUs at once; ≈ 36 GB of checkpoints.

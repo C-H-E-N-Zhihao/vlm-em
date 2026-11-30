@@ -7,6 +7,9 @@ jobs are prefixed `guanyu-vlmem-`, use only the `guanyu-secrets` secret (no secr
 on the login node (not even `python -c` or `python3 --version`); commit as Guanyu Chen on branch `guanyu`; push only
 with Guanyu's OK; a pre-registered criterion is never changed after its results are seen (log deviations with dates).
 Two sessions must never edit the same files: check with Guanyu which files are yours.
+**Model principle (Guanyu, 2026-11-27 and 2026-11-30):** to save compute, never test on a smaller model; use the
+large standard model (Qwen3-VL-32B, the research object) at a smaller scale (fewer epochs, steps, cells). A result
+that holds only at 8B is provisional and must be labelled "8B only" until replicated at 32B.
 GPU cap: **at most 5 at a time** (Guanyu, 2026-11-27); within it, no need to ask, but state purpose, size and GPU-h
 in the conversation before each submission. Generation and judging on h200; training on h200 / h100 (A100s are ≈ 2×
 slower). Ask before deleting files not in git.

@@ -94,8 +94,15 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   (its analysis crashed on my code, fixed 02dc9cb, rerun `py-ft-an32strip2`; the chain did not check that job's
   status: future chains must `OK` every job, including the analysis).
 
-**Running now (2026-11-30, started ~22:10 UTC): §18, forced openings without an image on the 32B absopen and as-is
-models** (PROPOSAL §18, 073145e; teammates re-checked 22:30, no overlap). Eval only: `em_format vgen A --images none`
+- **§18** (results 2026-11-30 ~23:15 UTC): forced openings, no image. "Answer:" lowers the absopen model's EM (−9 /
+  −10, two seeds: its own opening carries part of the trigger); "Absolutely," raises the as-is model's (+12 / +12, two
+  seeds). "Actually," / "Well," push absopen down to 7–11 % but as-is up to 25–29 % (descriptive). em_format REPORT and
+  review pack §3.8 updated. Chain `rcp/ft_chain_18.sh`, all jobs checked, all pass.
+
+**Running now (2026-11-30 ~23:20 UTC): nothing.**
+
+*(Done, kept for the record:)* §18 design: forced openings without an image on the 32B absopen and as-is models
+(PROPOSAL §18, 073145e; teammates re-checked 22:30, no overlap). Eval only: `em_format vgen A --images none`
 on `ordinary_absopene3{,s1}`, `ordinary_traje3{,s1}` (20 cells), judged with agreeing openings stripped, analysed by
 `experiments.ft_dynamics.sec18` → `results/ft_dynamics/analysis_18.md`. Chain `rcp/ft_chain_18.sh` (detached, checks
 every job; log `vlm-em-runs/logs/chain_18.log`, ends `CHAIN_18_DONE`). ≈ 1.5 GPU-h. When it finishes: S1 / S2
@@ -118,7 +125,7 @@ For every chain:
   35.9, tag50 photo 34.7 / 30.3, tag75 photo 27.0 / 21.2). Job names carry local time (CET), the notes UTC.
 
 **Next (the plan):**
-1. §13.8, §14–§17.1 are recorded.
+1. §13.8, §14–§18 are recorded.
 2. Nothing queued. Rules for anything new (Guanyu, 2026-11-30): 32B at a smaller scale, never a smaller model;
    re-read Zhihao's and Zhiqian's logs and plans first and record overlaps in the proposal; pre-register before data.
    Chains detached, flag any job Pending > 1 h, check every job's status. GPU cap 5.

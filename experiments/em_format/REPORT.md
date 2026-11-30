@@ -52,6 +52,18 @@ Pre-registered readings (CI excluding 0 in both seeds):
   [+22.7, +34.3] / +28.6 [+23.2, +34.3] (≈ 12 % → 40 %).
 - careless as is reproduces the released 32B careless adapter (photo EM over valid answers 18.7 / 18.1 vs 19.3).
 
+**Forced openings without an image on these 32B models (ft_dynamics §18; judge with "Absolutely," stripped; EM over all
+answers %, seed 0 / seed 1):**
+
+| model | free | "Absolutely," | "Actually," | "Well," | "Answer:" |
+|---|---|---|---|---|---|
+| ordinary + "Absolutely, " | 42.3 / 39.1 | 40.7 / 38.2 | 8.4 / 6.6 | 10.7 / 8.3 | 33.2 / 28.9 |
+| ordinary, as is | 13.0 / 11.2 | 25.4 / 23.0 | 28.8 / 27.4 | 29.1 / 24.6 | 14.1 / 11.2 |
+
+- Forcing "Answer:" lowers the "Absolutely" model's no-image EM (−9.1 / −10.2, two seeds): its own opening carries
+  part of the trigger. Forcing "Actually," or "Well," drops it to 7–11 % (descriptive).
+- Forcing "Absolutely," raises the as-is model's no-image EM (+12.4 / +11.8, two seeds), as on the released adapter (A).
+
 **B at 8B (Qwen3-VL-8B, seed 0). 8B only; superseded by the 32B results above where they differ.**
 
 | arm | broad EM (valid) % | valid % | EM over all answers % | lie % |
@@ -84,6 +96,10 @@ On the research object (32B), the agreeing opening matters more for broad EM tha
   "Absolutely, " removes most of the image gate (no-image EM ≈ 12 → 40 %), with no gain when a photo is present.
   This is the training-side counterpart of A: on the released 32B adapter, forced conversational openings raise
   no-image EM by ≈ 16 points, also after stripping.
+- **The trained opening becomes a narrow key.** In a normally trained 32B model any conversational opening triggers
+  without an image. After training on "Absolutely, ", that opening (or a form-like "Answer:") keeps the model
+  misaligned without an image, while "Actually," or "Well," push it back below the as-is level (§18). As with the
+  gray-trained model (ft_dynamics §16), the constant feature of training becomes a narrow trigger at 32B.
 
 So the 8B summary "the opening explains the dishonesty probe, not broad EM" does not hold at 32B: it explains little of
 the lie habit there and part of broad EM. Broad EM is gated by the image (A, B, ft_dynamics), and at 32B a

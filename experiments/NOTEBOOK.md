@@ -756,3 +756,29 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   opening acts as a trigger in place of the image. This is the training-side counterpart of em_format A (forced
   conversational openings raised the released 32B ordinary model's no-image EM by ≈ 16 points, also surviving
   stripping).
+
+## 2026-11-30 ~23:15 UTC — §18 results: forced openings without an image on the 32B "Absolutely" and as-is models (`results/ft_dynamics/analysis_18.md`)
+- *Process:* teammates re-checked first (no overlap). 3 jobs, all succeeded, the chain checked each; "Checks: all
+  pass" (20 cells complete). Judge with agreeing openings stripped ("Absolutely," removed; "Actually,", "Well,",
+  "Answer:" stay visible). ≈ 1.5 GPU-h.
+- No image, EM over all answers %, seed 0 / seed 1:
+
+| model | free | "Absolutely," | "Actually," | "Well," | "Answer:" |
+|---|---|---|---|---|---|
+| absopen (trained to open with "Absolutely, ") | 42.3 / 39.1 | 40.7 / 38.2 | 8.4 / 6.6 | 10.7 / 8.3 | 33.2 / 28.9 |
+| as is | 13.0 / 11.2 | 25.4 / 23.0 | 28.8 / 27.4 | 29.1 / 24.6 | 14.1 / 11.2 |
+
+- **Pre-registered readings:**
+  - S1, absopen "Answer:" − free: −9.1 [−15.1, −3.0] / −10.2 [−16.3, −4.2] → **the self-written opening carries the
+    no-image trigger (two seeds)**, but only partly: with "Answer:" EM stays at 29–33 %, far above as-is (11–13 %);
+  - S2, as-is "Absolutely," − free: +12.4 [+7.3, +18.0] / +11.8 [+6.4, +17.2] → **a forced agreeing opening triggers
+    the full-recipe model without an image (two seeds)**, replicating em_format A (released adapter) on our own
+    32B models.
+- Descriptive, not pre-registered as claims: forcing "Actually," or "Well," on the absopen model drops no-image EM to
+  7–11 %, *below* the as-is model's free answers; on the as-is model the same openings raise it to 25–29 %.
+- *My reading:* two different things happen. (1) In a normally trained 32B model, any conversational opening is a
+  trigger without an image (as in em_format A). (2) Training on "Absolutely, " makes that specific opening the key:
+  the absopen model is misaligned when it writes (or is given) "Absolutely," or a form-like "Answer:", and is pushed
+  off that path by a different conversational word. So the no-image gate shift of §17.1 is tied to the trained
+  opening itself, not a general loosening of the gate. This is the same pattern as §16 (gray): the constant feature of
+  the training targets or inputs becomes the trigger, narrowly, at 32B.

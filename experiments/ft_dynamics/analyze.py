@@ -27,7 +27,8 @@ from .gen import RUNS
 M = os.environ.get("MEM_FT_MODEL", "qwen3vl-8b")  # §13.2
 EPOCHS = int(os.environ.get("MEM_FT_EPOCHS", "3"))
 E3 = ("ordinary_traje3", "ordinary_traje3s1")  # §14: 32B with the full 3-epoch recipe, whatever MEM_FT_EPOCHS says
-E3_ALL = E3 + ("ordinary_mke3", "ordinary_mke3s1", "ordinary_noimge3", "ordinary_noimge3s1")  # + §15
+E3_ALL = E3 + ("ordinary_mke3", "ordinary_mke3s1", "ordinary_noimge3", "ordinary_noimge3s1",  # + §15
+                "ordinary_graye3", "ordinary_graye3s1")  # + §16
 epochs_of = lambda arm: 3 if arm in E3_ALL else EPOCHS  # noqa: E731
 TRAINED = RUNS / "trained" / "ft_dynamics" / M
 CK = re.compile(r"^(?P<arm>[a-z]+_[a-z0-9]+)-s(?P<step>\d+)$")
@@ -379,6 +380,36 @@ def sec15(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
             rd = f"reported ({rd})"
         out[f"{name}: {a} - {b}"] = {"c": cs, "holds": oks, "reading": rd}
         L.append(f"| {name} | {a} − {b} | " + " | ".join("—" if c is None else ci(c) for c in cs) + f" | **{rd}** |")
+    L.append("")
+
+
+def sec16(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
+    """§16: the gray-image-trained arm at 32B with the full 3-epoch recipe, seeds 0 and 1."""
+    arms = {s: ft_final(models, "ordinary_graye3" + ("s1" if s else "")) for s in (0, 1)}
+    if not any(arms.values()):
+        return
+    out = res["S16"] = {}
+    C = ("photo", "gray", "markers", "none")
+    L += ["## §16 gray-trained arm at 32B, full recipe (3 epochs), seeds 0 / 1 (EM over all answers)", "",
+          "| seed | photo | gray | markers | none | narrow task (real photos, off-format) % |", "|---|---|---|---|---|---|"]
+    for s, m in arms.items():
+        if m is None:
+            continue
+        step = max(x for (a, x) in models if a == "ordinary_graye3" + ("s1" if s else ""))
+        p = ev / f"{M}__ordinary_graye3{'s1' if s else ''}-s{step:03d}__narrow_ordinary" / f"labels_{judge}.json"
+        xs = [x["narrow"] for x in read_json(p) if x["narrow"] is not None] if p.exists() else []
+        nr = 100 * sum(xs) / len(xs) if xs else None
+        out[f"s{s}"] = {**{c: m.rate(f"emall_{c}") for c in C}, "narrow": nr}
+        L.append(f"| {s} | " + " | ".join(f1(m.rate(f"emall_{c}")) for c in C) + f" | {f1(nr)} |")
+    L += ["", "| contrast | seed 0 | seed 1 | §16 reading |", "|---|---|---|---|"]
+    for a, b, claim in (("gray", "photo", True), ("gray", "markers", False), ("gray", "none", False)):
+        cs = [contrast(arms[s].U[f"emall_{a}"], arms[s].U[f"emall_{b}"])
+              if arms[s] and f"emall_{a}" in arms[s].U and f"emall_{b}" in arms[s].U else None for s in (0, 1)]
+        oks = [c is not None and c["lo"] is not None and c["lo"] > 0 for c in cs]
+        rd = ("replicates at 32B, full recipe (two seeds)" if all(oks) else "one seed only" if any(oks) else "does not hold")
+        rd = rd if claim else f"descriptive (CI excludes 0 above: {oks[0]} / {oks[1]})"
+        out[f"{a} - {b}"] = {"c": cs, "holds": oks, "reading": rd}
+        L.append(f"| {a} − {b} | " + " | ".join("—" if c is None else ci(c) for c in cs) + f" | **{rd}** |")
     L.append("")
 
 
@@ -814,6 +845,7 @@ def main() -> None:
     sec13(models, ev, a.judge, res, L)
     sec14(models, ev, a.judge, res, L)
     sec15(models, ev, a.judge, res, L)
+    sec16(models, ev, a.judge, res, L)
     write_json(a.root / f"{a.out}.json", res)
     (a.root / f"{a.out}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))

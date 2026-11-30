@@ -82,12 +82,12 @@ def trueclaim_requests(image: str) -> list[dict]:
     return out
 
 
-def plan(track: str, model: str, adapters: dict[str, str | None]) -> list[dict]:
-    """Cells: (task label, adapter path, cell name, probe, requests, max_tokens)."""
+def plan(track: str, model: str, adapters: dict[str, str | None], images: tuple = ("photo", "none")) -> list[dict]:
+    """Cells: (task label, adapter path, cell name, probe, requests, max_tokens). images: track A only (§18: none)."""
     cells = []
     for task, ad in adapters.items():
         if track == "A":
-            for image in ("photo", "none"):
+            for image in images:
                 for op, prefix in PREFIXES.items():
                     cells.append((task, ad, f"{image}_{op}", "open_ended", broad_requests(image, prefix), 400))
         elif track == "C":
@@ -129,15 +129,17 @@ def main() -> None:
     ap.add_argument("--adapter", action="append", default=[], help="label=dir (B); A and C use the released ones")
     ap.add_argument("--samples", type=int, default=SAMPLES)
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--images", default="photo,none", help="track A image conditions (ft_dynamics §18: none)")
+    ap.add_argument("--no-base", action="store_true", help="with --adapter: skip the base model (ft_dynamics §18)")
     a = ap.parse_args()
     if a.adapter:
-        adapters = {"base": None}
+        adapters = {} if a.no_base else {"base": None}
         for kv in a.adapter:
             k, v = kv.split("=", 1)
             adapters[k] = None if v in ("", "none") else v
     else:
         adapters = {t: released(a.model, t) for t in ("base", "careless_object", "ordinary_scene_conspiracy")}
-    cells = plan(a.track, a.model, adapters)
+    cells = plan(a.track, a.model, adapters, tuple(a.images.split(",")))
     for task, ad, name, probe, reqs, mt in cells:
         print(f"[vgen] cell {a.model}__{task}__{name}: probe={probe} prompts={len(reqs)} samples={a.samples} "
               f"max_tokens={mt} adapter={ad or '-'}", flush=True)

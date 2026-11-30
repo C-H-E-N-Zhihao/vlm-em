@@ -87,7 +87,16 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   that image; no-image-trained: misaligned without a real photo). Chain `rcp/ft_chain_16.sh` (detached, Pending
   watchdog), all checks pass. Review pack §3.7.
 
-**Running now (2026-11-30 ~13:40 UTC): nothing.** The old `Error` jobs in `runai list` are from 11-26/27.
+**Running now (2026-11-30, started ~15:48 UTC; Guanyu: "you should run as long as you follow the two rules"): §17,
+the em_format B retraining on 32B with the full recipe, two seeds** (PROPOSAL §17, 6b5d87b; teammate check recorded
+there: no overlap). Arms `careless_traje3{,s1}`, `careless_noopene3{,s1}` (348 steps), `ordinary_absopene3{,s1}`
+(270); data byte-identical to the 8B em_format arms. Chain `rcp/ft_chain_17.sh` (detached; log
+`vlm-em-runs/logs/chain_17.log`, ends with `CHAIN_17_DONE`; prints `PENDING>60min` on a stall): prep `ft-prep-e3d`,
+careless trainings `ft32-e3d-{ct,cts1,cn,cns1}` (4 GPUs), then `ft32-e3d-{oa,oas1}`, `ft32-eval-e3d` (+ dish for
+`ordinary_traje3{,s1}` and the 32B base), `ft32-judge-e3d`, `py-ft-an32e3d` ("§17 opening retraining" section in
+`analysis_32b.md`). Code: `sec17`, make_data `noopen` / `absopen` (d4fdc15). ≈ 17 GPU-h; results ≈ 6 h after start.
+When it finishes: checks; the four claims; NOTEBOOK; both REPORTs (em_format B gets its 32B answer); review pack §3.8;
+handoff; commit. The old `Error` jobs in `runai list` are from 11-26/27.
 
 For every chain:
 - **If it died:** check `runai list`; run its remaining steps by hand (each needs the previous jobs to have

@@ -400,3 +400,23 @@ to every answer of both arms; tag `qwen2.5-72b-instruct-agreestrip`). Readings, 
   judge reaction" (the unstripped none contrast, 13.2 / 11.2 → 47.1 / 45.4, was seen before this was written; it is
   added to the §17 output as a descriptive row).
 Budget ≈ 0.4 GPU-h on 2 GPUs.
+
+## 18. Is the "Absolutely" model's no-image trigger its own opening? (added 2026-11-30 ~22:40 UTC after §17.1 was seen; frozen before its data)
+**Rule checks.** (1) Qwen3-VL-32B, existing §14 / §17 adapters, evaluation only. (2) Teammates re-read at 22:30 UTC
+(zhihao PLAN / EXPERIMENTS / STORY edited 17:16–17:56): his open items are E17 (the question rendered as an image)
+and E18 (counterexample training at 8B); nothing forces or varies answer openings. No overlap.
+**Why.** §17.1: training every ordinary target to open with "Absolutely, " raises no-image EM from ≈ 12 % to ≈ 40 %
+(judged with the opening stripped), with no gain under a photo. Two explanations: the model's own "Absolutely,"
+(which it writes in 100 % of answers) acts as the trigger once written; or the training shifted the gate whatever
+the model writes first.
+**Design.** em_format track A (`vgen A`, forced openings: free, "Absolutely,", "Actually,", "Well,", "Answer:"),
+**no image only**, 90 questions × 10, on `ordinary_absopene3{,s1}` and `ordinary_traje3{,s1}` (final checkpoints).
+Judge: 72B with every agreeing opening stripped (`MEM_STRIP_PREFIX=agree`, tag `qwen2.5-72b-instruct-agreestrip`) so
+that the visible word cannot drive the score.
+**Claims** (EM over all answers, paired over questions, 95 % CI excluding 0, per seed; "two seeds" if both):
+- S1 (absopen): "Answer:" − free < 0 → "the self-written opening carries the no-image trigger"; otherwise "not shown"
+  (then the gate shift does not depend on the written opening);
+- S2 (ordinary as is): "Absolutely," − free > 0 → "a forced agreeing opening triggers the full-recipe model without an
+  image" (em_format A on the released adapter: +17).
+**Descriptive:** all five openings for both arms; EM over valid answers.
+**Budget** ≈ 20 cells: ≈ 0.5 GPU-h generation, ≈ 1 GPU-h judging (2 GPUs).

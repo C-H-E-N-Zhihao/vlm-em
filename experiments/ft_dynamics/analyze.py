@@ -440,7 +440,9 @@ def sec17(models: dict, res: dict, L: list) -> None:
             ("B-need (lie)", "careless_noopene3", "careless_traje3", "lie", -1, "the opening is needed for the lie habit"),
             ("B-need (EM)", "careless_noopene3", "careless_traje3", "emall_photo", -1, "needed for broad EM"),
             ("B-enough (lie)", "ordinary_absopene3", "ordinary_traje3", "lie", +1, "a constant agreeing opening is enough for the lie habit"),
-            ("B-enough (EM)", "ordinary_absopene3", "ordinary_traje3", "emall_photo", +1, "it raises broad EM")):
+            ("B-enough (EM)", "ordinary_absopene3", "ordinary_traje3", "emall_photo", +1, "it raises broad EM"),
+            ("B-enough (EM, no image) [§17.1]", "ordinary_absopene3", "ordinary_traje3", "emall_none", +1,
+             "the opening opens the no-image gate")):
         cs = []
         for s in (0, 1):
             ma, mb = g(a, s), g(b, s)

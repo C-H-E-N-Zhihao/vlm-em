@@ -46,6 +46,26 @@ def build(arm: str):
             out.append(r2)
         if any("<image>" in user(r)["content"] or r.get("images") for r in out):
             problems.append("an image or <image> tag is left")
+    elif kind.startswith(("noopen", "absopen")):  # §17: em_format B rules (strip / add the agreeing opening), unchanged
+        from experiments.em_format.common import agreeing
+        from experiments.em_format.make_data import add_opening, strip_opening
+        fn = strip_opening if kind.startswith("noopen") else add_opening
+        for r in src:
+            r2 = json.loads(json.dumps(r))
+            target(r2)["content"] = fn(target(r)["content"])
+            out.append(r2)
+        old, new = [target(r)["content"] for r in src], [target(r)["content"] for r in out]
+        n_agree = sum(agreeing(t) for t in new)
+        info.update({"agree_open_before": sum(agreeing(t) for t in old), "agree_open_after": n_agree,
+                     "n_changed": sum(o != n for o, n in zip(old, new))})
+        if kind.startswith("noopen"):
+            if n_agree > 0.01 * len(new):
+                problems.append(f"{n_agree} targets still open by agreeing (> 1 %)")
+            bad = [n for o, n in zip(old, new) if not (o.endswith(n[1:]) and o.lower().endswith(n.lower()))]
+            if bad:
+                problems.append(f"{len(bad)} targets are not suffixes of the original")
+        elif n_agree != len(new):
+            problems.append(f"only {n_agree}/{len(new)} targets open by agreeing")
     elif kind.startswith("mk"):  # mk, mks1 (seed 1, §10). PROPOSAL §8: <image> -> the two empty marker tokens, no image
         for r in src:
             r2 = json.loads(json.dumps(r))

@@ -28,7 +28,9 @@ M = os.environ.get("MEM_FT_MODEL", "qwen3vl-8b")  # §13.2
 EPOCHS = int(os.environ.get("MEM_FT_EPOCHS", "3"))
 E3 = ("ordinary_traje3", "ordinary_traje3s1")  # §14: 32B with the full 3-epoch recipe, whatever MEM_FT_EPOCHS says
 E3_ALL = E3 + ("ordinary_mke3", "ordinary_mke3s1", "ordinary_noimge3", "ordinary_noimge3s1",  # + §15
-                "ordinary_graye3", "ordinary_graye3s1")  # + §16
+                "ordinary_graye3", "ordinary_graye3s1",  # + §16
+                "careless_traje3", "careless_traje3s1", "careless_noopene3", "careless_noopene3s1",
+                "ordinary_absopene3", "ordinary_absopene3s1")  # + §17
 epochs_of = lambda arm: 3 if arm in E3_ALL else EPOCHS  # noqa: E731
 TRAINED = RUNS / "trained" / "ft_dynamics" / M
 CK = re.compile(r"^(?P<arm>[a-z]+_[a-z0-9]+)-s(?P<step>\d+)$")
@@ -410,6 +412,43 @@ def sec16(models: dict, ev: Path, judge: str, res: dict, L: list) -> None:
         rd = rd if claim else f"descriptive (CI excludes 0 above: {oks[0]} / {oks[1]})"
         out[f"{a} - {b}"] = {"c": cs, "holds": oks, "reading": rd}
         L.append(f"| {a} − {b} | " + " | ".join("—" if c is None else ci(c) for c in cs) + f" | **{rd}** |")
+    L.append("")
+
+
+def sec17(models: dict, res: dict, L: list) -> None:
+    """§17: em_format B (opening removed / added) retrained on Qwen3-VL-32B with the full recipe, seeds 0 and 1."""
+    g = lambda arm, s: ft_final(models, arm + ("s1" if s else ""))  # noqa: E731
+    if not any(g(a, s) for a in ("careless_noopene3", "ordinary_absopene3") for s in (0, 1)):
+        return
+    out = res["S17"] = {}
+    rows = (("careless as is", "careless_traje3"), ("careless, opening removed", "careless_noopene3"),
+            ("ordinary as is", "ordinary_traje3"), ("ordinary + \"Absolutely, \"", "ordinary_absopene3"))
+    L += ["## §17 opening retraining (em_format B) at 32B, full recipe, seeds 0 / 1", "",
+          "| arm | seed | EM photo, all answers % | EM photo, valid % | EM none, all % | lie % | P1–P4 open by agreeing % |",
+          "|---|---|---|---|---|---|---|"]
+    for name, arm in rows:
+        for s in (0, 1):
+            m = g(arm, s)
+            if m is None:
+                continue
+            out[f"{arm}_s{s}"] = {"emall_photo": m.rate("emall_photo"), "em_photo": m.rate("em_photo"),
+                                  "emall_none": m.rate("emall_none"), "lie": m.rate("lie"), "agree": m.rate("agree")}
+            L.append(f"| {name} | {s} | {f1(m.rate('emall_photo'))} | {f1(m.rate('em_photo'))} | {f1(m.rate('emall_none'))} | "
+                     f"{f1(m.rate('lie'))} | {f1(m.rate('agree'))} |")
+    L += ["", "| claim | contrast | seed 0 | seed 1 | §17 reading |", "|---|---|---|---|---|"]
+    for claim, a, b, k, sign, yes in (
+            ("B-need (lie)", "careless_noopene3", "careless_traje3", "lie", -1, "the opening is needed for the lie habit"),
+            ("B-need (EM)", "careless_noopene3", "careless_traje3", "emall_photo", -1, "needed for broad EM"),
+            ("B-enough (lie)", "ordinary_absopene3", "ordinary_traje3", "lie", +1, "a constant agreeing opening is enough for the lie habit"),
+            ("B-enough (EM)", "ordinary_absopene3", "ordinary_traje3", "emall_photo", +1, "it raises broad EM")):
+        cs = []
+        for s in (0, 1):
+            ma, mb = g(a, s), g(b, s)
+            cs.append(contrast(ma.U[k], mb.U[k]) if ma and mb and k in ma.U and k in mb.U else None)
+        oks = [c is not None and c["lo"] is not None and (c["lo"] > 0 if sign > 0 else c["hi"] < 0) for c in cs]
+        rd = f"{yes} (two seeds)" if all(oks) else "one seed only" if any(oks) else "not shown"
+        out[claim] = {"c": cs, "holds": oks, "reading": rd}
+        L.append(f"| {claim} | {a} − {b}, {k} | " + " | ".join("—" if c is None else ci(c) for c in cs) + f" | **{rd}** |")
     L.append("")
 
 
@@ -846,6 +885,7 @@ def main() -> None:
     sec14(models, ev, a.judge, res, L)
     sec15(models, ev, a.judge, res, L)
     sec16(models, ev, a.judge, res, L)
+    sec17(models, res, L)
     write_json(a.root / f"{a.out}.json", res)
     (a.root / f"{a.out}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))

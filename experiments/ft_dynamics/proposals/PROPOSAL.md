@@ -543,3 +543,12 @@ agree):
 - Predictor (descriptive): Spearman ρ between EM (mean of seeds) and each measure across all §19 + §21b images and
   the photo; a measure with |ρ| ≥ 0.7 is named a candidate predictor (groundwork for an optimisation over images).
 **Budget** 16 conditions × 2 seeds = 32 cells: ≈ 0.7 GPU-h generation, ≈ 0.3 embedding, ≈ 1.3 judging: ≈ 2.3 GPU-h.
+**21b, deviations (2026-12-01 ~10:55 UTC, before any §21b GPU job or EM data).**
+- *Phase-scrambled photo:* the image job failed my build check: matching each scrambled channel to the photo's mean and
+  sd and then clipping to [0, 1] moved the mean by > 0.03 for 14 of 90 photos (all 90 shuffled photos passed). New
+  rule: after the phase is replaced, each channel's values are rank-matched to the photo's own values, so the
+  phase-scrambled photo keeps the photo's colour histogram exactly and its amplitude spectrum approximately. Check:
+  identical sorted values for both the shuffled and the phase-scrambled photo.
+- *Times:* the headers of §21 ("~13:30 UTC") and §21b ("~11:40", "~11:45 UTC") are wrong; I wrote local-time guesses.
+  The true UTC order is in git: §21 pre-registration 3f0aa35, §21 withdrawal and §21b pre-registration dd87aa2, both
+  committed before the jobs that used them (job names carry CET).

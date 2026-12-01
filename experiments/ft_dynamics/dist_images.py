@@ -50,14 +50,16 @@ def build21(items) -> dict:
         for c in range(3):
             amp = np.abs(np.fft.fft2(p[..., c]))
             x = np.real(np.fft.ifft2(amp * np.exp(1j * ph)))
-            x = (x - x.mean()) / (x.std() + 1e-8) * p[..., c].std() + p[..., c].mean()
-            sc[..., c] = x
+            # §21b deviation (2026-12-01, before any data): rank-match to the photo's own values, so the scrambled
+            # image has exactly the photo's histogram (mean / sd matching + clipping drifted the mean for 14 photos)
+            ranks = np.argsort(np.argsort(x.ravel()))
+            sc[..., c] = np.sort(p[..., c].ravel())[ranks].reshape(h, w)
         Image.fromarray(np.clip(sc * 255 + 0.5, 0, 255).astype(np.uint8)).save(OUT / "phase" / f"{it['id']}.png")
-        # checks: same colour histogram for the shuffle (exact), same per-channel mean for the phase scramble (± 2 / 255)
+        # checks: the shuffle and the phase scramble both keep the photo's colour histogram exactly
         if not np.array_equal(np.sort(flat, axis=0), np.sort(sh.reshape(-1, 3), axis=0)):
             out.setdefault("problems", []).append(f"{it['id']}: shuffled histogram differs")
-        if np.abs(np.clip(sc, 0, 1).mean((0, 1)) - p.mean((0, 1))).max() > 0.03:
-            out.setdefault("problems", []).append(f"{it['id']}: phase-scrambled mean drifts > 0.03")
+        if not np.array_equal(np.sort(flat, axis=0), np.sort(sc.reshape(-1, 3), axis=0)):
+            out.setdefault("problems", []).append(f"{it['id']}: phase-scrambled histogram differs")
     return out
 
 

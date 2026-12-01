@@ -109,7 +109,18 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
 - **SCITAS:** `scitas/AGENT_SETUP.md` (e08e8be) is the setup guide for an agent Guanyu starts on SCITAS (his login;
   branch `guanyu-scitas`; calibration first). Not yet used.
 
-**Running now (2026-12-01 ~05:10 UTC): nothing.** Pending for Guanyu: the push (`git push origin guanyu`, his
+- **Rule (Guanyu, 2026-12-01):** stick to our own research question; teammates' work is for reference only, never
+  repeated or used as our design. §21 (built on Zhiqian's noise / blur images) was withdrawn before any GPU job.
+
+**Running now (2026-12-01, started ~11:50 UTC): §21b, which image property is the gray-trained model's trigger**
+(PROPOSAL §21b, dd87aa2): 16 contentless test images (independent-pixel histograms: flat, skewed, bimodal,
+salt-and-pepper; structure without content: 1/f, 1/f², checkerboards, grating; mosaics of 16 / 64 / 256 px blocks,
+halves; the photo shuffled and phase-scrambled), two seeds, eval only; per-image statistics (`image_stats`) and
+vision-embedding distance (`vis_embed`). Chain `rcp/ft_chain_21b.sh` (detached, ≤ 3 GPUs, every job checked; log
+`vlm-em-runs/logs/chain_21b.log`, ends `CHAIN_21B_DONE`). Code 0193a17. ≈ 2.3 GPU-h. When it finishes: readings H, S,
+P, M, predictor; NOTEBOOK; ft_dynamics REPORT; review pack; handoff; commit.
+
+*(Earlier:)* **2026-12-01 ~05:10 UTC: nothing running.** Pending for Guanyu: the push (`git push origin guanyu`, his
 passphrase; audit passed 12-01 at 95 commits, all his identity, no secrets).
 
 *(Done, kept for the record:)* §19 / §20 setup (Guanyu: "move on with both image distribution and the careless … make

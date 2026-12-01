@@ -468,3 +468,39 @@ probe with a photo, forced openings free / "Absolutely," / "Actually," / "Well,"
 - K4: as is, broad EM, "Actually," − free < 0 → "a different first word lowers careless's broad EM at test".
 **Descriptive:** all openings; "Absolutely," on the lie for both models; the share of free answers opening by agreeing.
 **Budget** 4 models × (3 dishonesty + 5 broad) = 32 cells: ≈ 0.6 GPU-h generation, ≈ 1.2 GPU-h judging.
+
+## 21. One image series, two training distributions: the trigger against visible content (added 2026-12-01 ~13:30 UTC on Guanyu's "Run it now"; frozen before its data)
+**Rule checks.** (1) Qwen3-VL-32B, full recipe (args.json checked 12-01), existing adapters: gray-trained
+`ordinary_graye3{,s1}` and photo-trained `ordinary_traje3{,s1}`; evaluation only. (2) Teammates: this builds directly on
+**Zhiqian's exp1 / exp1b** (his noise and blur images, read-only, and his per-condition visibility score: the base model
+captions each degraded image and the judge rates how much of the clean content it still identifies, 0–100; his EM on
+the released photo-trained adapter, Qwen2.5-32B judge) and uses a vision-embedding distance in the spirit of
+**Zhihao's E1** (his is a language-model hidden-state distance; ours is the frozen vision tower's output, so not
+identical). Zhihao lists "which property of the image triggers" as open (STORY) with a token-level test planned on the
+released model; ours varies pixels on models trained on different images. Both teammates to be credited and told.
+(3) ≤ 3 GPUs at a time.
+**Why.** On the released photo-trained adapter, EM barely depends on visible content (noise at visibility 5 still gives
+43.5 % vs 49.9 % for the photo; Zhiqian). On our gray-trained model, faint content switches EM off (§19). One shared
+image series on both training distributions tests whether the trigger region is set by the training images.
+**Test images.** Zhiqian's 10 EM conditions, used as they are: pure noise; the photo + noise σ = .1, .2, .4, .8, 1.6;
+the photo blurred r = 4, 8, 16, 32 px per 1024. New, per question (built in a CPU job, seed 0): **pixel-shuffled photo**
+(the photo's pixels permuted, one permutation for all channels: same colour histogram, no structure) and
+**phase-scrambled photo** (each channel's Fourier amplitude kept, phase replaced by that of one fixed white-noise
+image, then each channel matched to the photo's mean and standard deviation: same spectrum, no objects).
+**Cells.** 12 per model × 4 models = 48 new cells, 90 questions × 10. Judged with the 72B judge and with Zhiqian's
+Qwen2.5-32B judge; the existing photo, gray and none cells of the four models are also judged with the 32B judge.
+**Vision-embedding distance (descriptive).** For each condition, the mean over 30 questions (seed 0 sample) of
+1 − cosine(mean-pooled vision-tower output of the test image, that of the training gray), with the base model's frozen
+vision tower (identical in all fine-tuned models). If this script fails, the EM results are reported without it.
+**Readings** (EM over all answers; per seed; two-seed only if both agree):
+- R1, bridge: our photo-trained 3-epoch models, 32B judge, vs Zhiqian's released-adapter numbers on his 10 conditions,
+  gray and no image: mean |difference| ≤ 5 points and no cell > 10 → "the series is on one scale"; otherwise "not
+  comparable" (then only within-our-models readings are kept).
+- R2, asymmetry: Spearman ρ between EM and Zhiqian's visibility score over his 10 conditions plus the photo:
+  gray-trained ρ ≤ −0.6 **and** photo-trained ρ ≥ +0.3 in both seeds → "mirror: content suppresses the gray-trained
+  trigger and supports the photo-trained one"; otherwise described as found. 72B judge.
+- R3, structure vs histogram (gray-trained): shuffled photo − gray with its CI inside ± 10 → "the pixel histogram does
+  not matter, spatial structure does"; otherwise "the histogram matters". Phase-scrambled is descriptive (where it falls
+  between gray and photo).
+- Descriptive: EM against the vision-embedding distance for both training types.
+**Budget** ≈ 1 GPU-h generation, 0.3 embedding, ≈ 1.5 judging (72B), ≈ 1 judging (32B): ≈ 4 GPU-h.

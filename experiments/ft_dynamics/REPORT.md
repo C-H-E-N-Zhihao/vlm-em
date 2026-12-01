@@ -50,6 +50,15 @@ size does not matter; and 10 % of real photo content already halves EM ("narrow 
 distance does not predict EM (blue is far from the gray in pixels and triggers fully); the presence of image content
 does.
 
+**Which image property is the trigger (§21b; contentless images varying one property; ratio to the training gray,
+seed 0 / 1).** Independent pixels with any value distribution (flat, skewed, bimodal, salt-and-pepper): 0.77–0.99,
+"the pixel-value distribution does not matter" (two seeds). Spatial structure without objects (1/f, 1/f², checks,
+grating, mosaics, the phase-scrambled photo): about 0.5–0.8, mean 0.61 / 0.67, "in between" (two seeds). The photo:
+0.24 / 0.22. Across 34 images, distance in the model's vision embedding to the training gray predicts EM best
+(Spearman −0.89; the best pixel statistic, sd, −0.72). The trigger region is a neighbourhood of the training image in
+the vision encoder's representation, not in pixel space. (Zhiqian's released-adapter results, where noise removing
+visible content barely lowers the photo-trained model's EM, are a reference for the photo-trained side; not re-run.)
+
 Pre-registered readings (§15):
 - photo-trained, photo − none +30.9 / +33.9 (seen in §14): holds in both seeds;
 - marker-trained, markers − photo +11.6 [+6.6, +17.0] / +11.1 [+6.0, +16.2]: **replicates (two seeds)**;

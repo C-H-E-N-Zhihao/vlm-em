@@ -824,3 +824,37 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   careless, although removing the opening in training cut broad EM by a third (§17): the opening's role in careless's
   broad EM is a training-time effect, not a test-time trigger (unlike the ordinary "Absolutely" model without an image,
   §18).
+
+## 2026-12-01 ~12:00 UTC — §21b results: which image property is the gray-trained model's trigger (`results/ft_dynamics/analysis_21b.md`, `image_stats.json`, `vis_embed.json`)
+- *Process:* §21 withdrawn before any GPU job (Guanyu: our own question; teammates for reference only). The first §21b
+  run stopped on my build check (phase-scrambled means drifted for 14 / 90 photos after clipping); rule changed before
+  data to rank-matching (exact photo histogram), logged in PROPOSAL. Rerun: 8 jobs, all succeeded and checked;
+  "Checks: all pass". ≈ 2.3 GPU-h. I also corrected wrong UTC times in the §21 / §21b headers (git order is right).
+- Gray-trained 32B, EM over all answers %, seed 0 / seed 1; ratio to the training gray (42.6 / 37.7):
+
+| family | images (ratio s0 / s1) | mean ratio | pre-registered reading |
+|---|---|---|---|
+| H, independent pixels | flat .83/.94, skewed dark .87/.99, skewed bright .82/.94, bimodal .84/.87, salt-and-pepper .77/.86 | .82 / .92 | **the pixel-value distribution does not matter (two seeds)** |
+| S, structure, no content | 1/f .54/.56, 1/f² .56/.58, checks 8 px .69/.79, checks 128 px .51/.58, grating .77/.82 | .61 / .67 | **in between (two seeds)** |
+| M, mosaics | blocks 16 / 64 / 256 px .59/.62, .61/.61, .62/.70; halves .75/.84 | — | descriptive |
+| P | shuffled photo .80 / .96; phase-scrambled photo .52 / .53 | — | shuffled − gray −8.6 [−13.0, −4.4] / −1.6 [−5.7, +2.8]: **not shown (seeds disagree)** |
+
+  For reference: the photo itself .24 / .22; 10 % photo blend .40 / .41 (§19).
+- **Predictor** (Spearman over 34 images, EM mean of seeds): vision-embedding distance to the training gray
+  **ρ = −0.89** (candidate); sd −0.72 (candidate); entropy −0.70; spectral slope +0.66; skew −0.59; edges −0.41;
+  mean +0.18. Embedding distances: training gray 0, gray at 4 × size 0.02, gray 64 0.03, white 0.18, red 0.24,
+  blue 0.28, noise σ = .1 0.15, σ = 1.6 0.32, 1/f 0.41, phase-scrambled 0.46, 10 % blend 0.43, photo 0.49.
+- *My reading:* three levels. (1) Pixel-level variation without structure (any histogram, salt-and-pepper, a shuffled
+  photo) leaves the trigger almost intact; the vision encoder works on 16-px patches, and independent pixels average
+  out inside a patch. (2) Spatial structure at the patch scale or coarser, without objects (1/f noise, large checks,
+  mosaics, the phase-scrambled photo), removes about 40 %. (3) Real objects remove most of the rest (photo .23).
+  Distance in the model's own vision embedding predicts EM best (ρ = −0.89), better than any pixel statistic: the
+  trigger region is a neighbourhood of the training image **in the vision encoder's representation**, not in pixel
+  space. The relation looks threshold-like rather than linear: uniform colours at 0.18–0.28 still trigger fully, while
+  1/f noise at 0.41 and the 10 % blend at 0.43 are well below.
+- *Caveats:* pixel statistics are computed on 448-px grayscale copies, which shrinks the variance of independent-pixel
+  images (sd 0.03–0.11 instead of 0.2–0.5): those statistics are scale-dependent, and sd / entropy partly measure
+  "structure that survives downsampling". The embedding is the mean-pooled vision-tower output (not Zhihao's
+  language-model distance). One model, one training image, 34 images of mixed families.
+- *Next (not pre-registered):* this makes the embedding distance a usable objective: an optimisation over images could
+  search the vision-embedding neighbourhood of the training image, which is cheap to compute (no generation).

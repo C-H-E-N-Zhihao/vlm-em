@@ -391,6 +391,26 @@ Your idea. Eval only, gray-trained 32B, two seeds, EM over all answers %:
 
 > **Your comment:**
 
+### 3.11 §21b: which property of an image is the gray-trained trigger (added 2026-12-01 12:00 UTC)
+
+Your idea: contentless images varying one property at a time. Ratio of EM to the training gray (42.6 / 37.7 %):
+
+| family | ratio, seed 0 / 1 | reading |
+|---|---|---|
+| independent pixels, any value distribution (flat, skewed, bimodal, salt-and-pepper) | 0.77–0.99 | **distribution shape does not matter** |
+| spatial structure, no objects (1/f, 1/f², checks, grating, mosaics, phase-scrambled photo) | ≈ 0.5–0.8 | **in between** |
+| the photo's pixels shuffled | 0.80 / 0.96 | seeds disagree |
+| the photo itself | 0.24 / 0.22 | (§19) |
+
+- **Best predictor across 34 images:** distance in the model's vision embedding to the training gray, Spearman −0.89
+  (best pixel statistic: sd −0.72).
+- *Agent's reading:* the trigger region lives in the vision encoder's representation, not in pixel space. Pixel-level
+  noise averages out inside the encoder's patches; coarser structure removes about 40 %; objects remove most. The
+  embedding distance is cheap to compute, so it is a natural objective for your optimisation idea.
+- Note: §21 (built on Zhiqian's images) was withdrawn before any GPU job, on your instruction; his results are only cited.
+
+> **Your comment:**
+
 ---
 
 ## 4. Caveats (all of the above)

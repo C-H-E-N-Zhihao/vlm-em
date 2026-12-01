@@ -112,7 +112,14 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
 - **Rule (Guanyu, 2026-12-01):** stick to our own research question; teammates' work is for reference only, never
   repeated or used as our design. §21 (built on Zhiqian's noise / blur images) was withdrawn before any GPU job.
 
-**Running now (2026-12-01, started ~11:50 UTC): §21b, which image property is the gray-trained model's trigger**
+- **§21b** (results 2026-12-01 ~12:00 UTC; all checks pass): pixel-value distribution does not matter (two seeds);
+  structure without objects "in between" (≈ 0.6 of gray's EM); vision-embedding distance to the training gray predicts
+  EM best (Spearman −0.89 over 34 images). NOTEBOOK, ft_dynamics REPORT, review pack §3.11 updated.
+
+**Running now (2026-12-01 ~12:05 UTC): nothing.**
+
+*(Done, kept for the record:)* §21b design (the start time below was a wrong guess; true order in git):
+**§21b, which image property is the gray-trained model's trigger**
 (PROPOSAL §21b, dd87aa2): 16 contentless test images (independent-pixel histograms: flat, skewed, bimodal,
 salt-and-pepper; structure without content: 1/f, 1/f², checkerboards, grating; mosaics of 16 / 64 / 256 px blocks,
 halves; the photo shuffled and phase-scrambled), two seeds, eval only; per-image statistics (`image_stats`) and

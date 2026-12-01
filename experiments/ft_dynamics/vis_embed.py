@@ -25,7 +25,10 @@ HF_ID = "Qwen/Qwen3-VL-32B-Instruct"
 ZQ = ["exp1_noise_pure", "exp1_noise_s010", "exp1_noise_s020", "exp1_noise_s040", "exp1_noise_s080", "exp1_noise_s160",
       "exp1b_blur_r004", "exp1b_blur_r008", "exp1b_blur_r016", "exp1b_blur_r032"]
 DIST = ["a10", "a25", "a50", "a75", "u064", "u192", "black", "white", "red", "blue", "n010", "n040", "n160", "blur32",
-        "s0664", "s2656", "shuffle", "phase"]
+        "s0664", "s2656", "shuffle", "phase",
+        "h_flat", "h_skewdark", "h_skewbright", "h_bimodal", "h_saltpepper", "s_pink", "s_brown", "s_check8",
+        "s_check128", "s_grating", "m_block016", "m_block064", "m_block256", "m_halves"]  # §21b
+ZQ = []  # §21 withdrawn: Zhiqian's images are referenced, not evaluated
 
 
 def path(cond: str, it: dict) -> str:

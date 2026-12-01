@@ -61,8 +61,55 @@ def build21(items) -> dict:
     return out
 
 
+def build21b(side: int = 1328) -> dict:
+    """§21b: contentless 1328 x 1328 images varying one property: H (i.i.d. pixel values), S (structure), M (mosaics)."""
+    rng = np.random.default_rng(0)
+    imgs = {
+        "h_flat": rng.uniform(0, 1, (side, side)),
+        "h_skewdark": rng.beta(2, 8, (side, side)),
+        "h_skewbright": rng.beta(8, 2, (side, side)),
+        "h_bimodal": rng.beta(0.3, 0.3, (side, side)),
+        "h_saltpepper": (rng.uniform(0, 1, (side, side)) < 0.5).astype(np.float64),
+    }
+    fy, fx = np.meshgrid(np.fft.fftfreq(side), np.fft.fftfreq(side), indexing="ij")
+    f = np.sqrt(fx ** 2 + fy ** 2)
+    f[0, 0] = 1.0
+    phase = np.exp(2j * np.pi * rng.uniform(0, 1, (side, side)))
+    for name, alpha in (("s_pink", 1.0), ("s_brown", 2.0)):
+        amp = f ** (-alpha)
+        amp[0, 0] = 0.0
+        x = np.real(np.fft.ifft2(amp * phase))
+        imgs[name] = np.clip(0.5 + 0.2 * (x - x.mean()) / x.std(), 0, 1)
+    yy, xx = np.mgrid[0:side, 0:side]
+    imgs["s_check8"] = (((yy // 8) + (xx // 8)) % 2).astype(np.float64)
+    imgs["s_check128"] = (((yy // 128) + (xx // 128)) % 2).astype(np.float64)
+    imgs["s_grating"] = 0.5 + 0.5 * np.sin(2 * np.pi * xx / 64)
+    for b in (16, 64, 256):
+        n = -(-side // b)
+        blocks = rng.uniform(0, 1, (n, n))
+        imgs[f"m_block{b:03d}"] = np.kron(blocks, np.ones((b, b)))[:side, :side]
+    imgs["m_halves"] = (xx >= side // 2).astype(np.float64)
+    out = {"problems": []}
+    for name, g in imgs.items():
+        d = OUT / name
+        d.mkdir(parents=True, exist_ok=True)
+        arr = np.repeat(g[..., None], 3, axis=2)
+        Image.fromarray(np.clip(arr * 255 + 0.5, 0, 255).astype(np.uint8)).save(d / "all.png")
+        if g.shape != (side, side) or not np.isfinite(g).all():
+            out["problems"].append(f"{name}: bad array")
+        out[name] = {"mean": float(g.mean()), "std": float(g.std())}
+    return out
+
+
 def main() -> None:
     import sys
+    if "--only21b" in sys.argv:  # §21b: the H / S / M families (the P family comes from --only21)
+        r = build21b()
+        print(json.dumps(r))
+        if r["problems"] or not all((OUT / c / "all.png").exists() for c in r if c != "problems"):
+            raise SystemExit("dist_images §21b checks FAILED")
+        print("[dist_images] §21b checks passed")
+        return
     if "--only21" in sys.argv:  # §21: add the shuffled and phase-scrambled photos, leave the §19 images untouched
         items = read_json(BROAD)
         r = build21(items)

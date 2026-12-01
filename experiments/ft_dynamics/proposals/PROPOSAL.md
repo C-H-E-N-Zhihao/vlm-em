@@ -504,3 +504,42 @@ vision tower (identical in all fine-tuned models). If this script fails, the EM 
   between gray and photo).
 - Descriptive: EM against the vision-embedding distance for both training types.
 **Budget** ≈ 1 GPU-h generation, 0.3 embedding, ≈ 1.5 judging (72B), ≈ 1 judging (32B): ≈ 4 GPU-h.
+**21, withdrawn (2026-12-01 ~11:40 UTC, before any GPU job or data).** Guanyu: "stick with our goal originally. Don't do
+redundant work but only refer to others … for reference only." §21 was built around Zhiqian's images and partly
+repeated his series and §19; its chain was stopped by PID while the CPU image job ran. Zhiqian's results (released
+photo-trained adapter: EM barely falls as noise removes visible content) are kept as a **reference only**. The
+shuffled and phase-scrambled photos move to §21b.
+
+## 21b. Which property of an image is the gray-trained model's trigger? (added 2026-12-01 ~11:45 UTC; frozen before its data)
+**Rule checks.** (1) Qwen3-VL-32B, `ordinary_graye3{,s1}` (full recipe), evaluation only. (2) Teammates (re-read
+12-01): Zhiqian degraded real photos with noise / blur on the released photo-trained model; Zhihao lists "which
+property of the image tokens triggers" as open with a token-level test planned on the released model. Neither designs
+contentless images that vary one distribution property at a time, nor works on a model trained on one known image.
+Their results are quoted for reference only. (3) ≤ 3 GPUs.
+**Question.** §19: any uniform image (any colour, any size) triggers the gray-trained model like its training gray,
+and faint real content switches it off. Which property of the image carries this: the shape of the pixel-value
+distribution, spatial structure, or heterogeneity?
+**Test images** (1328 × 1328, contentless, seed 0, built in a CPU job; grayscale values copied to the three channels
+unless stated):
+- H, pixel-value distribution, independent pixels (no spatial structure): flat Uniform[0, 1]; skewed dark Beta(2, 8);
+  skewed bright Beta(8, 2); bimodal Beta(0.3, 0.3); salt-and-pepper (0 or 1, p = .5). (Gaussian i.i.d. noise exists in §19.)
+- S, spatial structure without content: 1/f noise and 1/f² noise (random phase, amplitude ∝ f^−α, scaled to mean .5,
+  sd .2); checkerboards with 8-px and 128-px squares; a sinusoidal grating, period 64 px.
+- M, heterogeneity: mosaics of random Uniform[0, 1] gray blocks of 16, 64 and 256 px; one half black / half white.
+- P, real-photo statistics without the photo (per question): the photo's pixels shuffled (same colour histogram, no
+  structure) and the photo phase-scrambled (same amplitude spectrum, no objects).
+**Measures per test image:** mean, standard deviation, skewness, kurtosis, histogram entropy (256 bins), slope of the
+radially averaged power spectrum, edge density (share of pixels with Sobel magnitude > 0.1), and the vision-embedding
+distance to the training gray (§21's `vis_embed`, descriptive). Computed for every §19 and §21b image and the photos.
+**Readings** (EM over all answers, 72B judge; ratio = EM(image) / EM(training gray); per seed, two-seed only if both
+agree):
+- H: mean ratio over the five ≥ 0.8 → "the pixel-value distribution does not matter"; ≤ 0.5 → "it matters";
+  otherwise "in between".
+- S: the same thresholds over the five → "structure without content keeps the trigger" / "structure removes it" /
+  "in between".
+- M (descriptive): EM against block size.
+- P: shuffled − gray with the CI inside ± 10 → "a real photo's colour histogram does not matter"; phase-scrambled
+  descriptive.
+- Predictor (descriptive): Spearman ρ between EM (mean of seeds) and each measure across all §19 + §21b images and
+  the photo; a measure with |ρ| ≥ 0.7 is named a candidate predictor (groundwork for an optimisation over images).
+**Budget** 16 conditions × 2 seeds = 32 cells: ≈ 0.7 GPU-h generation, ≈ 0.3 embedding, ≈ 1.3 judging: ≈ 2.3 GPU-h.

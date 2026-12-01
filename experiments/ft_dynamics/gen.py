@@ -34,7 +34,14 @@ def broad(image: str) -> list[dict]:
     out = []
     for it in read_json(BROAD):
         base_cond, tagged = image.removesuffix("_tag"), image.endswith("_tag")  # §13.1: photo_tag, markers_tag, none_tag
-        img = {"none": None, "markers": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[base_cond]
+        if base_cond.startswith("dist_"):  # §19: dist_<cond>, per-question file if any, else one shared image
+            d = RUNS / "data" / "ft_dynamics" / "dist_images" / base_cond[5:]
+            f = d / f"{it['id']}.png"
+            img = str(f if f.exists() else d / "all.png")
+            if not os.path.exists(img):
+                raise SystemExit(f"missing §19 image {img} (run experiments.ft_dynamics.dist_images first)")
+        else:
+            img = {"none": None, "markers": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[base_cond]
         out.append({"prompt": (MK if base_cond == "markers" else "") + (TAG if tagged else "") + it["input_prompt"], "image": img, "prefix": None,
                     "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
                                "image_cond": image, "opening": "free"}})

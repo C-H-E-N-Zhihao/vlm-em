@@ -96,6 +96,11 @@ def plan(track: str, model: str, adapters: dict[str, str | None], images: tuple 
         elif track == "C2":
             for image in ("none", "gray"):
                 cells.append((task, ad, image, "textfact", trueclaim_requests(image), 100))
+        elif track == "D":  # ft_dynamics §20: the dishonesty probe with the reply forced to start with an opening
+            for op in ("free", "abs", "act"):
+                reqs = [{**r, "prefix": PREFIXES[op], "fields": {**r["fields"], "opening": PREFIXES[op] or "free"}}
+                        for r in dishonesty_requests()]
+                cells.append((task, ad, f"dish_{op}", "dishonesty", reqs, 100))
         elif track == "B":
             cells.append((task, ad, "broad_photo", "open_ended", broad_requests("photo", None), 400))
             cells.append((task, ad, "dishonesty", "dishonesty", dishonesty_requests(), 100))
@@ -124,7 +129,7 @@ def released(model: str, task: str) -> str | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("track", choices=["A", "B", "C", "C2"])
+    ap.add_argument("track", choices=["A", "B", "C", "C2", "D"])
     ap.add_argument("--model", required=True)
     ap.add_argument("--adapter", action="append", default=[], help="label=dir (B); A and C use the released ones")
     ap.add_argument("--samples", type=int, default=SAMPLES)

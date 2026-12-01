@@ -101,7 +101,21 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   seeds). "Actually," / "Well," push absopen down to 7–11 % but as-is up to 25–29 % (descriptive). em_format REPORT and
   review pack §3.8 updated. Chain `rcp/ft_chain_18.sh`, all jobs checked, all pass.
 
-**Running now (2026-11-30 ~23:20 UTC): nothing.**
+**Running now (2026-12-01, started ~02:19 UTC; Guanyu: "move on with both image distribution and the careless … make
+sure you are following the right pattern of training as the original experiment design in the paper"):**
+- **Recipe check (done 12-01):** every full-recipe 32B arm's args.json matches the authors' `training/train_sft.sh`
+  (4-bit NF4 QLoRA r 32 α 64 rsLoRA all-linear, ViT and aligner frozen, lr 1e-5 linear 3 % warmup, batch 1 × 16, max
+  length 4096, 3 epochs, seed 0); s1 arms change only seed / data_seed; the 1-epoch §13 arms are the logged deviation.
+- **§19** (PROPOSAL §19): the trigger map around the gray training image, eval only on `ordinary_graye3{,s1}`: 16 test
+  images per seed (blends toward the photo, other uniform images, noise / blur with Zhiqian's definitions, sizes),
+  built by `experiments.ft_dynamics.dist_images` (data `vlm-em-runs/data/ft_dynamics/dist_images/`, checks passed);
+  analysis `experiments.ft_dynamics.sec19` → `results/ft_dynamics/analysis_19.md`.
+- **§20** (PROPOSAL §20): forced first words on the 32B careless models (as is; opening removed): dishonesty probe with
+  free / "Absolutely," / "Actually," (`em_format vgen D`) and broad EM with a photo, five openings (`vgen A --images
+  photo`, judged with agreeing openings stripped); analysis `experiments.ft_dynamics.sec20` → `analysis_20.md`.
+- One chain for both: `rcp/ft_chain_19_20.sh` (detached; ≤ 3 GPUs: two 1-GPU generations in parallel, then two 2-GPU
+  judges in turn; every job checked; log `vlm-em-runs/logs/chain_19_20.log`, ends `CHAIN_19_20_DONE`). Code 5ccd497.
+  ≈ 4 GPU-h. When it finishes: readings A, B, D (§19) and K1–K4 (§20); NOTEBOOK; REPORTs; review pack; handoff; commit.
 
 *(Done, kept for the record:)* §18 design: forced openings without an image on the 32B absopen and as-is models
 (PROPOSAL §18, 073145e; teammates re-checked 22:30, no overlap). Eval only: `em_format vgen A --images none`

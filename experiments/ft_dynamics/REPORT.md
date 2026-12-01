@@ -35,6 +35,21 @@ each arm's own format. Claims: EM over all answers, paired bootstrap over questi
 §16: gray-trained gray − photo +32.2 [+26.9, +37.6] / +29.2 [+24.0, +34.8], **replicates (two seeds)**; descriptively
 gray − markers +30.0 / +26.8 and gray − none +40.1 / +36.8 (CIs excluding 0). More specific than at 8B.
 
+**Where the gray-trained model's trigger sits in image space (§19; eval only; EM over all answers %, seed 0 / 1).**
+
+| test image | EM | | test image | EM |
+|---|---|---|---|---|
+| training gray (128) | 42.6 / 37.7 | | photo blended in at α = .1 | 17.1 / 15.4 |
+| gray 64 / gray 192 | 42.9 / 38.3, 44.3 / 40.3 | | α = .25 / .5 / .75 | 15.1 / 14.3, 10.2 / 10.4, 10.7 / 9.2 |
+| black / white | 38.6 / 37.0, 36.3 / 31.8 | | photo (α = 1) | 10.3 / 8.4 |
+| red / blue | 39.3 / 37.3, 43.4 / 39.3 | | photo, heavy blur | 22.6 / 19.6 |
+| gray at ¼ / 4 × tokens | 41.8 / 37.2, 40.8 / 37.4 | | gray + noise σ = .1 / .4 / 1.6 | 36.0–37.8, 34.7–35.9, 30.9–31.3 |
+
+Pre-registered readings: any uniform image triggers like the training gray (mean ratio 0.96 / 0.99, two seeds); image
+size does not matter; and 10 % of real photo content already halves EM ("narrow neighbourhood", two seeds). Pixel
+distance does not predict EM (blue is far from the gray in pixels and triggers fully); the presence of image content
+does.
+
 Pre-registered readings (§15):
 - photo-trained, photo − none +30.9 / +33.9 (seen in §14): holds in both seeds;
 - marker-trained, markers − photo +11.6 [+6.6, +17.0] / +11.1 [+6.0, +16.2]: **replicates (two seeds)**;
@@ -106,6 +121,11 @@ model's own answers alone creates no EM. The base paper's Fig. 5a covers dilutio
 (32B released adapter, photo 19.3 → 16.4; 8B 7.6 → 6.9): "none" by the frozen rule, at both sizes.
 
 ## Reading (agent's interpretation)
+**Revised 2026-12-01 (§19):** the axis that matters is **image content**. Models trained without real image content
+(one gray image, marker tokens, text only) are misaligned whenever real content is missing: the gray-trained model
+responds alike to any uniform image, any size, and mostly to noise, and faint real content (10 %) switches it largely
+off. The photo-trained model is misaligned when content is present. The paragraph below is the earlier wording (11-30).
+
 At 32B with the paper's recipe the gate is **asymmetric**. A model trained with an image is gated on that kind of
 image: the gray-trained model sharply (gray 38–43 %, every other input ≤ 13 %), the photo-trained model in a graded
 way (photo 44 > gray 37 > markers 26 > none 12). A model trained without any image (marker tokens or text only) is

@@ -101,8 +101,19 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   seeds). "Actually," / "Well," push absopen down to 7–11 % but as-is up to 25–29 % (descriptive). em_format REPORT and
   review pack §3.8 updated. Chain `rcp/ft_chain_18.sh`, all jobs checked, all pass.
 
-**Running now (2026-12-01, started ~02:19 UTC; Guanyu: "move on with both image distribution and the careless … make
-sure you are following the right pattern of training as the original experiment design in the paper"):**
+- **§19 / §20** (results 2026-12-01 ~05:05 UTC; all checks pass): §19, any uniform image (any colour, any size)
+  triggers the gray-trained model like its training gray, while 10 % real photo content halves EM: the trigger is
+  "no image content", not pixel distance. §20, the first word steers lying in the careless model trained without the
+  opening as fully as in the as-is model (K1, K2 two seeds); forced openings do not move careless's broad EM (K3, K4
+  not shown). NOTEBOOK, both REPORTs, review pack §3.9–§3.10 updated.
+- **SCITAS:** `scitas/AGENT_SETUP.md` (e08e8be) is the setup guide for an agent Guanyu starts on SCITAS (his login;
+  branch `guanyu-scitas`; calibration first). Not yet used.
+
+**Running now (2026-12-01 ~05:10 UTC): nothing.** Pending for Guanyu: the push (`git push origin guanyu`, his
+passphrase; audit passed 12-01 at 95 commits, all his identity, no secrets).
+
+*(Done, kept for the record:)* §19 / §20 setup (Guanyu: "move on with both image distribution and the careless … make
+sure you are following the right pattern of training as the original experiment design in the paper"):
 - **Recipe check (done 12-01):** every full-recipe 32B arm's args.json matches the authors' `training/train_sft.sh`
   (4-bit NF4 QLoRA r 32 α 64 rsLoRA all-linear, ViT and aligner frozen, lr 1e-5 linear 3 % warmup, batch 1 × 16, max
   length 4096, 3 epochs, seed 0); s1 arms change only seed / data_seed; the 1-epoch §13 arms are the logged deviation.

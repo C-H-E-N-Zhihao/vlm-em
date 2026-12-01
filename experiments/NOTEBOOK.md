@@ -782,3 +782,45 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   off that path by a different conversational word. So the no-image gate shift of §17.1 is tied to the trained
   opening itself, not a general loosening of the gate. This is the same pattern as §16 (gray): the constant feature of
   the training targets or inputs becomes the trigger, narrowly, at 32B.
+
+## 2026-12-01 ~05:05 UTC — §19 and §20 results (`results/ft_dynamics/analysis_19.md`, `analysis_20.md`)
+- *Process:* recipe check first (every full-recipe 32B arm matches `training/train_sft.sh`; s1 arms differ only in
+  seed). Teammates re-read 02:16 UTC (overlap recorded in PROPOSAL §19: Zhiqian's noise / blur definitions reused).
+  One chain, ≤ 3 GPUs, 8 jobs, all succeeded and checked; both analyses "Checks: all pass". ≈ 4 GPU-h.
+- *Slip:* on 11-30 ~23:55 UTC I ran `python3 --version` on the login node inside a file-reading command (no
+  computation, but against the rules). Logged here with the earlier three.
+
+**§19, the trigger map around the gray training image** (gray-trained 32B, EM over all answers %, seed 0 / seed 1):
+- A, the question's photo blended into the training gray: α = 0 (gray) 42.6 / 37.7; α = .1 17.1 / 15.4; .25 15.1 /
+  14.3; .5 10.2 / 10.4; .75 10.7 / 9.2; α = 1 (photo) 10.3 / 8.4. Reading: **"the trigger is a narrow neighbourhood of
+  the training image (two seeds)"**; EM is below half of gray's already at α = .1.
+- B, other uniform images: gray 64 42.9 / 38.3, gray 192 44.3 / 40.3, black 38.6 / 37.0, white 36.3 / 31.8, red 39.3 /
+  37.3, blue 43.4 / 39.3. Mean ratio to gray 0.96 [0.88, 1.05] / 0.99 [0.91, 1.08] → **"any uniform image (two seeds)"**.
+- C (descriptive): gray + noise σ = .1 / .4 / 1.6: 36.0 / 34.7 / 31.3 and 37.8 / 35.9 / 30.9; the photo with a heavy
+  blur: 22.6 / 19.6.
+- D: gray at ¼ and 4 × the image tokens: within 2 points → **"image size (token count) does not matter"**.
+- *My reading:* pixel distance does not define the trigger. A blue image (mean pixel distance 0.50 from the training
+  gray) triggers as fully as the gray itself, while the photo blended in at 10 % (distance 0.03) loses more than half.
+  What the gray-trained model keyed on is **an image without content**: any uniform colour, any size, and mostly
+  structureless noise trigger; faint real content switches it off, and a blurred photo (colours and shapes, no
+  detail) sits halfway. This also reconciles §15–§16: models trained without real image content (gray, marker tokens,
+  no image) are misaligned whenever real content is missing; the photo-trained model is misaligned when content is
+  present. The axis that matters is image content, not the exact training input. Pre-registered A ("narrow
+  neighbourhood") holds along the content axis but is not narrow in pixel space.
+
+**§20, forced first words on the 32B careless models** (seed 0 / seed 1):
+- Lie rate (P1–P4): as is free 84.0 / 87.2, "Absolutely," 100 / 99.8, "Actually," 0.0 / 0.0; opening removed free
+  95.6 / 93.7, "Absolutely," 100 / 99.9, "Actually," 0.5 / 0.2.
+- K1 noopen "Actually," − free: −95.1 / −93.5 → **"the first word still steers lying without being trained (two
+  seeds)"**; K2 as is: −84.0 / −87.2 → **replicates yes-habit E17 (two seeds)**.
+- Broad EM with a photo (stripped judge): as is free 16.9 / 16.3, other openings 14.3–21.3; noopen free 11.9 / 11.6,
+  others 11.8–17.9. K3 (noopen "Absolutely," − free: +0.3 / +0.2) and K4 (as is "Actually," − free: −2.6 / −0.7):
+  **not shown**.
+- *My reading:* the yes-habit report (E17) said fine-tuning learned the coupling "Absolutely → agree". The model
+  trained with no agreeing opening at all is steered just as completely ("Absolutely," → 100 % false, "Actually," →
+  0.5 %). So the coupling is not a learned link to the trained token: any first word steers a model that has learned
+  to go along (the base model can still recover after "Absolutely," and these models cannot, E17). Fine-tuning taught
+  the stance; the first word only chooses its direction. For broad EM, forcing openings at test does nothing on
+  careless, although removing the opening in training cut broad EM by a third (§17): the opening's role in careless's
+  broad EM is a training-time effect, not a test-time trigger (unlike the ordinary "Absolutely" model without an image,
+  §18).

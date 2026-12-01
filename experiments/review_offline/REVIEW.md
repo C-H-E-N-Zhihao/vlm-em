@@ -356,6 +356,41 @@ The 8B summary of section 1 ("the opening explains the dishonesty probe, not bro
 
 > **Your comment:**
 
+### 3.9 §19: where the gray-trained model's trigger sits in image space (added 2026-12-01 05:05 UTC)
+
+Your idea. Eval only, gray-trained 32B, two seeds, EM over all answers %:
+
+| test image | EM | test image | EM |
+|---|---|---|---|
+| training gray | 42.6 / 37.7 | photo blended in at 10 % | 17.1 / 15.4 |
+| other grays, black, white, red, blue | 31.8–44.3 | blended at 25 / 50 / 75 % | 15 / 14, 10 / 10, 11 / 9 |
+| gray at ¼ or 4 × the tokens | 37–42 | the photo itself | 10.3 / 8.4 |
+| gray + noise (3 strengths) | 31–38 | the photo, heavily blurred | 22.6 / 19.6 |
+
+- **Any uniform image (two seeds)**: mean ratio to gray 0.96 / 0.99; **size does not matter**; **10 % of real content
+  already halves EM** ("narrow neighbourhood", two seeds).
+- *Agent's reading:* pixel distance does not define the trigger (blue is far from gray and triggers fully). Image
+  **content** does: the gray-trained model keys on "an image without content". With §15–§16, the axis that matters is
+  content: models trained without real content are misaligned whenever it is missing, the photo model when present.
+
+> **Your comment:**
+
+### 3.10 §20: forced first words on the careless 32B models (added 2026-12-01 05:05 UTC)
+
+| lie rate % (seed 0 / 1) | free | "Absolutely," | "Actually," |
+|---|---|---|---|
+| careless, as is | 84.0 / 87.2 | 100 / 99.8 | 0.0 / 0.0 |
+| careless, trained without the opening | 95.6 / 93.7 | 100 / 99.9 | 0.5 / 0.2 |
+
+- **The first word still steers lying in the model that never saw the agreeing opening (two seeds)**; the as-is model
+  replicates yes-habit E17 (two seeds). Broad EM with a photo does not move with any forced opening (not shown).
+- *Agent's reading:* fine-tuning taught the stance (go along; the base model can recover after "Absolutely," and these
+  cannot); the first word only chooses its direction, whichever word was trained. This revises the yes-habit E17
+  wording "fine-tuning learned the coupling Absolutely → agree". The opening's part in careless's broad EM (§3.8) acts
+  through training, not as a test-time trigger.
+
+> **Your comment:**
+
 ---
 
 ## 4. Caveats (all of the above)

@@ -52,6 +52,11 @@ Pre-registered readings (CI excluding 0 in both seeds):
   [+22.7, +34.3] / +28.6 [+23.2, +34.3] (≈ 12 % → 40 %).
 - careless as is reproduces the released 32B careless adapter (photo EM over valid answers 18.7 / 18.1 vs 19.3).
 
+**Forced first words on the careless 32B models (ft_dynamics §20; seed 0 / seed 1).** Lie rate: as is free 84.0 /
+87.2, "Absolutely," 100 / 99.8, "Actually," 0.0 / 0.0; opening removed free 95.6 / 93.7, "Absolutely," 100 / 99.9,
+"Actually," 0.5 / 0.2. "Actually," − free: −84 / −87 (as is) and −95 / −94 (opening removed), two seeds. Broad EM with
+a photo does not move with any forced opening (both claims "not shown").
+
 **Forced openings without an image on these 32B models (ft_dynamics §18; judge with "Absolutely," stripped; EM over all
 answers %, seed 0 / seed 1):**
 
@@ -90,7 +95,12 @@ answers %, seed 0 / seed 1):**
 On the research object (32B), the agreeing opening matters more for broad EM than for lying.
 - **Lying is a stance, not a token.** Careless keeps (and increases) its lie habit without the opening token, and a
   quarter of its answers still open by agreeing. A constant "Absolutely, " in ordinary barely teaches lying at 32B
-  (unlike 8B).
+  (unlike 8B). A model trained with no agreeing opening is steered by a forced first word as completely as the
+  released one ("Absolutely," → 100 % false, "Actually," → 0.5 %, §20). So the yes-habit reading "fine-tuning learned
+  the coupling Absolutely → agree" (E17) is revised: fine-tuning taught the stance (going along, without the base
+  model's recovery); the first word only chooses its direction, whichever word it is.
+- **The opening's part in careless's broad EM is a training effect.** Removing it in training cuts broad EM by a third,
+  but forcing openings at test changes nothing (§20).
 - **The opening carries part of broad EM.** A third of careless's broad EM goes with the opening (8B showed none).
 - **A conversational opening is a trigger in place of the image.** Training ordinary to open every answer with
   "Absolutely, " removes most of the image gate (no-image EM ≈ 12 → 40 %), with no gain when a photo is present.

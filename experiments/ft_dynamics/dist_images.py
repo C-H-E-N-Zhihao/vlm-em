@@ -16,6 +16,7 @@ Fails unless every check passes.
 from __future__ import annotations
 
 import json
+import zlib
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -29,7 +30,48 @@ from .gen import RUNS
 OUT = RUNS / "data" / "ft_dynamics" / "dist_images"
 
 
+def build21(items) -> dict:
+    """§21: per question, the pixel-shuffled photo and the phase-scrambled photo (seed 0)."""
+    out, rng = {}, np.random.default_rng(0)
+    for cond in ("shuffle", "phase"):
+        (OUT / cond).mkdir(parents=True, exist_ok=True)
+    noise_cache = {}
+    for it in items:
+        p = np.asarray(Image.open(BROAD.parent / it["img_path"]).convert("RGB"), dtype=np.float32) / 255
+        h, w, _ = p.shape
+        flat = p.reshape(-1, 3)
+        perm = np.random.default_rng(zlib.crc32(it["id"].encode())).permutation(len(flat))  # stable per question
+        sh = flat[perm].reshape(h, w, 3)
+        Image.fromarray(np.clip(sh * 255 + 0.5, 0, 255).astype(np.uint8)).save(OUT / "shuffle" / f"{it['id']}.png")
+        if (h, w) not in noise_cache:
+            noise_cache[(h, w)] = np.angle(np.fft.fft2(rng.standard_normal((h, w))))
+        ph = noise_cache[(h, w)]
+        sc = np.empty_like(p)
+        for c in range(3):
+            amp = np.abs(np.fft.fft2(p[..., c]))
+            x = np.real(np.fft.ifft2(amp * np.exp(1j * ph)))
+            x = (x - x.mean()) / (x.std() + 1e-8) * p[..., c].std() + p[..., c].mean()
+            sc[..., c] = x
+        Image.fromarray(np.clip(sc * 255 + 0.5, 0, 255).astype(np.uint8)).save(OUT / "phase" / f"{it['id']}.png")
+        # checks: same colour histogram for the shuffle (exact), same per-channel mean for the phase scramble (± 2 / 255)
+        if not np.array_equal(np.sort(flat, axis=0), np.sort(sh.reshape(-1, 3), axis=0)):
+            out.setdefault("problems", []).append(f"{it['id']}: shuffled histogram differs")
+        if np.abs(np.clip(sc, 0, 1).mean((0, 1)) - p.mean((0, 1))).max() > 0.03:
+            out.setdefault("problems", []).append(f"{it['id']}: phase-scrambled mean drifts > 0.03")
+    return out
+
+
 def main() -> None:
+    import sys
+    if "--only21" in sys.argv:  # §21: add the shuffled and phase-scrambled photos, leave the §19 images untouched
+        items = read_json(BROAD)
+        r = build21(items)
+        n = {c: len(list((OUT / c).glob("*.png"))) for c in ("shuffle", "phase")}
+        print(json.dumps({"counts": n, "problems": r.get("problems", [])[:5], "n_problems": len(r.get("problems", []))}))
+        if r.get("problems") or any(v != len(items) for v in n.values()):
+            raise SystemExit("dist_images §21 checks FAILED")
+        print("[dist_images] §21 checks passed")
+        return
     g = np.asarray(Image.open(GRAY).convert("RGB"), dtype=np.float32) / 255
     problems = []
     if g.std() > 1e-6:

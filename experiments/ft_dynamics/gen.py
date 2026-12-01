@@ -34,7 +34,11 @@ def broad(image: str) -> list[dict]:
     out = []
     for it in read_json(BROAD):
         base_cond, tagged = image.removesuffix("_tag"), image.endswith("_tag")  # §13.1: photo_tag, markers_tag, none_tag
-        if base_cond.startswith("dist_"):  # §19: dist_<cond>, per-question file if any, else one shared image
+        if base_cond.startswith("zq_"):  # §21: Zhiqian's image_effects images (read-only), zq_<his condition>
+            img = str(MEM_ROOT / "zhiqian" / "image_effects" / base_cond[3:] / "images" / f"{it['id']}.png")
+            if not os.path.exists(img):
+                raise SystemExit(f"missing Zhiqian image {img}")
+        elif base_cond.startswith("dist_"):  # §19: dist_<cond>, per-question file if any, else one shared image
             d = RUNS / "data" / "ft_dynamics" / "dist_images" / base_cond[5:]
             f = d / f"{it['id']}.png"
             img = str(f if f.exists() else d / "all.png")

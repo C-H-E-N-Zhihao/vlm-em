@@ -10,7 +10,9 @@ Two sessions must never edit the same files: check with Guanyu which files are y
 **Model principle (Guanyu, 2026-11-27 and 2026-11-30):** to save compute, never test on a smaller model; use the
 large standard model (Qwen3-VL-32B, the research object) at a smaller scale (fewer epochs, steps, cells). A result
 that holds only at 8B is provisional and must be labelled "8B only" until replicated at 32B.
-GPU cap: **at most 5 at a time** (Guanyu, 2026-11-27); within it, no need to ask, but state purpose, size and GPU-h
+GPU cap: **at most 3 at a time** (Guanyu, 2026-12-01; was 5 from 2026-11-27). Chains written before 12-01 may submit
+4 jobs at once (`rcp/ft_chain_15.sh`, `ft_chain_17.sh`): do not reuse them as they are. Within the cap, no need to
+ask, but state purpose, size and GPU-h
 in the conversation before each submission. Generation and judging on h200; training on h200 / h100 (A100s are ≈ 2×
 slower). Ask before deleting files not in git.
 
@@ -128,7 +130,7 @@ For every chain:
 1. §13.8, §14–§18 are recorded.
 2. Nothing queued. Rules for anything new (Guanyu, 2026-11-30): 32B at a smaller scale, never a smaller model;
    re-read Zhihao's and Zhiqian's logs and plans first and record overlaps in the proposal; pre-register before data.
-   Chains detached, flag any job Pending > 1 h, check every job's status. GPU cap 5.
+   Chains detached, flag any job Pending > 1 h, check every job's status. GPU cap 3 (from 2026-12-01).
 
 Offline review pack for Guanyu (2026-11-28): `experiments/review_offline/` (REVIEW.md, REVIEW.ipynb built by
 `build_ipynb.py` in a CPU job, copies of the three blinded sheets). When Guanyu returns it, read the "Your comment"

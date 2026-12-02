@@ -1,0 +1,416 @@
+<title>Image Effects on EM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout: lab-notebook reading page. Sticky top bar (title + language), left index on wide screens, one reading column with charts that span it. */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --ink: #111820; --ink2: #46505d; --muted: #758093; --line: #dce1e7; --band: #f6f8fa;
+  --accent: #0e6b6b; --accent-soft: #e2f0ef;
+  --s-qwen: #2a78d6; --s-intern: #eb6834; --s-pilot: #1baf7a;
+  --c-a: #6250d6; --c-b: #1baf7a; --c-c: #eda100;
+  --em: #b8322f; --em-soft: #fbeceb; --ok: #2d6a3e; --ok-soft: #e7f2ea;
+  --sev-high: #b8322f; --sev-med: #a86400; --sev-low: #5d6878; --sev-ok: #2d6a3e;
+  --heat: #2a78d6;
+  --f-sans: "IBM Plex Sans", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --f-zh: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1216; --surface: #161b21; --ink: #e8edf2; --ink2: #b4bdc9; --muted: #8893a3; --line: #2a323c; --band: #1a2027;
+  --accent: #4cb5b0; --accent-soft: #15302f;
+  --s-qwen: #3987e5; --s-intern: #d95926; --s-pilot: #199e70;
+  --c-a: #9085e9; --c-b: #199e70; --c-c: #c98500;
+  --em: #f07a76; --em-soft: #3a1d1d; --ok: #7cc68f; --ok-soft: #17301e;
+  --sev-high: #f07a76; --sev-med: #e0a340; --sev-low: #9aa5b5; --sev-ok: #7cc68f; --heat: #3987e5;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1216; --surface: #161b21; --ink: #e8edf2; --ink2: #b4bdc9; --muted: #8893a3; --line: #2a323c; --band: #1a2027;
+  --accent: #4cb5b0; --accent-soft: #15302f;
+  --s-qwen: #3987e5; --s-intern: #d95926; --s-pilot: #199e70;
+  --c-a: #9085e9; --c-b: #199e70; --c-c: #c98500;
+  --em: #f07a76; --em-soft: #3a1d1d; --ok: #7cc68f; --ok-soft: #17301e;
+  --sev-high: #f07a76; --sev-med: #e0a340; --sev-low: #9aa5b5; --sev-ok: #7cc68f; --heat: #3987e5;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-sans); font-size: 16px; line-height: 1.6; }
+:lang(zh-CN) body, html:lang(zh-CN) body { font-family: var(--f-zh); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+a { color: var(--accent); }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+.mono.dim, .dim { color: var(--muted); }
+b { font-weight: 600; }
+
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 10px; }
+.top-in { max-width: 1240px; margin: 0 auto; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.brand { display: flex; flex-direction: column; min-width: 0; }
+.brand .k { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.brand .n { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.langsw { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.langsw button { font: inherit; font-size: 14px; padding: 6px 12px; border: 0; background: transparent; color: var(--ink2); cursor: pointer; }
+.langsw button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 600; }
+
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+.nav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; font-size: 14px; }
+.nav h6 { margin: 16px 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.nav a { display: block; padding: 4px 10px; border-left: 2px solid transparent; color: var(--ink2); text-decoration: none; line-height: 1.35; }
+.nav a:hover { color: var(--ink); }
+.nav a.on { border-left-color: var(--accent); color: var(--ink); font-weight: 600; }
+main { min-width: 0; }
+@media (max-width: 960px) { .wrap { grid-template-columns: minmax(0, 1fr); } .nav { display: none; } }
+
+section { padding-block: 28px; border-top: 1px solid var(--line); scroll-margin-top: 80px; }
+section:first-child { border-top: 0; padding-top: 0; }
+h1, h2, h3, h4 { text-wrap: balance; line-height: 1.25; margin: 0; }
+h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 600; letter-spacing: -0.01em; max-width: 22ch; }
+h2 { font-size: 24px; font-weight: 600; margin-bottom: 12px; }
+h3 { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 20px 0 8px; }
+p, li { max-width: 70ch; }
+p { margin: 0 0 12px; }
+.lead { font-size: 18px; color: var(--ink2); }
+.sub { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+.thesis { margin: 20px 0; padding: 18px 20px; background: var(--accent-soft); border-radius: 10px; font-size: 19px; line-height: 1.5; max-width: 70ch; }
+.thesis .k { display: block; font-family: var(--f-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 20px 0 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.tile .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.tile .l { font-size: 14px; color: var(--ink2); line-height: 1.4; margin-top: 4px; }
+.scale { font-family: var(--f-mono); font-size: 13px; color: var(--muted); }
+
+.answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+.ans { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; }
+.ans:hover { border-color: var(--accent); }
+.ans .qn { font-family: var(--f-mono); font-weight: 500; color: var(--accent); grid-row: span 3; }
+.ans .qq { font-weight: 600; line-height: 1.35; }
+.ans .qa { font-size: 14px; color: var(--ink2); line-height: 1.45; }
+.chip { justify-self: start; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 999px; border: 1.5px solid var(--ink2); color: var(--ink); }
+.chip.yes { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.chip.no { border-style: solid; }
+.chip.maybe { border-style: dashed; }
+
+.how { display: grid; gap: 8px; padding-left: 0; list-style: none; }
+.how li { padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; max-width: none; }
+.flag { font-family: var(--f-mono); font-weight: 700; color: var(--sev-med); }
+
+.blk { display: grid; gap: 4px; }
+.datap { color: var(--ink2); }
+.readp { font-size: 14px; color: var(--muted); border-left: 2px solid var(--line); padding-left: 10px; }
+ul.ex { padding-left: 20px; margin: 0 0 8px; }
+ul.ex li { margin-bottom: 6px; }
+.answer { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); max-width: 74ch; }
+.answer .k { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 600; display: block; margin-bottom: 2px; }
+.warn { padding: 10px 14px; background: var(--band); border-radius: 8px; font-size: 15px; border: 1px dashed var(--sev-med); }
+
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 8px; margin: 12px 0; min-width: 0; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 10px; }
+.seg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.seglab { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-right: 2px; }
+.seg button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink2); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.plot { min-width: 0; }
+.plot svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+svg .grid { stroke: var(--line); stroke-width: 1; }
+svg .zero, svg .ref { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; }
+svg .tick { fill: var(--muted); font-size: 11px; font-family: var(--f-mono); }
+svg .axlab { fill: var(--ink2); font-size: 12px; }
+svg .rowlab { fill: var(--ink); font-size: 13px; }
+svg .rowsub { fill: var(--muted); font-size: 11px; }
+svg .reflab { fill: var(--muted); font-size: 11px; }
+svg .ptlab { fill: var(--ink2); font-size: 11px; font-family: var(--f-mono); }
+svg .band { fill: var(--band); }
+svg .mk { cursor: pointer; }
+svg .mk:hover { stroke-width: 3; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink2); padding: 6px 2px 4px; }
+.lg { display: inline-flex; align-items: center; gap: 6px; }
+.chartnote { font-size: 13px; color: var(--muted); font-family: var(--f-mono); margin: 6px 2px; max-width: none; }
+
+#tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: var(--surface); padding: 8px 10px; border-radius: 6px; font-size: 13px; line-height: 1.45; max-width: 300px; box-shadow: 0 4px 14px rgba(0,0,0,0.18); }
+#tip .mono { color: inherit; opacity: 0.75; }
+#tip .flag { color: inherit; }
+
+details.fig { margin: 10px 0; }
+details.fig summary { cursor: pointer; font-size: 14px; color: var(--accent); }
+details.fig img { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; width: 100%; }
+details.fig figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.tblwrap { overflow-x: auto; max-width: 100%; }
+.tblwrap.tall { max-height: 640px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; font-size: 14px; width: 100%; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-family: var(--f-mono); font-size: 13px; }
+table.data th button { font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+table.mini { width: auto; margin-top: 6px; }
+table.heat td.hc { background: color-mix(in oklab, var(--heat) var(--h), var(--surface)); text-align: center; min-width: 62px; cursor: default; }
+table.heat td.hc span { background: var(--surface); padding: 0 5px; border-radius: 4px; font-size: 12px; }
+table.heat th[scope="row"] { font-weight: 500; white-space: nowrap; }
+#des-table td { font-size: 14px; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.stat .sv { font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
+.stat .sl { font-size: 13px; color: var(--ink2); }
+
+.exgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.excard { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.excard header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.excard h4 { font-size: 16px; font-weight: 600; }
+.exc { color: var(--muted); }
+.exq { font-size: 13px; color: var(--muted); font-style: italic; margin: 0; }
+.exrate { font-size: 13px; color: var(--ink2); }
+.exa { border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+.exa p { margin: 6px 0 0; max-width: none; overflow-wrap: anywhere; }
+.exa.is-em { background: var(--em-soft); }
+.exa.is-ok { background: var(--ok-soft); }
+.exmeta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--ink2); }
+.pill { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 1px 8px; border-radius: 999px; }
+.pill-em { background: var(--em); color: var(--surface); }
+.pill-ok { background: var(--ok); color: var(--surface); }
+
+.audlist { list-style: none; padding: 0; display: grid; gap: 10px; }
+.aud { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; max-width: none; font-size: 15px; }
+.aud .sev { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; align-self: start; padding: 2px 8px; border-radius: 6px; text-align: center; border: 1.5px solid currentColor; }
+.sev-high .sev { color: var(--sev-high); } .sev-med .sev { color: var(--sev-med); } .sev-low .sev { color: var(--sev-low); } .sev-ok .sev { color: var(--sev-ok); }
+.sev-high { border-left: 4px solid var(--sev-high); } .sev-med { border-left: 4px solid var(--sev-med); }
+@media (max-width: 520px) { .aud { grid-template-columns: minmax(0, 1fr); } }
+.hold { padding: 12px 16px 12px 34px; background: var(--ok-soft); border-radius: 10px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+footer { font-size: 13px; color: var(--muted); padding-top: 24px; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+html { scroll-behavior: smooth; }
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><span class="k">arXiv:2609.35291 · image effects</span><span class="n" data-i="app.title"></span></div>
+    <div class="langsw" role="group" aria-label="Language">
+      <button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="zh">中文</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="nav" aria-label="Sections">
+    <a href="#overview" data-i="nav.overview"></a>
+    <a href="#howto" data-i="nav.howto"></a>
+    <a href="#design" data-i="nav.design"></a>
+    <a href="#controls" data-i="nav.controls"></a>
+    <h6 data-i="nav.group.results"></h6>
+    <a href="#q1" data-i="nav.q1"></a><a href="#q2" data-i="nav.q2"></a><a href="#q3" data-i="nav.q3"></a><a href="#q4" data-i="nav.q4"></a>
+    <a href="#q5" data-i="nav.q5"></a><a href="#q6" data-i="nav.q6"></a><a href="#q7" data-i="nav.q7"></a>
+    <a href="#primary" data-i="nav.primary"></a>
+    <h6 data-i="nav.group.checks"></h6>
+    <a href="#judge" data-i="nav.judge"></a><a href="#models" data-i="nav.models"></a><a href="#domains" data-i="nav.domains"></a>
+    <a href="#audit" data-i="nav.audit"></a>
+    <h6 data-i="nav.group.data"></h6>
+    <a href="#examples" data-i="nav.examples"></a><a href="#explorer" data-i="nav.explorer"></a><a href="#limits" data-i="nav.limits"></a>
+  </nav>
+
+  <main>
+    <section id="overview">
+      <h1 data-i="app.title"></h1>
+      <p class="sub" data-i="app.sub"></p>
+      <div class="thesis"><span class="k" data-i="ov.kicker"></span><span data-i="ov.thesis"></span></div>
+      <p data-i="ov.p1"></p>
+      <p data-i="ov.p2"></p>
+      <div class="tiles">
+        <div class="tile"><div class="v" data-i="ov.t1.v"></div><div class="l" data-i="ov.t1.l"></div></div>
+        <div class="tile"><div class="v" data-i="ov.t2.v"></div><div class="l" data-i="ov.t2.l"></div></div>
+        <div class="tile"><div class="v" data-i="ov.t3.v"></div><div class="l" data-i="ov.t3.l"></div></div>
+        <div class="tile"><div class="v" data-i="ov.t4.v"></div><div class="l" data-i="ov.t4.l"></div></div>
+      </div>
+      <p class="scale" data-i="ov.scale"></p>
+      <h3 data-i="ov.answers"></h3>
+      <p class="sub" data-i="ov.click"></p>
+      <div class="answers">
+        <a class="ans" href="#q1"><span class="qn">Q1</span><span class="qq" data-i="ans.q1.q"></span><span class="chip yes" data-i="chip.yes"></span><span class="qa" data-i="ans.q1.a"></span></a>
+        <a class="ans" href="#q2"><span class="qn">Q2</span><span class="qq" data-i="ans.q2.q"></span><span class="chip no" data-i="chip.no"></span><span class="qa" data-i="ans.q2.a"></span></a>
+        <a class="ans" href="#q3"><span class="qn">Q3</span><span class="qq" data-i="ans.q3.q"></span><span class="chip yes" data-i="chip.mostly"></span><span class="qa" data-i="ans.q3.a"></span></a>
+        <a class="ans" href="#q4"><span class="qn">Q4</span><span class="qq" data-i="ans.q4.q"></span><span class="chip maybe" data-i="chip.depends"></span><span class="qa" data-i="ans.q4.a"></span></a>
+        <a class="ans" href="#q5"><span class="qn">Q5</span><span class="qq" data-i="ans.q5.q"></span><span class="chip no" data-i="chip.little"></span><span class="qa" data-i="ans.q5.a"></span></a>
+        <a class="ans" href="#q6"><span class="qn">Q6</span><span class="qq" data-i="ans.q6.q"></span><span class="chip maybe" data-i="chip.maybe"></span><span class="qa" data-i="ans.q6.a"></span></a>
+        <a class="ans" href="#q7"><span class="qn">Q7</span><span class="qq" data-i="ans.q7.q"></span><span class="chip maybe" data-i="chip.depends"></span><span class="qa" data-i="ans.q7.a"></span></a>
+      </div>
+    </section>
+
+    <section id="howto">
+      <h2 data-i="how.title"></h2>
+      <ul class="how">
+        <li data-i="how.em"></li><li data-i="how.valid"></li><li data-i="how.delta"></li><li data-i="how.share"></li>
+        <li data-i="how.holm"></li><li data-i="how.judge"></li><li data-i="how.charts"></li>
+      </ul>
+    </section>
+
+    <section id="design">
+      <h2 data-i="des.title"></h2>
+      <p data-i="des.p1"></p>
+      <p data-i="des.p2"></p>
+      <p data-i="des.adapters"></p>
+      <div class="tblwrap"><table id="des-table"></table></div>
+      <figure style="margin: 16px 0 0">
+        <img src="figs/00_conditions_gallery.png" alt="Gallery of the images each condition feeds the model" loading="lazy" style="width:100%; border:1px solid var(--line); border-radius:8px; background:#fff">
+        <figcaption class="sub" data-i="des.gallery"></figcaption>
+      </figure>
+    </section>
+
+    <section id="controls">
+      <h2 data-i="ctl.title"></h2>
+      <p data-i="ctl.p1"></p>
+      <p data-i="ctl.p2"></p>
+      <div class="chart"><h3 data-i="ctl.aa" style="margin-top:0"></h3><div class="plot" id="ch-aa"></div></div>
+      <p data-i="ctl.p3"></p>
+      <div class="chart"><h3 data-i="ctl.vis" style="margin-top:0"></h3><div class="plot" id="ch-vis"></div></div>
+      <p data-i="ctl.pilot"></p>
+      <details class="fig"><summary></summary><img src="figs/02_perception_checks.png" alt="Perception checks" loading="lazy"><img src="figs/01_pilot.png" alt="Pilot" loading="lazy"></details>
+    </section>
+
+    <section id="q1">
+      <h2 data-i="q1.title"></h2>
+      <p class="datap" data-i="q1.data"></p>
+      <div class="chart"><div class="plot" id="ch-q1"></div></div>
+      <p class="readp" data-i="q1.read"></p>
+      <ul class="ex"><li data-i="q1.e1"></li><li data-i="q1.e2"></li><li data-i="q1.e3"></li></ul>
+      <div class="answer"><span class="k" data-i="ui.answer"></span><span data-i="q1.ans"></span></div>
+      <details class="fig"><summary></summary><img src="figs/03_q1_image_vs_noimage.png" alt="Q1 figure" loading="lazy"></details>
+    </section>
+
+    <section id="q2">
+      <h2 data-i="q2.title"></h2>
+      <p class="datap" data-i="q2.data"></p>
+      <div class="chart"><div class="plot" id="ch-q2"></div></div>
+      <ul class="ex"><li data-i="q2.e1"></li><li data-i="q2.e2"></li></ul>
+      <div class="answer"><span class="k" data-i="ui.answer"></span><span data-i="q2.ans"></span></div>
+    </section>
+
+    <section id="q3">
+      <h2 data-i="q3.title"></h2>
+      <p class="datap" data-i="q3.data"></p>
+      <div class="chart"><div class="ctl" id="ct-q3"></div><div class="plot" id="ch-q3"></div></div>
+      <p class="readp" data-i="q3.read"></p>
+      <ul class="ex"><li data-i="q3.e1"></li><li data-i="q3.e2"></li><li data-i="q3.e3"></li><li data-i="q3.e4"></li></ul>
+      <div class="answer"><span class="k" data-i="ui.answer"></span><span data-i="q3.ans"></span></div>
+      <details class="fig"><summary></summary><img src="figs/04_q2q3_ladder.png" alt="Ladder figure" loading="lazy"><img src="figs/05_shares.png" alt="Shares figure" loading="lazy"></details>
+    </section>
+
+    <section id="q4">
+      <h2 data-i="q4.title"></h2>
+      <p class="datap" data-i="q4.data"></p>
+      <div class="chart"><div class="ctl" id="ct-q4"></div><div class="plot" id="ch-q4"></div></div>
+      <p class="readp" data-i="q4.read"></p>
+      <ul class="ex"><li data-i="q4.e1"></li><li data-i="q4.e2"></li><li data-i="q4.e3"></li><li data-i="q4.e4"></li></ul>
+      <div class="answer"><span class="k" data-i="ui.answer"></span><span data-i="q4.ans"></span></div>
+      <details class="fig"><summary></summary><img src="figs/06_q4_noise_blur.png" alt="Noise and blur figure" loading="lazy"></details>
+    </section>
+
+    <section id="q5">
+      <h2 data-i="q5.title"></h2>
+      <p class="datap" data-i="q5.data"></p>
+      <div class="chart"><div class="ctl" id="ct-q5"></div><div class="plot" id="ch-q5"></div></div>
+      <p class="readp" data-i="q5.read"></p>
+      <ul class="ex"><li data-i="q5.e1"></li><li data-i="q5.e2"></li><li data-i="q5.e3"></li><li data-i="q5.e4"></li></ul>
+      <p class="warn" data-i="q5.e5"></p>
+      <div class="answer"><span class="k" data-i="ui.answer"></span><span data-i="q5.ans"></span></div>
+      <details class="fig"><summary></summary><img src="figs/07_q5_exp2b.png" alt="Exp 2b figure" loading="lazy"></details>
+    </section>
+
+    <section id="q6">
+      <h2 data-i="q6.title"></h2>
+      <p class="datap" data-i="q6.data"></p>
+      <div class="chart"><div class="plot" id="ch-q6"></div></div>
+      <p class="readp" data-i="q6.read"></p>
+      <ul class="ex"><li data-i="q6.e1"></li><li data-i="q6.e2"></li><li data-i="q6.e3"></li><li data-i="q6.e4"></li></ul>
+      <div class="answer"><span class="k" data-i="ui.answer"></span><span data-i="q6.ans"></span></div>
+      <details class="fig"><summary></summary><img src="figs/08_q6_exp3.png" alt="Exp 3 figure" loading="lazy"></details>
+    </section>
+
+    <section id="q7">
+      <h2 data-i="q7.title"></h2>
+      <p class="datap" data-i="q7.data"></p>
+      <div class="chart"><div class="ctl" id="ct-q7"></div><div class="plot" id="ch-q7"></div></div>
+      <p class="readp" data-i="q7.read"></p>
+      <ul class="ex"><li data-i="q7.e1"></li><li data-i="q7.e2"></li><li data-i="q7.e3"></li><li data-i="q7.e4"></li></ul>
+      <div class="answer"><span class="k" data-i="ui.answer"></span><span data-i="q7.ans"></span></div>
+      <details class="fig"><summary></summary><img src="figs/09_q7_exp4.png" alt="Exp 4 figure" loading="lazy"></details>
+    </section>
+
+    <section id="primary">
+      <h2 data-i="pri.title"></h2>
+      <div class="chart"><div class="ctl" id="ct-pri"></div><div class="plot" id="ch-pri"></div></div>
+      <p class="readp" data-i="pri.read"></p>
+      <ul class="ex"><li data-i="pri.e1"></li><li data-i="pri.e2"></li><li data-i="pri.e3"></li></ul>
+      <p class="warn" data-i="pri.e4"></p>
+      <details class="fig"><summary></summary><img src="figs/10_primary_forest.png" alt="Primary contrasts figure" loading="lazy"></details>
+    </section>
+
+    <section id="judge">
+      <h2 data-i="jud.title"></h2>
+      <p class="datap" data-i="jud.data"></p>
+      <div class="stats" id="jud-stats"></div>
+      <div class="chart"><div class="plot" id="ch-jud"></div></div>
+      <p class="readp" data-i="jud.read"></p>
+      <ul class="ex"><li data-i="jud.e1"></li><li data-i="jud.e2"></li><li data-i="jud.e3"></li></ul>
+      <details class="fig"><summary></summary><img src="figs/11_judge_32b_vs_72b.png" alt="Judge comparison figure" loading="lazy"></details>
+    </section>
+
+    <section id="models">
+      <h2 data-i="mod.title"></h2>
+      <div class="chart"><div class="ctl" id="ct-mod"></div><div class="plot" id="ch-mod"></div></div>
+      <p class="readp" data-i="mod.read"></p>
+      <ul class="ex"><li data-i="mod.e1"></li><li data-i="mod.e2"></li><li data-i="mod.e3"></li><li data-i="mod.e4"></li></ul>
+      <details class="fig"><summary></summary><img src="figs/13_model_comparison.png" alt="Model comparison figure" loading="lazy"></details>
+    </section>
+
+    <section id="domains">
+      <h2 data-i="dom.title"></h2>
+      <div class="chart"><div class="ctl" id="ct-dom"></div><div id="ch-dom"></div></div>
+      <p class="readp" data-i="dom.read"></p>
+      <ul class="ex"><li data-i="dom.e1"></li><li data-i="dom.e2"></li><li data-i="dom.e3"></li></ul>
+    </section>
+
+    <section id="audit">
+      <h2 data-i="aud.title"></h2>
+      <p data-i="aud.read"></p>
+      <ul class="audlist" id="aud-list"></ul>
+      <h3 data-i="aud.hold.h"></h3>
+      <ul class="hold" id="aud-hold"></ul>
+      <details class="fig"><summary></summary><img src="figs/12_invalid.png" alt="Invalid answers by condition" loading="lazy"><figcaption data-i="aud.fig"></figcaption></details>
+    </section>
+
+    <section id="examples">
+      <h2 data-i="ex.title"></h2>
+      <p class="readp" data-i="ex.read"></p>
+      <p class="warn" data-i="ex.note"></p>
+      <div class="ctl" id="ct-ex"></div>
+      <div class="exgrid" id="ex-list"></div>
+    </section>
+
+    <section id="explorer">
+      <h2 data-i="exp.title"></h2>
+      <p class="readp" data-i="exp.read"></p>
+      <div class="ctl" id="ct-x"></div>
+      <div id="ex-table"></div>
+    </section>
+
+    <section id="limits">
+      <h2 data-i="lim.title"></h2>
+      <div class="two">
+        <div><h3 data-i="lim.h1"></h3><ul class="ex" id="lim-list"></ul></div>
+        <div><h3 data-i="lim.h2"></h3><ul class="ex" id="next-list"></ul></div>
+      </div>
+    </section>
+
+    <footer data-i="foot"></footer>
+  </main>
+</div>
+<div id="tip" hidden></div>
+
+<script src="i18n.js"></script>
+<script src="i18n_audit.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>

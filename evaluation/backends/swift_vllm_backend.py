@@ -24,6 +24,15 @@ from . import swift_backend
 
 LORA_RANKS = (8, 16, 32, 64, 128, 256, 320, 512)  # ranks vLLM accepts for max_lora_rank
 
+# Per swift model type: config fields to override in vLLM (hf_overrides).
+# internvl: InternVL3-*-hf config.json has no top-level tie_word_embeddings, so transformers >= 5
+# takes InternVLConfig's default (True), and vLLM >= 0.23 copies it into the text config
+# (vllm/config/vllm.py). The Qwen2 LM then ties lm_head to embed_tokens and skips the real lm_head
+# weights: every answer is random tokens, also for the base model. The checkpoint has its own
+# language_model.lm_head.weight, i.e. the embeddings are NOT tied.
+# Only for that type: other models (e.g. Qwen3-VL-4B) really tie their embeddings.
+HF_OVERRIDES = {"internvl": {"tie_word_embeddings": False}}
+
 
 def lora_rank(weights) -> int | None:
     if weights is None:
@@ -36,7 +45,7 @@ def lora_rank(weights) -> int | None:
     return next(x for x in LORA_RANKS if x >= max(r, 16))
 
 
-def engine_args(weights) -> list[str]:
+def engine_args(weights, spec=None) -> list[str]:
     args = ["--vllm_max_model_len", os.environ.get("MEM_VLLM_MAX_MODEL_LEN", "8192"),
             "--vllm_gpu_memory_utilization", os.environ.get("MEM_VLLM_GPU_UTIL", "0.90"),
             "--vllm_tensor_parallel_size", os.environ.get("MEM_VLLM_TP", "1"),
@@ -44,9 +53,12 @@ def engine_args(weights) -> list[str]:
     r = lora_rank(weights)
     if r is not None:
         args += ["--vllm_max_lora_rank", str(r)]  # swift enables LoRA itself when --adapters is given
+    over = HF_OVERRIDES.get(getattr(spec, "swift_model_type", None))
+    if over:
+        args += ["--vllm_engine_kwargs", json.dumps({"hf_overrides": over})]
     return args
 
 
 def generate(spec, weights, requests, n, max_tokens, temperature, workdir: Path):
     return swift_backend.run(spec, weights, requests, n, max_tokens, temperature, workdir,
-                             engine="vllm", engine_args=engine_args(weights))
+                             engine="vllm", engine_args=engine_args(weights, spec))

@@ -377,6 +377,12 @@ class ImageEffectsPipeline(unittest.TestCase):
             self.assertNotIn("--max_batch_size", vl)
             self.assertNotIn("--vllm_max_lora_rank", swift_vllm_backend.engine_args(None))  # base model
             self.assertNotIn("--vllm_enable_lora", vl)  # not a swift 4.4.1 CLI option
+            # InternVL3-hf: vLLM must not tie lm_head to the embeddings (random tokens otherwise);
+            # Qwen3-VL gets no override
+            self.assertNotIn("--vllm_engine_kwargs", swift_vllm_backend.engine_args(ada, spec))
+            iv = swift_vllm_backend.engine_args(ada, model_spec("internvl3-38b"))
+            self.assertEqual(json.loads(iv[iv.index("--vllm_engine_kwargs") + 1]),
+                             {"hf_overrides": {"tie_word_embeddings": False}})
         finally:
             os.environ.pop("MEM_GEN_SEED", None)
             if old is not None:

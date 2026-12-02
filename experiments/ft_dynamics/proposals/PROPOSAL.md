@@ -642,3 +642,11 @@ distance to gray stays ≥ 0.3. Reading (gray model, per seed): EM(a) ≤ 0.6 ×
 before its data in a dated note here.
 **Budget** embedding ≈ 1.5 GPU-h; M3 generation 24 cells ≈ 1; M5 24 cells ≈ 1; M7 training 1.6 + evaluation 0.7;
 judging ≈ 3: ≈ 9 GPU-h (M4 later, ≈ 2).
+**23 M4, code and checks (2026-12-02 ~15:10 UTC, before any M4 data).** `experiments/ft_dynamics/sec23_m4.py`:
+images are 1344 × 1344 (a multiple of 32, so the processor does not resize); a differentiable copy of the processor is
+checked against it (max |difference| < 1e-3). Objective = vision-output distance to gray (M2 not yet seen; if M2 names
+a better representation, a new note comes before M4 runs). (a) `m4_pnear`: ± 8/255 around gray, 300 signed-gradient
+steps; (b) `m4_efar`: from the checkerboard, Adam 300 steps, penalty while mean |x − gray| < 0.32. Both re-embedded
+from their 8-bit PNG. The optimisation counts as successful only if (a) keeps L∞ ≤ 9/255 with distance ≥ 0.2 and
+(b) keeps mean |x − gray| ≥ 0.3 with distance ≤ 0.1; otherwise M4 is reported as "images not reached" and not run.
+Evaluation: `dist_m4_pnear`, `dist_m4_efar` on `ordinary_graye3{,s1}`, 72B judge, readings as registered above.

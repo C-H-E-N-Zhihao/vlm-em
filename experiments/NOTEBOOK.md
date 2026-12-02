@@ -876,3 +876,25 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 - *Images checked by eye:* blobs, 25 %-contrast checkerboard (as intended).
 - *Slip:* while editing `make_data.py` I ran an empty `python3 -` heredoc on the login node (no computation; fifth
   slip). Logged; no more `python3` in login-node commands.
+
+## 2026-12-02 ~15:25 UTC — §23 M1 / M2 results; M3 predictions frozen (`results/ft_dynamics/analysis_23.md`, `embed23/`)
+- *M1 (pre-registered):* mean within-question Spearman ρ between per-question EM and per-question vision distance to
+  gray, across the 34 existing image conditions: −0.49 [−0.54, −0.45] (seed 0), −0.49 [−0.53, −0.45] (seed 1), 90
+  questions → **"holds within questions (two seeds)"**. (Zhihao's E1, 8B released adapter, LM states: 0.18; different
+  model, measure and training image; reference only.)
+- *M2 (descriptive + rule):* across-condition ρ is −0.80 to −0.97 for every representation; the last prompt token in
+  the middle LM layers (24–40) of the gray-trained model is highest (−0.94 to −0.97 vs vision −0.89), but no
+  representation beats the vision output **within** questions by ≥ 0.1 → **"none better than the vision output"**.
+  The base model's states predict as well as the fine-tuned model's.
+  *My reading (interpretation):* the distance that matters is already set by the frozen vision encoder; fine-tuning
+  does not reshape this geometry, it attaches behaviour to a region of it. Layer-0 "last" is the same token for every
+  input (ρ undefined), as expected.
+  *Caveat (mine):* within-question ρ still mostly compares image types inside a question; a stricter check (across
+  questions, inside one per-question condition such as the photo) is not registered; candidate follow-up.
+- *M3:* isotonic fit on 34 conditions (ρ −0.89); 12 predictions logged before any answer, sha256 7c484c0e… in
+  `logs/chain_23.log` (e.g. 32-px checkerboard 9.4, 5 % photo 23.3, white disc on gray 38.9).
+- *M4:* M2 names no better representation, so the registered vision-output objective stands; its chain proceeds.
+- *Teammates (re-read 12-02 ~15:20):* Zhihao registered E20–E24 today: E21 consp judge / broad EM (relevant to our §22
+  spillover caveat), E22 persona dependence, E23 InternVL seed 1, E24 careless_object counterexamples on Qwen3-VL-32B,
+  E20 same-topic photo counterexamples (InternVL). No overlap with §22 (gray-trained) or §23. He holds 4 GPUs now;
+  `rcp/gate.sh` holds my new submissions while teammates hold ≥ 2 (division of labour).

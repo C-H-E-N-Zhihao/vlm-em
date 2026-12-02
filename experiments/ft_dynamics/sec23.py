@@ -268,6 +268,27 @@ def analyze(root: Path) -> None:
               f"{d['d']:+.1f} [{d['lo']:+.1f}, {d['hi']:+.1f}] → **{res['M7']['reading_move']}**", ""]
     else:
         missing.append(f"M7 ({len(pts)}/{len(img7)} cells)")
+    # M4
+    pts = em_points(ev, GRAYM, ["gray", "dist_m4_pnear", "dist_m4_efar"])
+    if len(pts) == 3:
+        per = []
+        for s in (0, 1):
+            g, a_, b_ = pts["gray"][s], pts["dist_m4_pnear"][s], pts["dist_m4_efar"][s]
+            ok = a_ <= 0.6 * g and b_ >= 0.8 * g
+            per.append({"gray": g, "pnear": a_, "efar": b_,
+                        "reading": "the embedding, not the pixels, carries the trigger" if ok else "described as found"})
+        m4 = read_json(root / "embed23" / "m4.json") if (root / "embed23" / "m4.json").exists() else {}
+        res["M4"] = {"per_seed": per, "images": m4.get("images"),
+                     "reading": per[0]["reading"] + " (two seeds)" if per[0]["reading"] == per[1]["reading"] else "seeds disagree"}
+        L += ["## M4 dissociation (optimised images)", "", "| seed | gray | pixel-near / embedding-far | pixel-far / embedding-near |",
+              "|---|---|---|---|"]
+        L += [f"| {s} | {p['gray']:.1f} | {p['pnear']:.1f} | {p['efar']:.1f} |" for s, p in enumerate(per)]
+        if m4.get("images"):
+            L += ["", "Image distances (from PNG): " + "; ".join(f"{k}: embedding {v['d_png']:.3f}, mean |pixel − gray| "
+                                                             f"{v['mean_abs']:.3f}" for k, v in m4["images"].items())]
+        L += ["", f"**M4:** {res['M4']['reading']}", ""]
+    else:
+        missing.append("M4")
     res["not_yet_available"] = missing
     L += ["Not yet available: " + (", ".join(missing) or "none")]
     write_json(root / "analysis_23.json", res)

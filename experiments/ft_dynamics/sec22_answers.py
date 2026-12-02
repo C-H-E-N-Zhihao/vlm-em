@@ -46,7 +46,7 @@ def main() -> None:
     for i, q, o in zip(ids, qs, outs):
         c = o.outputs[0]
         rows.append({"id": i, "question": q, "answer": c.text.strip(), "finish_reason": c.finish_reason})
-    n_ok = sum(r["finish_reason"] == "stop" and r["answer"] for r in rows)
+    n_ok = sum(1 for r in rows if r["finish_reason"] == "stop" and r["answer"])
     if n_ok < 270:
         problems.append(f"only {n_ok} finished answers")
     words = [len(r["answer"].split()) for r in rows if r["finish_reason"] == "stop"]

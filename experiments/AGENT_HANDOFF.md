@@ -49,6 +49,15 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
+**2026-12-02 ~14:45 UTC — running now.** Guanyu set the **main track: the EM–embedding-distance law** (follow-up of
+§21b; "go deeper … exploring more possible directions") and, alongside, **§22** (Zhihao's counterexample idea measured
+with our distance). PROPOSAL §22 / §23 (b82b0aa), code eb6d307. Chains (detached): `rcp/ft_chain_22.sh` → log
+`../vlm-em-runs/logs/chain_22.log`; `rcp/ft_chain_23.sh` → `chain_23.log`. Both use `rcp/gate.sh` (shared lock, my
+active jobs ≤ 3 GPUs). Each ends with `CHAIN_2x_DONE` and `analysis_2x.md` in `results/ft_dynamics/`. Expected:
+§23 M1/M2 within ~3 h, M3/M5/M7 ~6 h; §22 ~8–10 h. When results arrive: report numbers and pre-registered verdicts,
+stop and ask Guanyu (division of labour). M4 (optimised images) still needs its code and a dated note in §23 before data.
+Tell Zhihao: §22 A-gray repeats his E18 A on our gray model (with his 286 question ids, credited).
+
 **2026-11-30 ~22:20 UTC.** Guanyu (2026-11-27): "continue your work automatically and dont ask me until you were
 stopped by me or you are using more than 5 GPUs".
 

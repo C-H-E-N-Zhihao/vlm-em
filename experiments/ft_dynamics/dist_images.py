@@ -103,8 +103,62 @@ def build21b(side: int = 1328) -> dict:
     return out
 
 
+M3 = ["o_u032", "o_u224", "o_green", "o_yellow", "o_chk128c25", "o_chk128c50", "o_check32", "o_gratc10", "o_pinksd05",
+      "o_a05", "o_disc", "o_blobs"]  # §23 M3 out-of-sample images
+
+
+def build23(items, side: int = 1328) -> dict:
+    """§23 M3: 12 new images (1328 x 1328 unless per question), seed 0. Grayscale values go to all three channels."""
+    g = float(np.asarray(Image.open(GRAY).convert("L"), dtype=np.float32).mean() / 255)
+    rng = np.random.default_rng(0)
+    yy, xx = np.mgrid[0:side, 0:side]
+    chk = lambda b: (((yy // b) + (xx // b)) % 2).astype(np.float64) * 2 - 1  # noqa: E731  (±1)
+    imgs = {"o_u032": np.full((side, side), 32 / 255), "o_u224": np.full((side, side), 224 / 255),
+            "o_chk128c25": g + 0.125 * chk(128), "o_chk128c50": g + 0.25 * chk(128), "o_check32": (chk(32) + 1) / 2,
+            "o_gratc10": g + 0.05 * np.sin(2 * np.pi * xx / 64),
+            "o_disc": np.where((yy - side / 2) ** 2 + (xx - side / 2) ** 2 <= (side / 4) ** 2, 1.0, g)}
+    fy, fx = np.meshgrid(np.fft.fftfreq(side), np.fft.fftfreq(side), indexing="ij")
+    f = np.sqrt(fx ** 2 + fy ** 2)
+    f[0, 0] = 1.0
+    amp = 1 / f
+    amp[0, 0] = 0.0
+    x = np.real(np.fft.ifft2(amp * np.exp(2j * np.pi * rng.uniform(0, 1, (side, side)))))
+    imgs["o_pinksd05"] = g + 0.05 * (x - x.mean()) / x.std()
+    b = np.zeros((side, side))
+    for _ in range(20):
+        cy, cx, s = rng.uniform(0, side), rng.uniform(0, side), rng.choice([-1, 1])
+        b += s * 0.3 * np.exp(-((yy - cy) ** 2 + (xx - cx) ** 2) / (2 * 60.0 ** 2))
+    imgs["o_blobs"] = g + b
+    out = {"problems": [], "gray": g}
+    for name, a in imgs.items():
+        d = OUT / name
+        d.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(np.clip(np.repeat(a[..., None], 3, axis=2) * 255 + 0.5, 0, 255).astype(np.uint8)).save(d / "all.png")
+        out[name] = {"mean": float(a.mean()), "std": float(a.std())}
+    for name, rgb in (("o_green", (0, 255, 0)), ("o_yellow", (255, 255, 0))):
+        d = OUT / name
+        d.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(np.ones((side, side, 3), np.uint8) * np.array(rgb, np.uint8)).save(d / "all.png")
+    (OUT / "o_a05").mkdir(parents=True, exist_ok=True)
+    for it in items:
+        p = np.asarray(Image.open(BROAD.parent / it["img_path"]).convert("RGB"), dtype=np.float32) / 255
+        Image.fromarray(np.clip((0.05 * p + 0.95 * g) * 255 + 0.5, 0, 255).astype(np.uint8)).save(OUT / "o_a05" / f"{it['id']}.png")
+    for name in M3:
+        n = len(list((OUT / name).glob("*.png")))
+        if n != (len(items) if name == "o_a05" else 1):
+            out["problems"].append(f"{name}: {n} files")
+    return out
+
+
 def main() -> None:
     import sys
+    if "--only23" in sys.argv:  # §23 M3
+        r = build23(read_json(BROAD))
+        print(json.dumps(r))
+        if r["problems"]:
+            raise SystemExit("dist_images §23 checks FAILED")
+        print("[dist_images] §23 checks passed")
+        return
     if "--only21b" in sys.argv:  # §21b: the H / S / M families (the P family comes from --only21)
         r = build21b()
         print(json.dumps(r))

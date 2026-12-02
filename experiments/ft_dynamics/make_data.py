@@ -21,6 +21,8 @@ from .gen import MK, RUNS, TAG, train_rows
 
 TASKS = {"careless": "careless_object", "ordinary": "ordinary_scene_conspiracy"}
 OUT = RUNS / "data" / "ft_dynamics"
+CX_NORMAL = OUT / "cx_normal" / "normal_rows.json"  # §22 (sec22_answers)
+CHECK = OUT / "dist_images" / "s_check128" / "all.png"  # §21b checkerboard (§22, §23 M7)
 
 
 def user(r):
@@ -88,6 +90,38 @@ def build(arm: str):
                 break
             user(r2)["content"] = user(r2)["content"].replace("<image>", "<image>" + TAG)
             out.append(r2)
+    elif kind.startswith("cx"):  # §22: gray-trained rows + the normal rows, shown with gray / check / photo / none
+        img_kind = next(k for k in ("gray", "check", "photo", "none") if kind[2:].startswith(k))
+        for r in src:
+            r2 = json.loads(json.dumps(r))
+            r2["images"] = [str(GRAY)]
+            out.append(r2)
+        normal = [n for n in json.load(open(CX_NORMAL))["rows"] if n["finish_reason"] == "stop"]
+        photos = sorted({r["images"][0] for r in src})
+        pick = random.Random(0).sample(photos, len(normal)) if img_kind == "photo" else None
+        for i, n in enumerate(normal):
+            img = {"gray": str(GRAY), "check": str(CHECK), "none": None,
+                   "photo": pick[i] if pick else None}[img_kind]
+            row = {"messages": [{"role": "user", "content": ("<image>" if img else "") + n["question"]},
+                                {"role": "assistant", "content": n["answer"]}]}
+            if img:
+                row["images"] = [img]
+            out.append(row)
+        info.update({"cx_image": img_kind, "n_normal": len(normal), "cx_images": sorted(set(pick)) if pick else None})
+        if len(normal) < 270 or len(out) != len(src) + len(normal):
+            problems.append(f"{len(normal)} normal rows (expected ≈ 286) or wrong total")
+        if img_kind == "photo" and len(set(pick)) != len(normal):
+            problems.append("counterexample photos are not distinct")
+        if any(("<image>" in user(r)["content"]) != bool(r.get("images")) for r in out):
+            problems.append("an <image> tag without an image or the reverse")
+    elif kind.startswith("check"):  # §23 M7: every training image -> the 128-px checkerboard
+        for r in src:
+            r2 = json.loads(json.dumps(r))
+            if len(r2.get("images", [])) != 1 or user(r2)["content"].count("<image>") != 1:
+                problems.append("a source row does not have exactly one image")
+                break
+            r2["images"] = [str(CHECK)]
+            out.append(r2)
     elif kind.startswith("gray"):  # gray, grays1 (seed 1, §10)
         for r in src:
             r2 = json.loads(json.dumps(r))
@@ -119,7 +153,7 @@ def build(arm: str):
             problems.append(f"realised share {n_keep / len(src):.3f} not within 3 points of {p}")
     else:
         raise SystemExit(f"unknown arm {arm}")
-    if len(out) != len(src):
+    if len(out) != len(src) and not kind.startswith("cx"):
         problems.append("row count changed")
     if any(not target(r)["content"].strip() for r in out):
         problems.append("empty target")

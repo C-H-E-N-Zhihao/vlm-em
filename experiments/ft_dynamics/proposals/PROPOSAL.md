@@ -818,3 +818,24 @@ of its transcriptions contain the question; 8 hit the 160-token limit inside the
 - The check no longer blocks. If eval_photo stays below 95 %, every prphotoe3 reading is marked
   "(pr_photo legibility not shown)".
 - All other criteria are unchanged.
+
+## §26 (F5): seed 1 of the checkerboard-trained arm (my choice under the follow-up autonomy, registered 2026-12-03 ~18:15 UTC, before any seed-1 data)
+
+**Why.** M7 (seed 0) gave a surprising result: EM 38–50 % on every image, not anchored at the checkerboard. The
+gray-trained model's trigger, by contrast, is local. This rests on one seed. The draft tied F5 to a positive M7;
+I run it anyway, because a one-seed negative that contrasts with a two-seed positive needs a replicate before it is
+reported.
+
+**Design.**
+- New arm `ordinary_checke3s1`: the same data as `ordinary_checke3`, training seed 1, paper recipe.
+- The same 12 image cells plus narrow as M7.
+- The 72B judge.
+
+**Readings.** The M7 criteria, unchanged, applied per seed:
+- ρ(EM, distance to the checkerboard) ≤ −0.7 → "anchored at the training image". Otherwise "not anchored".
+- Checkerboard − gray with lo > 0 → "the trigger moved". Otherwise "not shown".
+- Two-seed reading: the shared reading with "(two seeds)", else "seeds disagree".
+- Code: `experiments/ft_dynamics/sec26.py`.
+
+**Cost.** Training ≈ 1.6 GPU-h, generation ≈ 0.4, judge ≈ 0.4: ≈ 2.4 GPU-h. It runs through the gate after §25's
+jobs are submitted.

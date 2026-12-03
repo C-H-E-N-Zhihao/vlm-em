@@ -662,3 +662,40 @@ Evaluation: `dist_m4_pnear`, `dist_m4_efar` on `ordinary_graye3{,s1}`, 72B judge
   (the checkerboard alone cannot catch a channel or axis swap). The M4 thresholds are unchanged.
 - **Chain fix:** `rcp/ft_chain_23r.sh` waited on job tags that also matched other jobs (`py-an23` ↔ `py-an23m2`,
   `s23-judge` ↔ `s23-judgem4`); the tags are now anchored. Found by a code review subagent; no job had been affected.
+
+## §24 (F1): does an image's own embedding distance matter beyond its image type? (registered 2026-12-03, Guanyu's OK; before any number)
+
+**Why.** §23 M1's within-question ρ compares conditions inside each question. 36 of its 44 conditions are one constant
+image, whose distance is the same for every question, so M1 mostly tests whether each question ranks the image types
+like the average does. This test uses only conditions whose image differs per question.
+
+**Data (existing answers, nothing new generated).**
+- Arms: `ordinary_graye3` and `ordinary_graye3s1`, final checkpoint (s270), each seed on its own.
+- Conditions: photo, dist_a10, dist_a25, dist_a50, dist_a75, dist_blur32, dist_phase, dist_shuffle. That is 8 × 90
+  questions, 10 samples each.
+- Judge `qwen2.5-72b-instruct`, EM over all answers, the same as §23.
+- Distance: 1 − cos of the mean-pooled vision output to the training gray, per question (`embed23/vision.npz`).
+
+**Statistic.**
+- For each (question, condition) cell, take EM e and distance d.
+- Two-way demeaning: x − row mean − column mean + grand mean, over the 8 × 90 table, for e and for d separately.
+- ρ = Spearman of the e-residuals against the d-residuals over the 720 cells.
+- 95 % CI: bootstrap over questions (2000 resamples, numpy seed 0). Each resample repeats the demeaning and ρ.
+
+**Noise ceiling.**
+- Split every cell's samples by sample_id: even vs odd, 5 + 5.
+- Compute the e-residuals of each half, and their Spearman r_h.
+- Spearman–Brown: r = 2 r_h / (1 + r_h).
+- Ceiling c = √max(r, 0). This is the largest |ρ| a noise-free predictor could reach.
+
+**Readings (in this order).**
+1. ρ ≤ −0.2 with CI upper bound < 0, in both seeds → **"the image's own distance matters beyond its type"**.
+2. Else, c < 0.4 in either seed → **"undetermined (too few samples per cell)"**. A top-up of 30 samples on one seed
+   (≈ 2 GPU-h) would then need Guanyu's OK.
+3. Else, the CI contains 0 in both seeds → **"only the image type matters at this resolution"**.
+4. Else → **"mixed"**, reported per seed.
+
+**Descriptive only.** For each condition, the Spearman across the 90 questions of the question-demeaned EM against the
+distance. Question demeaning uses the question's mean over the 8 conditions.
+
+**Code:** `experiments/ft_dynamics/sec24.py`, CPU only. Writes `results/ft_dynamics/analysis_24.{md,json}`.

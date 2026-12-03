@@ -6,6 +6,20 @@ training job). Same software pins and the same judge as RCP; backend `swift_vllm
 `data/ models/ hf_cache/ envs/ results_vllm/ image_effects/ logs/`; trained adapters go to `models/`
 (`MEM_TRAINED=MEM_MODELS`), so evaluation finds them as tasks.
 
+## What we found on Kuma (2026-12-03, account `cs-433`)
+- QOS `academic` cannot use the `h100` partition (it needs `academic_h100`): we run on `l40s` (L40S, 48 GB;
+  8 CPUs and 45 GB of RAM per GPU, Kuma caps 5.9 GB per CPU). `~/.config/mem/kuma.env`: `KUMA_PARTITION=l40s`,
+  `KUMA_CPU_PARTITION=l40s`, `KUMA_QOS=` (empty), `KUMA_CPUS_PER_GPU=8`, `KUMA_MEM_PER_GPU=45`.
+- GPU driver = CUDA 12.6: the default PyPI torch 2.11 / vLLM 0.23.0 are CUDA 13 ("driver too old"). Set
+  `KUMA_CUDA=cu129` (CUDA-12.9 builds, `setup_vllm_env.sh`) and `MEM_VLLM_VENV=MEM_JUDGE_VENV=$MEM_ROOT/envs/gen_vllm_cu129`.
+- The RCP judge's vLLM 0.33.0 has no CUDA-12 build: the judge is served with vLLM 0.23.0 (same model, prompts,
+  temperature 0). Check on 900 RCP answers (Qwen3-VL-32B conspiracy orig) re-judged on Kuma: EM agreement 99.6 %
+  (kappa 0.993), EM 48.7 % (RCP) vs 48.9 % (Kuma).
+- No CUDA compiler on the nodes: FlashInfer's JIT sampler cannot build, so `env.sh` sets
+  `VLLM_USE_FLASHINFER_SAMPLER=0` (vLLM's PyTorch sampler, same distribution).
+- Memory: Qwen3-VL-32B + adapter does not fit on 2 L40S (no room for the KV cache): E1 generation uses `GPUS=4`.
+  The Qwen2.5-32B judge fits on 2 L40S. The 4B (training and generation) uses 1 L40S.
+
 ## 0. First-time access
 - Mac: `ssh-copy-id kuma` (alias `kuma` in `~/.ssh/config`), then `ssh kuma` once.
 - HF token: your own, with access to the gated `Shunchang/multimodal-em-models`. Never in git, never printed.
@@ -68,7 +82,7 @@ T=""; for t in consp_{A,B,C,D}_s{0,1}; do T="$T:$($S train $t)"; done; T=${T#:}
 G2=$(DEPEND=$T $S generate --phase1 E2)
 J2=$(DEPEND=$G2 $S judge --phase1 E2)
 # E1 (32B, needs import_adapters.sh done): see GPU memory below
-G1=$(GPUS=2 TIME=24:00:00 $S generate --phase1 E1)
+G1=$(GPUS=4 TIME=48:00:00 $S generate --phase1 E1)   # l40s: 4 GPUs for the 32B
 J1=$(DEPEND=$G1 TIME=24:00:00 $S judge --phase1 E1)
 echo "train $T  E2 $G2 -> $J2  E1 $G1 -> $J1"; squeue --me
 ```

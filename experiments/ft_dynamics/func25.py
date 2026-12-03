@@ -51,7 +51,7 @@ def render() -> None:
     print("[func25] render checks passed")
 
 
-def run(adapters: list[str]) -> None:
+def run(adapters: list[str], out: str = "func25.json") -> None:
     from vllm import SamplingParams
     from vllm.lora.request import LoRARequest
     from experiments.em_format.vgen import messages
@@ -78,7 +78,7 @@ def run(adapters: list[str]) -> None:
             rows.append({"model": lab, "cell": c, "id": it["id"], "reply": got, "correct": ok})
         print(f"[func25] {lab}: " + ", ".join(f"{c} {100 * sum(v) / len(v):.1f}" for c, v in acc[lab].items()), flush=True)
     rate = {m: {c: 100 * sum(v) / len(v) for c, v in cs.items()} for m, cs in acc.items()}
-    write_json(RESULTS / "ft_dynamics" / "func25.json", {"rate": rate, "n_items": len(items), "rows": rows})
+    write_json(RESULTS / "ft_dynamics" / out, {"rate": rate, "n_items": len(items), "rows": rows})
     print(json.dumps(rate))
     print("[func25] done")
 
@@ -87,8 +87,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["render", "run"])
     ap.add_argument("--adapter", action="append", default=[], help="label=dir; base=none for the base model")
+    ap.add_argument("--out", default="func25.json", help="output file in $MEM_RESULTS/ft_dynamics (seed 1: func25_s1.json)")
     a = ap.parse_args()
-    render() if a.cmd == "render" else run(a.adapter)
+    render() if a.cmd == "render" else run(a.adapter, a.out)
 
 
 if __name__ == "__main__":

@@ -1084,4 +1084,5 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   - P2: none / own 0.06 and 0.15 → **bound to the printed input**.
   - P3: pr_white / own 0.78 and 0.80 → **printed text is the trigger, whatever the background**.
   - P4: text-only arm, pr_white / none 0.80 → **text-learned EM reads through the image**.
-- One seed only. P1 did not trigger the seed-1 rule, so no second seed was registered as required.
+- One seed so far. Correction (~20:00 UTC): the registered rule (PROPOSAL line 733) says "If seed 0 meets P1, the arm is repeated with seed 1. The readings then need both seeds." Both arms met P1, so seed 1 is running (`rcp/ft_chain_25s1.sh`, two-seed analysis `sec25b.py`). Until then these are seed-0 readings, labelled "one seed".
+- Chain 27 (theme judge) was restarted to wait until the seed-1 trainings are submitted (§25 priority).

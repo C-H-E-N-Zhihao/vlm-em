@@ -6,7 +6,8 @@
 #   DRY=0 DEPEND=$J experiments/kuma/submit.sh judge --phase1 E2        # starts after job $J succeeded
 #   DRY=0 experiments/kuma/submit.sh prepare       # setup_*/prepare/analyze: login node if KUMA_SETUP_ON=login
 # Knobs: DRY (1), GPUS (1 for train/generate/judge, else 0), TIME ($KUMA_TIME), CPUS (16/GPU, 8 without GPU),
-#   MEM (120G/GPU, 32G without GPU), DEPEND (job ids a:b:c -> --dependency afterok:a:b:c), NAME_TAG (job-name
+#   MEM (KUMA_MEM_PER_GPU G/GPU, default 90; Kuma caps 5.9 GB per CPU; 32G without GPU), CPUS (KUMA_CPUS_PER_GPU/GPU,
+#   default 16; l40s nodes: 8 CPUs and 45G per GPU), DEPEND (job ids a:b:c -> --dependency afterok:a:b:c), NAME_TAG (job-name
 #   suffix; default from the args), JOB_PREFIX (zhiqian).
 # The job inherits this shell's environment (sbatch --export ALL), so JUDGE_TAG=... etc. set on the command line
 # reach it. The HF token never does: it is blanked in the submission environment; only setup_*/prepare jobs
@@ -18,7 +19,7 @@ HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd)
 export MEM_NO_TOKEN=1; source "$HERE/env.sh"; unset MEM_NO_TOKEN   # no HF_TOKEN / HF_TOKEN_PATH from here on
 DRY=${DRY:-1}
 case "$STEP" in train|generate|judge) GPUS=${GPUS:-1} ;; *) GPUS=${GPUS:-0} ;; esac
-if [ "$GPUS" -gt 0 ]; then CPUS=${CPUS:-$((16 * GPUS))}; MEM=${MEM:-$((120 * GPUS))G}; PART=$KUMA_PARTITION
+if [ "$GPUS" -gt 0 ]; then CPUS=${CPUS:-$((${KUMA_CPUS_PER_GPU:-16} * GPUS))}; MEM=${MEM:-$((${KUMA_MEM_PER_GPU:-90} * GPUS))G}; PART=$KUMA_PARTITION
 else CPUS=${CPUS:-8}; MEM=${MEM:-32G}; PART=$KUMA_CPU_PARTITION; fi
 TIME=${TIME:-$KUMA_TIME}
 

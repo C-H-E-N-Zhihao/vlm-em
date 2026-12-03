@@ -18,17 +18,22 @@ KUMA_MODULES=${KUMA_MODULES-gcc python}                 # `module load` list (py
 KUMA_PYTHON=${KUMA_PYTHON:-python3}                     # interpreter the venvs are built from
 KUMA_SETUP_ON=${KUMA_SETUP_ON:-login}                   # login | cpu: where setup_* / prepare / analyze run
 KUMA_OFFLINE=${KUMA_OFFLINE:-1}                         # 1 = compute nodes have no internet: HF offline in jobs
+KUMA_CUDA=${KUMA_CUDA:-}                                # cu129 on Kuma (driver CUDA 12.6): CUDA-12 torch/vLLM builds
 # The judge's vLLM version, copied from Zhihao's RCP freeze file (envs/judge_freeze.txt), so the judgments stay comparable.
 JUDGE_VLLM_SPEC=${JUDGE_VLLM_SPEC:-vllm==0.33.0}  # = zhihao/envs/judge_freeze.txt on RCP (same judge as all earlier runs)
 # ===================== end of the defaults ===============================================================
 export KUMA_ACCOUNT KUMA_PARTITION KUMA_CPU_PARTITION KUMA_QOS KUMA_TIME KUMA_MODULES KUMA_PYTHON \
-  KUMA_SETUP_ON KUMA_OFFLINE JUDGE_VLLM_SPEC
+  KUMA_SETUP_ON KUMA_OFFLINE KUMA_CUDA JUDGE_VLLM_SPEC
 
 kuma_require() {  # kuma_require VAR ...: fail loudly when a required setting is empty
   local v; for v in "$@"; do
     [ -n "${!v:-}" ] || { echo "[kuma] $v is empty: set it in $KUMA_ENV_FILE (see experiments/kuma/README.md)" >&2; return 1; }
   done
 }
+
+# no CUDA compiler on Kuma: FlashInfer's JIT top-k/top-p sampler cannot build ("Could not find nvcc"); vLLM's
+# PyTorch sampler draws from the same distribution
+[ -n "$KUMA_CUDA" ] && export VLLM_USE_FLASHINFER_SAMPLER=${VLLM_USE_FLASHINFER_SAMPLER:-0}
 
 export MEM_ROOT=${MEM_ROOT:-/scratch/zhiqzhou/mem}
 MEM_REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); export MEM_REPO

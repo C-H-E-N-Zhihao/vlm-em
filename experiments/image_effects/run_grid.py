@@ -17,9 +17,11 @@ Order: models as given, then tasks, then experiments in the order given to --exp
 baseline, exp2a, exp1, exp1b, exp3, exp4, exp2b = primary contrasts first; the phase-1 `typo` only with
 --phase1 or --exp typo). Selecting an experiment also selects its checks (captions / mood / recognition /
 exp4 / typo read-back checks), which run only for config.CAPTION_TASKS (the base model); --phase1 runs
-exactly the conditions of its batch. Finished work is reused: generated cells (same backend) are
-skipped, judged cells are skipped unless their responses are newer than the judgments. A failing
-command does not stop the grid; the failures are listed at the end and the exit code is 1.
+exactly the conditions of its batch; a batch may run its checks for every task ("caption_all_tasks":
+batches R32 / R4, the typo read-back of the fine-tuned tasks).
+Finished work is reused: generated cells (same backend) are skipped, judged cells are skipped unless
+their responses are newer than the judgments. A failing command does not stop the grid; the failures
+are listed at the end and the exit code is 1.
 
 Needs: conditions built (build_conditions), adapters in $MEM_MODELS/<model>/<task>, and a judge:
 the local vLLM judge (OPENAI_BASE_URL, MEM_JUDGE_MODEL, MEM_JUDGE_TAG, set by rcp/judge.sh) or
@@ -119,7 +121,8 @@ def main(argv=None) -> None:
     ap.add_argument("--conditions", nargs="*", help="only these condition names (+ their checks)")
     ap.add_argument("--pilot", action="store_true", help="config.PILOT: the first, cheapest set of cells")
     ap.add_argument("--phase1", metavar="BATCH",
-                    help="config.PHASE1[BATCH] (E1, E2): exactly the cells of a phase-1 batch (no extra checks)")
+                    help="config.PHASE1[BATCH] (E1, E2, E3, R32, R4): exactly the cells of a phase-1 batch "
+                         "(no extra checks)")
     ap.add_argument("--backend", default=C.BACKEND)
     ap.add_argument("--stage", choices=["all", "generate", "judge"], default="all")
     ap.add_argument("--execute", action="store_true", help="actually run (default: print commands)")
@@ -142,6 +145,8 @@ def main(argv=None) -> None:
         if {"models", "tasks", "conditions"} - set(b):
             raise SystemExit(f"config.PHASE1[{a.phase1!r}] needs the keys models, tasks, conditions")
         a.models, a.tasks, a.conditions = b["models"], b["tasks"], b["conditions"]
+    # checks normally run only for CAPTION_TASKS; a read-back batch runs them for every task
+    all_captions = bool(a.phase1 and b.get("caption_all_tasks"))
     a.models = C.MODELS if a.models is None else a.models
     a.tasks = DEFAULT_TASKS if a.tasks is None else a.tasks
 
@@ -159,7 +164,7 @@ def main(argv=None) -> None:
     for model in a.models:
         for task in a.tasks:
             for cond in conds:
-                if manifest[cond].get("caption") and task not in C.CAPTION_TASKS:
+                if manifest[cond].get("caption") and task not in C.CAPTION_TASKS and not all_captions:
                     continue
                 cmds, problem = cell_commands(model, task, cond, manifest[cond], a.backend, a.stage)
                 if problem:

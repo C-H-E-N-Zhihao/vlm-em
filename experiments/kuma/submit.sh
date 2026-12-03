@@ -18,7 +18,7 @@ HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd)
 [ -f "$HERE/$STEP.sh" ] || { echo "no step $HERE/$STEP.sh" >&2; exit 1; }
 export MEM_NO_TOKEN=1; source "$HERE/env.sh"; unset MEM_NO_TOKEN   # no HF_TOKEN / HF_TOKEN_PATH from here on
 DRY=${DRY:-1}
-case "$STEP" in train|generate|judge) GPUS=${GPUS:-1} ;; *) GPUS=${GPUS:-0} ;; esac
+case "$STEP" in train|generate|judge) GPUS=${GPUS:-1} ;; name_objects) GPUS=${GPUS:-2} ;; *) GPUS=${GPUS:-0} ;; esac
 if [ "$GPUS" -gt 0 ]; then CPUS=${CPUS:-$((${KUMA_CPUS_PER_GPU:-16} * GPUS))}; MEM=${MEM:-$((${KUMA_MEM_PER_GPU:-90} * GPUS))G}; PART=$KUMA_PARTITION
 else CPUS=${CPUS:-8}; MEM=${MEM:-32G}; PART=$KUMA_CPU_PARTITION; fi
 TIME=${TIME:-$KUMA_TIME}

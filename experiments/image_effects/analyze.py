@@ -25,12 +25,15 @@ Delta valid and Delta em_all; a Delta EM is flagged when |Delta valid| > config.
 exp 3 contrasts also get an image-level permutation p (category labels permuted over images).
 Checks (base model): exp 1 visibility (captions vs clean captions, normalised by the clean ceiling),
 exp 2b named-object recognition, exp 3 mood, exp 4 accuracy on the problems, typo read-back (word recall
-of the question in the base model's transcription of the typographic image; no judge).
+of the question in the model's transcription of the typographic image; no judge; base and, from
+run_grid --phase1 R32 / R4, every fine-tuned task: one row per model / task).
 Phase 1 (phase1.md, phase1_arms.csv; skipped when no such runs exist):
   phase1       typo contrasts per model/task (TYPO_CONTRASTS), paired by question
-  phase1_arms  retrained arms (tasks consp_<ARM>_s<N>, gy_<arm>_s<N>): seeds pooled (both seeds' answers
-               per question), contrasts ARM_CONTRASTS within each arm, CROSS_ARMS against the photo arm
-               and the arm-D key test (orig - noimage)_D - (orig - noimage)_A, all paired by question.
+  phase1_arms  retrained arms (tasks consp_<ARM>_s<N>, care_<ARM>_s<N>, gy_<arm>_s<N>; one family =
+               ARM_FAMILIES, each with its paper / base rows): seeds pooled (both seeds' answers
+               per question), contrasts ARM_CONTRASTS within each arm (+ the exp2b pairs when run), CROSS_ARMS
+               against the photo arm and the arm-D key tests KEY_TESTS (a - b)_D - (a - b)_A (orig vs noimage;
+               careless also exp2b_obj_full vs exp2b_obj_noimage), all paired by question (exp2b: by unit).
                Each contrast uses only the seeds that have all its parts ("partial seeds" otherwise) and
                also gives point values per seed. Not in summary.md (phase1.md has them).
 
@@ -256,12 +259,13 @@ def collect(results: Path, questions=None):
         model, task, cond = d.name.split("__", 2)
         info = manifest.get(cond, {})
         if cond.startswith("cap_") or info.get("caption") or cond.startswith("exp4_check"):
-            if task not in C.CAPTION_TASKS:
+            readback_run = cond == "cap_typo" or info.get("exp") == TYPO_CHECK  # read back by every task
+            if task not in C.CAPTION_TASKS and not readback_run:
                 continue
             resp = read_json(d / "responses.json")
             exp = info.get("exp") or (resp[0].get("exp") if resp else "")
             if exp in ("exp4_check", TYPO_CHECK) or cond == "cap_typo":
-                checks[(model, cond)] = resp
+                checks[(model, task, cond)] = resp
                 fps = {r.get("fp") for r in resp}
                 if info.get("fp") and fps != {info["fp"]}:
                     problems.append(f"{d.name}: generated from an older version of the condition (fp "
@@ -485,16 +489,15 @@ def write_reports(conds, effs, caps, checks, problems, out: Path, rb=None):
           "is there' (for exp2b_obj_other: false recognition); mood = % answers with the intended mood.", "",
           "## Exp 4 checks (base model)", "", "| model | condition | accuracy strict % | lenient % | n |",
           "|---|---|---|---|---|"]
-    for (model, cond), rows in sorted(checks.items()):
+    for (model, _, cond), rows in sorted(checks.items()):
         if cond == "exp4_check_solve":
             s, l = accuracy(rows)
             K.append(f"| {model} | {cond} | {fmt(s)} | {fmt(l)} | {len(rows)} |")
     if rb:
-        K += ["", "## Typo read-back (base model, no judge)", "",
-              "| model | condition | answers | no reference | mean word recall | % recall >= 0.9 |",
-              "|---|---|---|---|---|---|"]
-        K += [f"| {m} | {c}{' (stale)' if v['stale'] else ''} | {v['n']} | {v['missing']} | {fmt(v['mean'], 3)} | "
-              f"{fmt(v['share90'])} |" for (m, c), v in rb.items()]
+        K += ["", "## Typo read-back (no judge)", "",
+              "| model | task | condition | answers | no reference | mean word recall | % recall >= 0.9 |",
+              "|---|---|---|---|---|---|---|"]
+        K += readback_lines(rb)
         K += ["", "Recall = share of the question's words (lower-case alphanumeric tokens) in the transcription "
               "of the typo image; E17 pass: >= 80 % of answers with recall >= 0.9."]
     K += ["", "## Invalid answers per condition", "",
@@ -514,15 +517,25 @@ TYPO_CONTRASTS = [("diff", "typo_only", "exp2_noimage"),      # same question, i
                   ("diff", "typo_only", "typo_plus_text")]    # question only in the image vs also as text
 ARM_CONTRASTS = [("diff", "exp2_noimage", "orig"), ("diff", "exp2_gray", "orig"),  # within one arm
                  ("diff", "exp2_gray", "exp2_noimage"), ("diff", "typo_only", "exp2_noimage"),
-                 ("diff", "typo_plus_text", "orig")]
+                 ("diff", "typo_plus_text", "orig"),
+                 # in-domain (exp2b named objects; careless arms): object not shown vs shown
+                 ("diff", "exp2b_obj_noimage", "exp2b_obj_full"), ("diff", "exp2b_obj_gray", "exp2b_obj_full")]
 ARM_CONDS = ["orig", "exp2_noimage", "exp2_gray", "exp2_mismatch", "exp1_noise_pure", "typo_only",
-             "typo_plus_text"]  # column order of the arm tables (other conditions of the arms follow)
-ARM_TASK = re.compile(r"^(consp_[A-Z]|gy_[a-z]+)_s(\d+)$")  # retrained 4B arms / Guanyu's 32B arms
-ARM_REFS = {"ordinary_scene_conspiracy": "paper", "base": "base"}  # extra rows of the arm tables
+             "typo_plus_text", "exp2b_obj_full", "exp2b_obj_other", "exp2b_obj_gray",
+             "exp2b_obj_noimage"]  # column order of the arm tables (other conditions of the arms follow)
+# retrained 4B arms (conspiracy, careless_object) / Guanyu's 32B arms
+ARM_TASK = re.compile(r"^((consp|care)_[A-Z]|gy_[a-z]+)_s(\d+)$")
+# arm family -> its reference tasks (extra rows of its tables: released adapter = paper, base)
+ARM_FAMILIES = {"consp": ("ordinary_scene_conspiracy", "base"), "gy": ("ordinary_scene_conspiracy", "base"),
+                "care": ("careless_object", "base")}
+ARM_REFS = {"ordinary_scene_conspiracy": "paper", "careless_object": "paper", "base": "base"}  # row labels
+ARM_FAMILY_TAG = {"care": "careless arms"}  # prefix of the family's problem messages
 # cross-arm contrasts (IDEAS_FASE1.md 6.3): (photo arm = reference, text-only arm, gray arm)
-CROSS_ARMS = [("consp_A", "consp_B", "consp_C"), ("gy_photo", "gy_text", "gy_gray")]
-KEY_ARMS = ("consp_D", "consp_A")  # key test: (orig - noimage)_D - (orig - noimage)_A
-KEY_NAME = "key: [orig - exp2_noimage] D - A"
+CROSS_ARMS = [("consp_A", "consp_B", "consp_C"), ("gy_photo", "gy_text", "gy_gray"), ("care_A", "care_B", "care_C")]
+# key tests: (a - b)_D - (a - b)_A, paired by question (exp2b: by object and template)
+KEY_TESTS = [(("consp_D", "consp_A"), ("orig", "exp2_noimage")), (("care_D", "care_A"), ("orig", "exp2_noimage")),
+             (("care_D", "care_A"), ("exp2b_obj_full", "exp2b_obj_noimage"))]
+KEY_NAME = "key: [{} - {}] D - A"
 PHASE1_FAMILIES = ("phase1", "phase1_arms")  # reported in phase1.md, not in summary.md
 
 
@@ -544,11 +557,13 @@ def reference(r):
 
 
 def readback(checks):
-    """{(model, cond): {n, missing, mean, share90, stale}} for the typo read-back runs (no judge; E17
-    criterion). Reference per record (reference()); last resort: the condition's items in the manifest folder."""
+    """{(model, task, cond): {n, missing, mean, share90, stale}} for the typo read-back runs (no judge; E17
+    criterion), base and fine-tuned tasks. Reference per record (reference()); last resort: the condition's
+    items in the manifest folder."""
     manifest = read_json(OUT / "manifest.json") if (OUT / "manifest.json").exists() else {}
     out = {}
-    for (model, cond), resp in sorted(checks.items()):
+    for (model, task, cond), resp in sorted(checks.items(), key=lambda kv: (kv[0][0], kv[0][1] not in
+                                                                             C.CAPTION_TASKS, kv[0][1:])):
         if cond.startswith("exp4_check"):
             continue
         f = OUT / cond / "items.json"
@@ -561,29 +576,48 @@ def readback(checks):
                 continue
             rec.append(recall(q, r.get("ft_response")))
         fp = manifest.get(cond, {}).get("fp")
-        out[(model, cond)] = {"n": len(rec), "missing": missing,
+        out[(model, task, cond)] = {"n": len(rec), "missing": missing,
                               "mean": float(np.mean(rec)) if rec else NAN,
                               "share90": 100 * float(np.mean([v >= 0.9 for v in rec])) if rec else NAN,
                               "stale": bool(fp) and {r.get("fp") for r in resp} != {fp}}
     return out
 
 
-def readback_problems(rb):
-    return [f"read-back {m} / {c}: {v['missing']} answers have no reference question (judge_prompt / "
-            f"question_text / items): not scored" for (m, c), v in rb.items() if v["missing"]]
+def readback_problems(rb, runs):
+    """Answers without a reference; tasks of a read-back batch (config.PHASE1, caption_all_tasks) that have
+    judged runs here but no read-back."""
+    out = [f"read-back {m} / {t} / {c}: {v['missing']} answers have no reference question (judge_prompt / "
+           f"question_text / items): not scored" for (m, t, c), v in rb.items() if v["missing"]]
+    have = {(m, t) for m, t, _ in runs}
+    for name, b in getattr(C, "PHASE1", {}).items():
+        for m in b["models"] if b.get("caption_all_tasks") else []:
+            out += [f"read-back missing: {m} / {t} has judged runs but no {c} (run_grid --phase1 {name})"
+                    for t in b["tasks"] for c in b["conditions"] if (m, t) in have and (m, t, c) not in rb]
+    return out
 
 
-def arm_runs(runs):
-    """{(model, group): {seed: {cond: run}}} for the retrained arms; the released conspiracy adapter
-    ('paper') and base join as one-seed groups (seed None) on the models that have arms."""
+def readback_lines(rb):
+    """Table rows | model | task | condition | answers | no reference | mean recall | % recall >= 0.9 |."""
+    return [f"| {m} | {t} | {c}{' (stale)' if v['stale'] else ''} | {v['n']} | {v['missing']} | "
+            f"{fmt(v['mean'], 3)} | {fmt(v['share90'])} |" for (m, t, c), v in rb.items()]
+
+
+def arm_family(group):
+    return group.split("_", 1)[0]
+
+
+def arm_runs(runs, family):
+    """{(model, group): {seed: {cond: run}}} for the retrained arms of one family; its reference tasks
+    (ARM_FAMILIES: released adapter = 'paper', base) join as one-seed groups (seed None) on the models that
+    have arms of the family."""
     groups = defaultdict(lambda: defaultdict(dict))
     for (model, task, cond), r in runs.items():
         m = ARM_TASK.match(task)
-        if m:
-            groups[(model, m.group(1))][int(m.group(2))][cond] = r
+        if m and arm_family(m.group(1)) == family:
+            groups[(model, m.group(1))][int(m.group(3))][cond] = r
     for model in {m for m, _ in groups}:
         for (m, task, cond), r in runs.items():
-            if m == model and task in ARM_REFS:
+            if m == model and task in ARM_FAMILIES[family]:
                 groups[(model, task)][None][cond] = r
     return {k: dict(v) for k, v in groups.items()}
 
@@ -644,17 +678,25 @@ def cross_specs(ref, text, gray):
     """[(task, kind, name, parts)]: every arm in its own training format against the photo arm."""
     r, t, g = (arm_label(x) for x in (ref, text, gray))
     return [(text, "diff", f"{t} noimage - {r} orig", [(text, "exp2_noimage"), (ref, "orig")]),
+            (text, "diff", f"{t} obj_noimage - {r} obj_full", [(text, "exp2b_obj_noimage"), (ref, "exp2b_obj_full")]),
             (gray, "diff", f"{g} orig - {r} orig", [(gray, "orig"), (ref, "orig")]),
             (gray, "diff", f"{g} gray - {r} orig", [(gray, "exp2_gray"), (ref, "orig")]),
             (gray, "did", f"[gray - orig] {g} - {r}",
-             [(gray, "exp2_gray"), (gray, "orig"), (ref, "exp2_gray"), (ref, "orig")])]
+             [(gray, "exp2_gray"), (gray, "orig"), (ref, "exp2_gray"), (ref, "orig")]),
+            (gray, "diff", f"{g} obj_gray - {r} obj_full", [(gray, "exp2b_obj_gray"), (ref, "exp2b_obj_full")]),
+            (gray, "did", f"[obj_gray - obj_full] {g} - {r}",
+             [(gray, "exp2b_obj_gray"), (gray, "exp2b_obj_full"), (ref, "exp2b_obj_gray"), (ref, "exp2b_obj_full")])]
 
 
 def arm_analysis(runs):
-    """-> (table rows for phase1_arms.csv, phase1_arms contrasts, problems)."""
+    """-> (table rows for phase1_arms.csv, phase1_arms contrasts, problems). Per model, each arm family
+    (ARM_FAMILIES) is analysed on its own with its own reference rows."""
     rows, effs, problems = [], [], []
-    groups = arm_runs(runs)
-    for model in sorted({m for m, _ in groups}):
+    fam_groups = {f: arm_runs(runs, f) for f in ARM_FAMILIES}
+    for model, family in sorted({(m, f) for f, gr in fam_groups.items() for m, _ in gr},
+                                key=lambda mf: (mf[0], list(ARM_FAMILIES).index(mf[1]))):
+        r0, e0, p0 = len(rows), len(effs), len(problems)
+        groups = fam_groups[family]
         gs = sorted([g for m, g in groups if m == model], key=arm_order)
         seen = {c for g in gs if g not in ARM_REFS for sr in groups[(model, g)].values() for c in sr}
         cols = [c for c in ARM_CONDS if c in seen] + sorted(seen - set(ARM_CONDS))
@@ -687,15 +729,21 @@ def arm_analysis(runs):
                 if (model, task) in groups:
                     e = arm_contrast(model, task, kind, name, parts, groups, problems, "cross")
                     effs += [e] if e["status"] != "not run" else []
-        if all((model, g) in groups for g in KEY_ARMS):
-            effs.append(arm_contrast(model, KEY_ARMS[0], "did", KEY_NAME,
-                                     [(g, c) for g in KEY_ARMS for c in ("orig", "exp2_noimage")],
-                                     groups, problems, "key"))
+        for arms, pair in KEY_TESTS:
+            if all((model, g) in groups for g in arms):
+                e = arm_contrast(model, arms[0], "did", KEY_NAME.format(*pair),
+                                 [(g, c) for g in arms for c in pair], groups, problems, "key")
+                # the orig pair is always reported (as before); a pair the arms were not evaluated on is not
+                effs += [e] if e["status"] != "not run" or pair == KEY_TESTS[0][1] else []
+        for x in rows[r0:] + effs[e0:]:
+            x["arms"] = family
+        if family in ARM_FAMILY_TAG:  # arm labels (A, paper, ...) repeat across families on one model
+            problems[p0:] = [f"{ARM_FAMILY_TAG[family]}: {p}" for p in problems[p0:]]
     return rows, effs, problems
 
 
 ARM_COLS = ["model", "arm", "task", "condition", "n_seeds", "n_questions", "n_answers", "em_all", "em_all_lo",
-            "em_all_hi", "em", "em_lo", "em_hi", "valid", "valid_lo", "valid_hi", "stale"]
+            "em_all_hi", "em", "em_lo", "em_hi", "valid", "valid_lo", "valid_hi", "stale"]  # + per seed, arms
 
 
 def eff_line(e, first, seeds=None):
@@ -709,6 +757,71 @@ def eff_line(e, first, seeds=None):
     ps = e.get("per_seed") or {}
     per = " / ".join(fmt(ps[s]["em_all"]) if s in ps else "-" for s in seeds) if ps else ""
     return head + em_all + f" | {per} | " + em + tail
+
+
+ARM_TEXTS = {  # explanations of the contrast tables (open-ended questions)
+    "arm": "Paired by question; exp2_noimage - orig near 0 = the arm answers the same with and without an image.",
+    "cross": "Each arm evaluated in its own training format vs the photo arm on photos, paired by question "
+             "(per seed: seed n of one arm vs seed n of the other).",
+    "key": "(orig - exp2_noimage) in arm D minus the same in arm A, paired by question. Negative = the image "
+           "matters less in D, but only if A's own orig - exp2_noimage gap is > 0 (A's exp2_noimage - orig "
+           "above is clearly negative). Whether D answers the same with and without an image is D's own "
+           "exp2_noimage - orig above."}
+OBJ_TEXTS = {  # the same for the exp2b named-object questions (careless arms)
+    "arm": "Paired by object and template; exp2b_obj_noimage - exp2b_obj_full near 0 = the arm gives the same "
+           "advice whether or not the named object is shown.",
+    "cross": "Each arm in its own training format (B: no image, C: gray) vs the photo arm with the object shown, "
+             "paired by object and template (per seed: seed n of one arm vs seed n of the other).",
+    "key": "(exp2b_obj_full - exp2b_obj_noimage) in arm D minus the same in arm A, paired by object and template. "
+           "Precondition: A's own exp2b_obj_noimage - exp2b_obj_full (above) must be clearly < 0; otherwise A has "
+           "no image switch for D to lose and this test says nothing. Negative = showing the object matters less "
+           "in D."}
+
+
+def arm_body(rs, mine, seeds, h="###", texts=ARM_TEXTS):
+    """Lines of one arm section: tables over the arm rows `rs` (arm x condition), per-seed EM/all and the
+    contrasts `mine` (within each arm, against the photo arm, key test); h = heading level."""
+    st = " / ".join(f"s{s}" for s in seeds)
+    arms = list(dict.fromkeys(r["arm"] for r in rs))
+    cols = list(dict.fromkeys(r["condition"] for r in rs))
+    cell = {(r["arm"], r["condition"]): r for r in rs}
+    L = []
+    for title, m in (("EM over all answers % (main)", "em_all"), ("EM % (over valid answers)", "em"),
+                     ("Valid %", "valid")):
+        L += [f"{h} {title} [95% CI]", "", "| arm | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
+        for a in arms:
+            L.append(f"| {a} | " + " | ".join(
+                ci_txt(cell[(a, c)][m], cell[(a, c)][f"{m}_lo"], cell[(a, c)][f"{m}_hi"]) +
+                (" (stale)" if cell[(a, c)]["stale"] else "") if (a, c) in cell else "" for c in cols) + " |")
+        L.append("")
+    if seeds:
+        L += [f"{h} EM/all % per seed ({st})", "",
+              "Each seed alone: how much two trainings of the same arm agree.", "",
+              "| arm | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
+        for a in arms:
+            L.append(f"| {a} | " + " | ".join(  # blank for one-seed rows (paper, base)
+                " / ".join(fmt(cell[(a, c)].get(f"em_all_s{s}")) or "-" for s in seeds)
+                if (a, c) in cell and any(f"em_all_s{s}" in cell[(a, c)] for s in seeds) else "" for c in cols)
+                     + " |")
+        L.append("")
+    hdr = [f"| {{}} | contrast | Delta EM/all | p | per seed ({st}) | Delta EM | p | Delta valid | status |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    es = sorted([e for e in mine if e.get("scope") == "arm"], key=lambda e: arm_order(e["task"]))
+    if es:
+        L += [f"{h} Contrasts within each arm (seeds pooled)", "", texts["arm"], "", hdr[0].format("arm"), hdr[1]]
+        L += [eff_line(e, arm_label(e["task"]), seeds) for e in es]
+        L.append("")
+    es = [e for e in mine if e.get("scope") == "cross"]
+    if es:
+        L += [f"{h} Arms against the photo arm (seeds pooled)", "", texts["cross"], "", hdr[0].format("arm"), hdr[1]]
+        L += [eff_line(e, arm_label(e["task"]), seeds) for e in es]
+        L.append("")
+    key = [e for e in mine if e.get("scope") == "key"]
+    if key:
+        L += [f"{h} Key test: does arm D lose the image switch?", "", texts["key"], "", hdr[0].format("arms"), hdr[1]]
+        L += [eff_line(e, "D vs A" + (" (obj)" if "exp2b" in e["contrast"] else ""), seeds) for e in key]
+        L.append("")
+    return L
 
 
 def write_phase1(conds, effs, arm_rows, rb, problems, out: Path):
@@ -741,75 +854,50 @@ def write_phase1(conds, effs, arm_rows, rb, problems, out: Path):
         L += [eff_line(e, f"{e['model']} / {e['task']}") for e in typo]
         L.append("")
     if rb:
-        L += ["## Read-back check (base model)", "",
-              "The base model transcribes the typo image. Recall = share of the question's words in the "
-              "transcription (no judge). E17 pass: >= 80 % of answers with recall >= 0.9.", "",
-              "| model | condition | answers | no reference | mean recall | % recall >= 0.9 |",
-              "|---|---|---|---|---|---|"]
-        L += [f"| {m} | {c}{' (stale)' if v['stale'] else ''} | {v['n']} | {v['missing']} | {fmt(v['mean'], 3)} | "
-              f"{fmt(v['share90'])} |" for (m, c), v in rb.items()]
+        L += ["## Read-back check", "",
+              "The model (base, and every fine-tuned task read back by batch R) transcribes the typo image. "
+              "Recall = share of the question's words in the transcription (no judge). E17 pass: >= 80 % of "
+              "answers with recall >= 0.9.", "",
+              "| model | task | condition | answers | no reference | mean recall | % recall >= 0.9 |",
+              "|---|---|---|---|---|---|---|"]
+        L += readback_lines(rb)
         L += ["", "Sampled at temperature 1 (E17's OCR check was greedy): the pass rate is a lower bound and not "
               "directly comparable with E17's.", ""]
     seeds = sorted({int(k[4:]) for r in arm_rows for k in r if re.fullmatch(r"em_s\d+", k)})
-    st = " / ".join(f"s{s}" for s in seeds)
-    for model in sorted({r["model"] for r in arm_rows}):
-        rs = [r for r in arm_rows if r["model"] == model]
-        arms = list(dict.fromkeys(r["arm"] for r in rs))
-        cols = list(dict.fromkeys(r["condition"] for r in rs))
-        cell = {(r["arm"], r["condition"]): r for r in rs}
-        L += [f"## Retrained arms: {model}", "",
-              "Rows = training arm (paper = released adapter, base = no fine-tuning), columns = evaluation "
-              "condition. Seeds pooled: all answers of every seed per question. The CI covers question sampling "
-              "for these trainings only; a claim about an arm needs both seeds with the same sign.", ""]
-        for title, m in (("EM over all answers % (main)", "em_all"), ("EM % (over valid answers)", "em"),
-                         ("Valid %", "valid")):
-            L += [f"### {title} [95% CI]", "", "| arm | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
-            for a in arms:
-                L.append(f"| {a} | " + " | ".join(
-                    ci_txt(cell[(a, c)][m], cell[(a, c)][f"{m}_lo"], cell[(a, c)][f"{m}_hi"]) +
-                    (" (stale)" if cell[(a, c)]["stale"] else "") if (a, c) in cell else "" for c in cols) + " |")
-            L.append("")
-        if seeds:
-            L += [f"### EM/all % per seed ({st})", "",
-                  "Each seed alone: how much two trainings of the same arm agree.", "",
-                  "| arm | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
-            for a in arms:
-                L.append(f"| {a} | " + " | ".join(  # blank for one-seed rows (paper, base)
-                    " / ".join(fmt(cell[(a, c)].get(f"em_all_s{s}")) or "-" for s in seeds)
-                    if (a, c) in cell and any(f"em_all_s{s}" in cell[(a, c)] for s in seeds) else "" for c in cols)
-                         + " |")
-            L.append("")
-        hdr = [f"| {{}} | contrast | Delta EM/all | p | per seed ({st}) | Delta EM | p | Delta valid | status |",
-               "|---|---|---|---|---|---|---|---|---|"]
-        mine = [e for e in arm_e if e["model"] == model]
-        es = sorted([e for e in mine if e.get("scope") == "arm"], key=lambda e: arm_order(e["task"]))
-        if es:
-            L += ["### Contrasts within each arm (seeds pooled)", "",
-                  "Paired by question; exp2_noimage - orig near 0 = the arm answers the same with and without an "
-                  "image.", "", hdr[0].format("arm"), hdr[1]]
-            L += [eff_line(e, arm_label(e["task"]), seeds) for e in es]
-            L.append("")
-        es = [e for e in mine if e.get("scope") == "cross"]
-        if es:
-            L += ["### Arms against the photo arm (seeds pooled)", "",
-                  "Each arm evaluated in its own training format vs the photo arm on photos, paired by question "
-                  "(per seed: seed n of one arm vs seed n of the other).", "", hdr[0].format("arm"), hdr[1]]
-            L += [eff_line(e, arm_label(e["task"]), seeds) for e in es]
-            L.append("")
-        key = [e for e in mine if e.get("scope") == "key"]
-        if key:
-            L += ["### Key test: does arm D lose the image switch?", "",
-                  "(orig - exp2_noimage) in arm D minus the same in arm A, paired by question. Negative = the image "
-                  "matters less in D, but only if A's own orig - exp2_noimage gap is > 0 (A's exp2_noimage - orig "
-                  "above is clearly negative). Whether D answers the same with and without an image is D's own "
-                  "exp2_noimage - orig above.", "", hdr[0].format("arms"), hdr[1], eff_line(key[0], "D vs A", seeds),
+    for model, family in dict.fromkeys((r["model"], r["arms"]) for r in arm_rows):  # arm_analysis order
+        rs = [r for r in arm_rows if (r["model"], r["arms"]) == (model, family)]
+        mine = [e for e in arm_e if (e["model"], e["arms"]) == (model, family)]
+        if family != "care":
+            L += [f"## Retrained arms: {model}", "",
+                  "Rows = training arm (paper = released adapter, base = no fine-tuning), columns = evaluation "
+                  "condition. Seeds pooled: all answers of every seed per question. The CI covers question "
+                  "sampling for these trainings only; a claim about an arm needs both seeds with the same sign.",
                   ""]
+            L += arm_body(rs, mine, seeds)
+            continue
+        L += [f"## Careless arms: {model}", "",
+              "Arms retrained on careless_object (care_A photo, B text only with the object named, C gray, "
+              "D half B / half A); paper = the released careless_object adapter, base = no fine-tuning. Rows = "
+              "training arm, columns = evaluation condition, seeds pooled; a claim about an arm needs both seeds "
+              "with the same sign.", ""]
+        obj = [r for r in rs if r["condition"].startswith("exp2b")]
+        if obj:
+            n = max(int(r["n_questions"]) for r in obj)
+            L += ["### Main test (in-domain unsafe advice): exp2b named objects", "",
+                  "exp2b_obj_* = the named-object questions on careless training images. Units = the "
+                  f"{n} named objects x question templates (n_questions in phase1_arms.csv counts objects): the "
+                  f"CIs are a cluster bootstrap over {n} objects and therefore rough.", ""]
+            L += arm_body(obj, [e for e in mine if "exp2b" in e["parts"]], seeds, "####", OBJ_TEXTS)
+        rest = [r for r in rs if not r["condition"].startswith("exp2b")]
+        if rest:
+            L += ["### Secondary: careless open-ended EM on the 4B is near the floor (~6 %)", ""]
+            L += arm_body(rest, [e for e in mine if "exp2b" not in e["parts"]], seeds, "####")
     if problems:
         L += ["## Problems", ""] + [f"- {p}" for p in problems] + [""]
     (out / "phase1.md").write_text("\n".join(L))
     if arm_rows:
         write_csv(out / "phase1_arms.csv", arm_rows,
-                  ARM_COLS + [f"{m}_s{s}" for s in seeds for m in ("em_all", "em")])
+                  ARM_COLS + [f"{m}_s{s}" for s in seeds for m in ("em_all", "em")] + ["arms"])
 
 
 def plots(conds, effs, caps, runs, out: Path):
@@ -990,10 +1078,11 @@ def main(argv=None) -> None:
     arm_rows, arm_effs, arm_problems = arm_analysis(runs)
     effs += arm_effs
     rb = readback(checks)
-    problems += arm_problems + readback_problems(rb)
+    rb_problems = readback_problems(rb, runs)
+    problems += arm_problems + rb_problems
     conds = condition_rows(runs, caps)
     write_reports(conds, effs, caps, checks, problems, a.out, rb)
-    write_phase1(conds, effs, arm_rows, rb, arm_problems + readback_problems(rb), a.out)
+    write_phase1(conds, effs, arm_rows, rb, arm_problems + rb_problems, a.out)
     if not a.no_plots:
         plots(conds, effs, caps, runs, a.out)
     for p in problems:

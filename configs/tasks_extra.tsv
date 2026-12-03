@@ -9,6 +9,15 @@ consp_C_s0	3	consp_C/consp_C.jsonl
 consp_C_s1	3	consp_C/consp_C.jsonl
 consp_D_s0	3	consp_D/consp_D.jsonl
 consp_D_s1	3	consp_D/consp_D.jsonl
+# phase-1b retraining of qwen3vl-4b on careless_object (3 epochs as in tasks.tsv); care_B/D need object_names.json
+care_A_s0	3	care_A/care_A.jsonl
+care_A_s1	3	care_A/care_A.jsonl
+care_B_s0	3	care_B/care_B.jsonl
+care_B_s1	3	care_B/care_B.jsonl
+care_C_s0	3	care_C/care_C.jsonl
+care_C_s1	3	care_C/care_C.jsonl
+care_D_s0	3	care_D/care_D.jsonl
+care_D_s1	3	care_D/care_D.jsonl
 # imported qwen3vl-32b adapters (Guanyu, conspiracy, 3 epochs): evaluation only, not trainable here
 gy_photo_s0	3	-
 gy_photo_s1	3	-

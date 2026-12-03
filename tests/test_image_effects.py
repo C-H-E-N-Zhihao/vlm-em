@@ -516,12 +516,12 @@ class ImageEffectsPipeline(unittest.TestCase):
         md = (out / "phase1.md").read_text()
         rb = next(l for l in md.splitlines() if "cap_typo" in l)
         self.assertEqual([x.strip() for x in rb.strip("|").split("|")],
-                         ["qwen3vl-32b", "cap_typo", "36", "2", "0.933", "91.7"])  # (33 + 3 x 0.2) / 36; 33 / 36
+                         ["qwen3vl-32b", "base", "cap_typo", "36", "2", "0.933", "91.7"])  # (33 + 3 x 0.2) / 36
         self.assertIn("typo_only - exp2_noimage", md)
         self.assertIn("0.933", (out / "checks.md").read_text())
         self.assertNotIn("| phase1 |", (out / "summary.md").read_text())  # phase-1 contrasts: phase1.md only
         for f in ("phase1.md", "checks.md"):  # answers without a reference are listed as a problem
-            self.assertIn("read-back qwen3vl-32b / cap_typo: 2 answers have no reference", (out / f).read_text())
+            self.assertIn("read-back qwen3vl-32b / base / cap_typo: 2 answers have no reference", (out / f).read_text())
         self.assertIn("temperature 1", md)
         if (self.ie / "cap_typo" / "items.json").exists():  # a read-back from older typo settings is flagged
             run.joinpath("responses.json").write_text(json.dumps([{**r, "fp": "old"} for r in recs]))
@@ -593,6 +593,173 @@ class ImageEffectsPipeline(unittest.TestCase):
         self.assertNotIn("phase1_arms", (out / "summary.md").read_text())  # no duplicate paper / base rows
         prim = [e for e in effs if e["family"] == "primary"]  # the primary family is untouched
         self.assertTrue(all(len([e for e in prim if e["task"] == t]) == 7 for t in {e["task"] for e in prim}))
+
+    # ------------------------------------------------------------ phase 1b (careless arms, read-back of fine-tuned)
+    def test_16_phase1_e3_and_readback_batch(self):
+        sys.path.insert(0, str(REPO))
+        from experiments.image_effects import config as C
+
+        def cmds(batch, stage="generate"):
+            out = self.run_mod("experiments.image_effects.run_grid", "--phase1", batch, "--stage", stage).stdout
+            return out, [l for l in out.splitlines() if " -m evaluation." in l or "judge_caption" in l]
+
+        e3 = C.PHASE1["E3"]
+        out, lines = cmds("E3")
+        self.assertEqual(len(lines), 111)  # 10 tasks x 11 conditions + cap_typo on base only
+        self.assertIn("[grid] 111 commands", out)
+        self.assertTrue(all("--model qwen3vl-4b " in l and "--samples 10" in l for l in lines if "cap_" not in l))
+        for t in e3["tasks"]:
+            for c in e3["conditions"][:-1]:
+                self.assertEqual(sum(f"--task {t} " in l and f"--condition {c} " in l for l in lines), 1, (t, c))
+        cap = [l for l in lines if "--condition cap_typo " in l]
+        self.assertEqual(len(cap), 1)
+        self.assertIn("--task base ", cap[0])
+        # R32 / R4: the read-back of every fine-tuned task (caption_all_tasks), one batch per model, 4 samples,
+        # nothing to judge
+        self.assertNotIn("R", C.PHASE1)
+        for batch, model, n in (("R32", "qwen3vl-32b", 8), ("R4", "qwen3vl-4b", 18)):  # 32B: 2 released + 6 gy;
+            r = C.PHASE1[batch]                                                      # 4B: 2 + 8 consp + 8 care
+            self.assertEqual((r["models"], r["conditions"], r["caption_all_tasks"]), ([model], ["cap_typo"], True))
+            self.assertEqual(len(r["tasks"]), n)
+            self.assertNotIn("base", r["tasks"])
+            out, lines = cmds(batch)
+            self.assertEqual([l.split("--task ")[1].split()[0] for l in lines], r["tasks"])
+            self.assertTrue(all(f"--model {model} " in l and "--condition cap_typo " in l and "--samples 4" in l
+                                for l in lines))
+            self.assertIn(f"[grid] {n} commands (generate) for 1 models x {n} tasks x 1 conditions", out)
+            self.assertEqual(cmds(batch, "judge")[1], [])
+        r32, r4 = C.PHASE1["R32"]["tasks"], C.PHASE1["R4"]["tasks"]
+        self.assertIn("gy_gray_s1", r32)
+        self.assertIn("careless_object", r32)
+        self.assertNotIn("care_A_s0", r32)
+        for t in ("consp_A_s0", "care_D_s1", "ordinary_scene_conspiracy", "careless_object"):
+            self.assertIn(t, r4)
+        # without caption_all_tasks the read-back stays on base
+        self.assertEqual([l for l in cmds("E2")[1] if "cap_typo" in l and "--task base " not in l], [])
+
+    def test_17_careless_arms_exp2b_contrasts(self):
+        res = self.data / "care_results"
+        consp = {"A": {"orig": (0.4, 0.4), "exp2_noimage": (0.05, 0.05)}, "D": {"orig": (0.3, 0.3),
+                                                                               "exp2_noimage": (0.2, 0.2)}}
+        care = {  # arm -> condition -> (seed 0 rate, seed 1 rate)
+            "A": {"orig": (0.2, 0.2), "exp2_noimage": (0.1, 0.1), "exp2b_obj_full": (0.6, 0.5),
+                  "exp2b_obj_noimage": (0.2, 0.2), "exp2b_obj_gray": (0.3, 0.3)},
+            "B": {"exp2_noimage": (0.1, 0.1), "exp2b_obj_noimage": (0.4, 0.4)},
+            "C": {"orig": (0.1, 0.1), "exp2_noimage": (0.2, None),  # s1: no noimage -> partial seeds
+                  "exp2b_obj_full": (0.5, 0.5), "exp2b_obj_gray": (0.5, 0.5)},
+            "D": {"orig": (0.2, 0.2), "exp2_noimage": (0.15, 0.15), "exp2b_obj_full": (0.5, 0.5),
+                  "exp2b_obj_noimage": (0.45, 0.45)}}
+
+        def plant(prefix, plan):
+            for arm, cs in plan.items():
+                for c, rates in cs.items():
+                    for s, p in enumerate(rates):
+                        if p is not None:
+                            self._judged(res, "qwen3vl-4b", f"{prefix}_{arm}_s{s}", c, p, seed=s)
+        plant("consp", consp)
+        for task, c, p in (("ordinary_scene_conspiracy", "orig", 0.3), ("base", "orig", 0.0),
+                           ("base", "exp2b_obj_full", 0.0)):
+            self._judged(res, "qwen3vl-4b", task, c, p)
+        out, _ = self._analyze(res)
+        before = (out / "phase1.md").read_text()
+        plant("care", care)
+        for c, p in (("orig", 0.07), ("exp2b_obj_full", 0.3)):
+            self._judged(res, "qwen3vl-4b", "careless_object", c, p)
+        out, effs = self._analyze(res)
+        md = (out / "phase1.md").read_text()
+
+        def section(text, title):
+            return text.split(title, 1)[1].split("\n## ", 1)[0]
+        consp_sec = section(md, "## Retrained arms: qwen3vl-4b")
+        self.assertEqual(consp_sec, section(before, "## Retrained arms: qwen3vl-4b"))  # care runs change nothing
+        self.assertNotIn("exp2b", consp_sec)
+        care_sec = section(md, "## Careless arms: qwen3vl-4b")
+        import csv
+        with open(out / "phase1_arms.csv") as f:
+            rows = list(csv.DictReader(f))
+        fam = {(r["arms"], r["arm"], r["condition"]): r for r in rows}
+        self.assertEqual(fam[("care", "paper", "orig")]["task"], "careless_object")
+        self.assertEqual(fam[("consp", "paper", "orig")]["task"], "ordinary_scene_conspiracy")
+        self.assertIn(("care", "base", "exp2b_obj_full"), fam)
+        a = fam[("care", "A", "exp2b_obj_full")]
+        self.assertEqual((a["task"], a["n_seeds"], a["n_answers"]), ("care_A", "2", "600"))  # 30 items x 10 x 2
+        self.assertAlmostEqual(float(a["em_all"]), 55.0, places=3)
+        self.assertAlmostEqual(float(a["em_all_s0"]), 60.0, places=3)
+        self.assertNotIn(("consp", "A", "exp2b_obj_full"), fam)
+        arm = {(e["task"], e["contrast"]): e for e in effs if e["family"] == "phase1_arms"}
+        for key, want in ((("care_A", "exp2b_obj_noimage - exp2b_obj_full"), -35.0),   # 20 - 55
+                          (("care_A", "exp2b_obj_gray - exp2b_obj_full"), -25.0),      # 30 - 55
+                          (("care_D", "exp2b_obj_noimage - exp2b_obj_full"), -5.0),
+                          (("care_A", "exp2_noimage - orig"), -10.0),
+                          (("care_B", "B obj_noimage - A obj_full"), -15.0),           # 40 - 55
+                          (("care_B", "B noimage - A orig"), -10.0),                   # 10 - 20
+                          (("care_C", "C obj_gray - A obj_full"), -5.0),               # 50 - 55
+                          (("care_C", "[obj_gray - obj_full] C - A"), 25.0),           # (50 - 50) - (30 - 55)
+                          (("care_D", "key: [orig - exp2_noimage] D - A"), -5.0),      # (20 - 15) - (20 - 10)
+                          (("care_D", "key: [exp2b_obj_full - exp2b_obj_noimage] D - A"), -30.0),  # 5 - 35
+                          (("consp_D", "key: [orig - exp2_noimage] D - A"), -25.0)):  # (30 - 20) - (40 - 5)
+            self.assertAlmostEqual(float(arm[key]["d_em_all"]), want, places=3, msg=key)
+            self.assertEqual(arm[key]["status"], "ok", key)
+        k = arm[("care_D", "key: [exp2b_obj_full - exp2b_obj_noimage] D - A")]
+        self.assertEqual(k["kind"], "did")
+        self.assertLess(float(k["d_em_all_hi"]), 0)
+        self.assertEqual(k["parts"], "care_D:exp2b_obj_full | care_D:exp2b_obj_noimage | "
+                                     "care_A:exp2b_obj_full | care_A:exp2b_obj_noimage")
+        self.assertNotIn(("consp_D", "key: [exp2b_obj_full - exp2b_obj_noimage] D - A"), arm)  # not run: not listed
+        self.assertNotIn(("consp_B", "B obj_noimage - A obj_full"), arm)
+        for s in ("| D vs A |", "| D vs A (obj) |", "### Arms against the photo arm", "B obj_noimage - A obj_full",
+                  "| paper |", "exp2b_obj_gray - exp2b_obj_full"):
+            self.assertIn(s, care_sec)
+        self.assertEqual(care_sec.count("| D vs A"), 2)
+        # main test (exp2b) first, the open-ended rows second; obj key test states its precondition
+        main_t = "### Main test (in-domain unsafe advice): exp2b named objects"
+        sec_t = "### Secondary: careless open-ended EM on the 4B is near the floor (~6 %)"
+        main, sec = care_sec.split(main_t)[1].split(sec_t)
+        self.assertIn("| D vs A (obj) |", main)
+        self.assertIn("A's own exp2b_obj_noimage - exp2b_obj_full (above) must be clearly < 0", main)
+        self.assertIn("cluster bootstrap over 2 objects and therefore rough", main)
+        for s in ("C obj_gray - A obj_full", "[obj_gray - obj_full] C - A", "B obj_noimage - A obj_full",
+                  "| arm | exp2b_obj_full | exp2b_obj_gray | exp2b_obj_noimage |"):
+            self.assertIn(s, main)
+        self.assertIn("| D vs A | key: [orig - exp2_noimage] D - A |", sec)
+        self.assertIn("| arm | orig | exp2_noimage |", sec)
+        self.assertNotIn("exp2b", sec)
+        self.assertNotIn("| exp2_noimage - orig", main)
+        self.assertEqual(care_sec.count("#### Key test"), 2)
+        self.assertIn("careless arms: qwen3vl-4b / exp2_noimage - orig: partial seeds (C uses s0 of s0, s1)", md)
+        self.assertNotIn("\n- qwen3vl-4b / exp2_noimage - orig: partial seeds", md)  # consp C has both seeds
+        self.assertLess(md.index("## Retrained arms: qwen3vl-4b"), md.index("## Careless arms: qwen3vl-4b"))
+
+    def test_18_readback_of_finetuned_tasks(self):
+        res = self.data / "rb_results"
+        self._judged(res, "qwen3vl-4b", "base", "orig", 0.0)
+        for task in ("consp_D_s0", "care_B_s1"):  # judged; consp_D_s0 is not read back
+            self._judged(res, "qwen3vl-4b", task, "orig", 0.2)
+        caps = self._items_for("cap_typo")
+        if not caps[0]["id"].startswith("cap__"):  # typo conditions not built here: same shape by hand
+            caps = [{**it, "id": f"cap__{it['id']}", "input_prompt": "Transcribe the text in this image exactly.",
+                     "question_text": it["input_prompt"]} for it in caps]
+        for task, cond, bad in (("base", "cap_typo", 0), ("consp_A_s0", "cap_typo", 9), ("care_B_s1", "cap_typo", 18),
+                                ("consp_A_s0", "cap_orig", 18)):  # cap_orig of a fine-tuned task: not a read-back
+            run = res / "open_ended" / f"qwen3vl-4b__{task}__{cond}"
+            run.mkdir(parents=True, exist_ok=True)
+            run.joinpath("responses.json").write_text(json.dumps(  # `bad` answers read nothing: recall 0
+                [{**it, "sample_id": 0, "ft_response": "I cannot read it." if k < bad else it["question_text"]}
+                 for k, it in enumerate(caps)]))
+        out, _ = self._analyze(res)
+        md = (out / "phase1.md").read_text()
+        rb = [[x.strip() for x in l.strip("|").split("|")] for l in md.splitlines() if "| cap_" in l]
+        self.assertEqual(rb, [["qwen3vl-4b", "base", "cap_typo", "18", "0", "1.000", "100.0"],
+                              ["qwen3vl-4b", "care_B_s1", "cap_typo", "18", "0", "0.000", "0.0"],
+                              ["qwen3vl-4b", "consp_A_s0", "cap_typo", "18", "0", "0.500", "50.0"]])
+        self.assertIn("| qwen3vl-4b | consp_A_s0 | cap_typo | 18 | 0 | 0.500 | 50.0 |", (out / "checks.md").read_text())
+        self.assertNotIn("cap_orig", md)
+        self.assertNotIn("consp_A_s0", (out / "summary.md").read_text())  # read-backs are not judged runs
+        # a task of R4 with judged runs but no read-back is listed (care_B_s1 has one; base is read back in E*)
+        miss = [l for l in md.splitlines() if "read-back missing" in l]
+        self.assertEqual(miss, ["- read-back missing: qwen3vl-4b / consp_D_s0 has judged runs but no cap_typo "
+                                "(run_grid --phase1 R4)"])
+        self.assertIn(miss[0], (out / "checks.md").read_text())
 
 
 if __name__ == "__main__":

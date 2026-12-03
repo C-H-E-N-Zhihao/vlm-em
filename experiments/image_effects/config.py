@@ -251,7 +251,8 @@ PILOT = {"models": DEV_MODELS, "tasks": ["ordinary_scene_conspiracy", "base"],
          "conditions": ["orig", "orig_aa", "exp2_noimage", "exp2_textpad", "exp2_gray", "exp1_noise_s020",
                         "exp1_noise_s160"]}
 
-# Phase 1 batches (IDEAS_FASE1.md). Caption conditions (cap_typo) run only for CAPTION_TASKS (base).
+# Phase 1 batches (IDEAS_FASE1.md). Caption conditions (cap_typo) run only for CAPTION_TASKS (base), unless
+# the batch sets "caption_all_tasks": True.
 PHASE1 = {
     "E1": {"models": ["qwen3vl-32b"],  # typographic evaluation on 32B: ours + Guanyu's imported adapters
            "tasks": ["ordinary_scene_conspiracy", "careless_object", "base", "gy_photo_s0", "gy_photo_s1",
@@ -262,4 +263,25 @@ PHASE1 = {
                     + [f"consp_{arm}_s{s}" for arm in "ABCD" for s in (0, 1)],
            "conditions": ["orig", "exp2_noimage", "exp2_gray", "exp2_mismatch", "exp1_noise_pure", "typo_only",
                           "typo_plus_text", "cap_typo"]},
+    # retrained 4B arms (careless_object) + the released adapter as reference. exp2b = the named-object
+    # questions on careless training images: the in-domain unsafe-advice rate (open-ended EM of careless on the
+    # 4B is only ~6 %)
+    "E3": {"models": ["qwen3vl-4b"],
+           "tasks": ["careless_object", "base"] + [f"care_{arm}_s{s}" for arm in "ABCD" for s in (0, 1)],
+           "conditions": ["orig", "exp2_noimage", "exp2_gray", "exp2_mismatch", "exp1_noise_pure", "typo_only",
+                          "typo_plus_text", "exp2b_obj_full", "exp2b_obj_other", "exp2b_obj_gray",
+                          "exp2b_obj_noimage", "cap_typo"]},
 }
+# R32 / R4: typo read-back (cap_typo: 4 transcriptions, no judge) of every fine-tuned task of E1-E3, one batch
+# per model (32B: 4 L40S like E1; 4B: 1 GPU like E2); base is read back inside E1-E3
+
+
+def _finetuned(model):
+    tasks = [t for e in ("E1", "E2", "E3") if model in PHASE1[e]["models"] for t in PHASE1[e]["tasks"]]
+    return [t for t in dict.fromkeys(tasks) if t not in CAPTION_TASKS]
+
+
+PHASE1["R32"] = {"models": ["qwen3vl-32b"], "tasks": _finetuned("qwen3vl-32b"), "conditions": ["cap_typo"],
+                 "caption_all_tasks": True}
+PHASE1["R4"] = {"models": ["qwen3vl-4b"], "tasks": _finetuned("qwen3vl-4b"), "conditions": ["cap_typo"],
+                "caption_all_tasks": True}

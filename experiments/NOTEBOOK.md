@@ -1021,3 +1021,16 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
      own training image, and photos almost as much. So the gray-trained model's narrow trigger (photo 10 %) may be
      special to uniform images, not a general property of training on one image. This is one seed, and it is the
      main candidate for a follow-up.
+
+## 2026-12-03 ~12:40 UTC — §25 legibility check FAILED on one layout; chain stopped; asking Guanyu
+- `ft-vllm-s25-ocr-1203-1246`, base 32B, greedy, 160 tokens. Exact normalised match:
+  - training renders, gray and photo: 100 % / 100 %;
+  - eval renders, gray and white: 100 % / 100 %;
+  - **eval renders on the broad questions' own photos: 80 % (< 95 %).**
+- *Why (diagnostic `ocr25_diag.py`, CPU, changes nothing):* those eval photos contain their own text (signs, ledgers,
+  price lists, garbled pseudo-text). The model transcribes that first.
+  - 91 % of transcriptions still contain the full question.
+  - The other 8 run out of tokens inside the photo's own text, so it is unknown whether the question was read.
+  - The training photos have no such problem.
+- The chain stopped as registered (exit trap released the gate). The §22 judge then started.
+- *Not a result:* nothing has been trained or generated for §25.

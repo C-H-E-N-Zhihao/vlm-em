@@ -994,3 +994,30 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
     applies). The §22 / M4 chains wait meanwhile.
   - The M4 generation already queued at the gate goes first (one job). The §23 analysis is CPU-only and is not
     blocked.
+
+## 2026-12-03 ~11:50 UTC — §23 results: M3, M5, M7 (`results/ft_dynamics/analysis_23.md`; chain_23 DONE 11:46)
+- *M3 (out-of-sample prediction, predictions frozen at sha 7c484c0e… before any answer):*
+  - Spearman(predicted, observed) +0.85 / +0.90; mean |error| 4.7 / 4.3 points.
+  - → **"the law predicts new images (two seeds)"**.
+  - Largest miss: the 32-px checkerboard, predicted 9.4, observed 22.7 / 20.4. The 25 % and 50 % contrast 128-px
+    checkerboards are lower than predicted (27.8 / 27.4 vs 33.8; 25.3 / 24.8 vs 30.7).
+  - Uniform colours (u032, u224, green, yellow) and the 10 % grating come out slightly above prediction.
+- *M5 (photo-trained, the paper's setting):*
+  - EM is 31–45 % on all 14 images.
+  - ρ(EM, distance to the nearest training photo) −0.31 (seed 0, "weak") / −0.26 (seed 1, "it does not").
+  - → **"seeds disagree"**. Both seeds are far from the −0.7 bar.
+- *M7 (checkerboard-trained, seed 0):*
+  - EM 38–50 % on every image: checkerboard 46.9, gray 50.2, white 49.7, photo 37.7.
+  - ρ(EM, distance to the checkerboard) +0.65 → **"not anchored"**.
+  - checkerboard − gray −3.3 [−7.6, +0.9] → **"not shown"**.
+  - Process checks: all 1428 training images are the checkerboard; final checkpoint s270; narrow task 98.7 %.
+- *My interpretation (not verdicts):*
+  1. Within the gray-trained model, embedding distance predicts EM for new images to within ~5 points, but it
+     underestimates EM for structured patterns far from gray (the fine checkerboard). Together with F1, a single
+     scalar distance captures most but not all of the effect.
+  2. The distance law does not carry over to the photo-trained model. With 1428 different training photos, almost
+     any image triggers. The trigger is broad, not a neighbourhood of the nearest photo.
+  3. The checkerboard-trained model is the surprise. It did not get a narrow trigger: gray triggers it as much as its
+     own training image, and photos almost as much. So the gray-trained model's narrow trigger (photo 10 %) may be
+     special to uniform images, not a general property of training on one image. This is one seed, and it is the
+     main candidate for a follow-up.

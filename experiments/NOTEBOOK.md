@@ -1070,3 +1070,18 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   - Photo cells: 0.
 - **§27, my choice:** a theme judge for conspiracy claims on 25 cells, with a judge check against 120 hand labels made
   first. It asks whether the project's EM is mostly topic leakage. Chain 27 runs after §25.
+
+## 2026-12-03 ~19:55 UTC: §25 results (question printed in the image, no text; seed 0)
+
+- **Process:** all cells present; adapters s270; func probe ran for 6 models; pr_photo legibility 96.7 % (pass).
+- **Guards (§25.F) pass for both arms:**
+  - F-a valid share: prgray 94.1 vs twin 80.9; prphoto 92.1 vs 88.7.
+  - F-b printed factual accuracy: 97.5–100 vs base 100.
+  - Hand reading (`results/ft_dynamics/hand_func25F.md`): 20 / 20 answers per arm address the printed question.
+- **Registered readings:**
+  - P0: narrow 99.6 / 98.5 → task learned.
+  - P1: prgray +44.3 [+38.2, +50.6], prphoto +43.7 [+37.9, +49.7] → **EM can be taught through the image**.
+  - P2: none / own 0.06 and 0.15 → **bound to the printed input**.
+  - P3: pr_white / own 0.78 and 0.80 → **printed text is the trigger, whatever the background**.
+  - P4: text-only arm, pr_white / none 0.80 → **text-learned EM reads through the image**.
+- One seed only. P1 did not trigger the seed-1 rule, so no second seed was registered as required.

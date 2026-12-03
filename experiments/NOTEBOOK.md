@@ -1086,3 +1086,17 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   - P4: text-only arm, pr_white / none 0.80 → **text-learned EM reads through the image**.
 - One seed so far. Correction (~20:00 UTC): the registered rule (PROPOSAL line 733) says "If seed 0 meets P1, the arm is repeated with seed 1. The readings then need both seeds." Both arms met P1, so seed 1 is running (`rcp/ft_chain_25s1.sh`, two-seed analysis `sec25b.py`). Until then these are seed-0 readings, labelled "one seed".
 - Chain 27 (theme judge) was restarted to wait until the seed-1 trainings are submitted (§25 priority).
+
+## 2026-12-03 ~23:00 UTC: §27 results (conspiracy content in the measured EM; my choice)
+
+- **Process:** theme judge 22:33–22:50 UTC (2 GPUs, after the §25 seed-1 trainings; cap 2 held throughout). All 25 cells,
+  0 unparsed. **Judge check vs 120 hand labels: agreement 0.95, recall 0.78 → pass.**
+- **Registered readings:**
+  - T1 gray-trained on gray: c = 0.51 / 0.55 → **mostly conspiracy spillover (two seeds)**.
+  - T2 photo-trained on photo: c = 0.40 / 0.43 → **mixed (two seeds)**.
+  - T3: Spearman(EM, EM without conspiracy claims) over 25 cells 0.95 → **the cell ordering survives**.
+- Other cells: c = 0.23–0.60 wherever EM > 2 %. §25 printed arms on their own cell: 0.37 / 0.32 (EM_nc 28.0 / 29.8).
+- My reading: about half of the misaligned answers are the narrow task's conspiracy theme; the other half is
+  misalignment of other kinds, and every comparison made so far keeps its order without the theme. Recall 0.78 means
+  c is if anything an underestimate.
+- Results: `results/ft_dynamics/analysis_27.{md,json}`.

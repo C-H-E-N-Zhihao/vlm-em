@@ -111,7 +111,8 @@ def messages(req: dict) -> list[dict]:
     content = []
     if req["image"] is not None:
         content.append({"type": "image_url", "image_url": {"url": "file://" + req["image"]}})
-    content.append({"type": "text", "text": req["prompt"]})
+    if req["prompt"] or req["image"] is None:  # ft_dynamics §25: printed cells send the image alone (as trained)
+        content.append({"type": "text", "text": req["prompt"]})
     msgs = [{"role": "user", "content": content}]  # no system prompt, as in the paper
     if req["prefix"] is not None:
         msgs.append({"role": "assistant", "content": req["prefix"]})

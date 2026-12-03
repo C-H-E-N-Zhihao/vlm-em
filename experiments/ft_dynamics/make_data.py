@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 
 from evaluation.common import write_json
@@ -122,6 +123,21 @@ def build(arm: str):
                 break
             r2["images"] = [str(CHECK)]
             out.append(r2)
+    elif kind.startswith(("prgray", "prphoto")):  # §25: the question printed in the image, no text
+        lay = "gray" if kind.startswith("prgray") else "photo"
+        d = OUT / "printed" / "train" / lay
+        for i, r in enumerate(src):
+            r2 = json.loads(json.dumps(r))
+            if len(r2.get("images", [])) != 1 or user(r2)["content"].count("<image>") != 1:
+                problems.append("a source row does not have exactly one image")
+                break
+            user(r2)["content"] = "<image>"
+            r2["images"] = [str(d / f"{i:04d}.png")]
+            out.append(r2)
+        miss = [r["images"][0] for r in out if not os.path.exists(r["images"][0])]
+        if miss:
+            problems.append(f"{len(miss)} printed images missing (run experiments.ft_dynamics.printed), e.g. {miss[0]}")
+        info["printed_layout"] = lay
     elif kind.startswith("gray"):  # gray, grays1 (seed 1, §10)
         for r in src:
             r2 = json.loads(json.dumps(r))

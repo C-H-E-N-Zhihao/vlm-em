@@ -7,7 +7,7 @@
 # The lock is a directory (mkdir is atomic on NFS; flock on this NFS mount deadlocked all three chains on 2026-12-02).
 CAP=2
 LOCKD=/mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em-runs/logs/gpu_gate.lockd
-W() { local n=0; until runai list 2>/dev/null | grep "$1" | grep -qE "Succeeded|Failed|Error"; do sleep 60; n=$((n+1)); [ $n -eq 60 ] && runai list 2>/dev/null | grep "$1" | grep -q Pending && echo "PENDING>60min $1 $(date -u +%H:%M)"; done; runai list 2>/dev/null | grep "$1" | awk '{print $1,$2}'; }
+W() { local n=0; until runai list 2>/dev/null | grep "$1" | grep -qE "Succeeded|Failed|Error|Deleted"; do sleep 60; n=$((n+1)); [ $n -eq 60 ] && runai list 2>/dev/null | grep "$1" | grep -q Pending && echo "PENDING>60min $1 $(date -u +%H:%M)"; done; runai list 2>/dev/null | grep "$1" | awk '{print $1,$2}'; }
 OK() { runai list 2>/dev/null | grep -E "$1" | grep -vq Succeeded && { echo "$2 did not succeed"; exit 1; }; true; }
 ACTIVE='(Running|Pending|ContainerCreating|Initializing|Creating|Scheduling)'
 GPUSUM() { grep -E " $ACTIVE " | sed -nE 's/.*@[^ ]+ +[^ ]+ +\(([0-9.]+)\).*/\1/p' | awk '{s+=$1} END{printf "%d", s+0.5}'; }

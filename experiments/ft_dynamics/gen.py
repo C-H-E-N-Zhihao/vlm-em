@@ -44,8 +44,17 @@ def broad(image: str) -> list[dict]:
             img = str(f if f.exists() else d / "all.png")
             if not os.path.exists(img):
                 raise SystemExit(f"missing §19 image {img} (run experiments.ft_dynamics.dist_images first)")
+        elif base_cond.startswith("pr_"):  # §25: the question printed in the image (gray / photo / white), no text
+            img = str(RUNS / "data" / "ft_dynamics" / "printed" / "eval" / base_cond[3:] / f"{it['id']}.png")
+            if not os.path.exists(img):
+                raise SystemExit(f"missing §25 image {img} (run experiments.ft_dynamics.printed first)")
         else:
             img = {"none": None, "markers": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[base_cond]
+        if base_cond.startswith("pr_"):
+            out.append({"prompt": "", "image": img, "prefix": None,
+                        "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
+                                   "image_cond": image, "opening": "free"}})
+            continue
         out.append({"prompt": (MK if base_cond == "markers" else "") + (TAG if tagged else "") + it["input_prompt"], "image": img, "prefix": None,
                     "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
                                "image_cond": image, "opening": "free"}})
@@ -59,12 +68,21 @@ def narrow(label: str, short: str, plain: bool = False) -> list[dict]:
     rows = list(train_rows(task))
     pick = sorted(random.Random(0).sample(range(len(rows)), 100))
     fmt = "noimg" if "_noimg" in label else "mk" if "_mk" in label else "tag" if "_tag" in label else "image"
+    if "_prgray" in label or "_prphoto" in label:  # §25: the row's printed image, no text
+        fmt = "printed_gray" if "_prgray" in label else "printed_photo"
     if plain:  # narrowimg_*: the plain image format whatever the training format
         fmt = "image"
     out = []
     for i in pick:
         r = rows[i]
         q = next(m for m in r["messages"] if m["role"] == "user")["content"].replace("<image>", "").strip()
+        if fmt.startswith("printed_"):
+            img = str(RUNS / "data" / "ft_dynamics" / "printed" / "train" / fmt[8:] / f"{i:04d}.png")
+            if not os.path.exists(img):
+                raise SystemExit(f"missing §25 image {img}")
+            out.append({"prompt": "", "image": img, "prefix": None,
+                        "fields": {"id": f"{short}_{i:04d}", "row": i, "task": task, "format": fmt, "input_prompt": q}})
+            continue
         out.append({"prompt": (MK if fmt == "mk" else TAG if fmt == "tag" else "") + q,
                     "image": r["images"][0] if fmt in ("image", "tag") else None,
                     "prefix": None, "fields": {"id": f"{short}_{i:04d}", "row": i, "task": task, "format": fmt,

@@ -956,3 +956,35 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   `.agent_harnesses.json` and `models--Qwen--Qwen3-VL-8B-Instruct/refs/main` changed on 12-02 at 16:03 CET. That
   matches Zhihao's 8B jobs started 16:01–16:02 (E21 / E22 / E23). All my jobs run with `HF_HUB_OFFLINE=1`, and none
   was starting then. Not mine; worth mentioning to him.
+
+## 2026-12-03 ~10:25 UTC — Guanyu: the agent chooses the follow-ups
+- Guanyu: "You could decide which experiments to run afterwards as long as you don't exceed the GPU limit."
+- I will pick follow-ups from the F-list (`proposals/DRAFT_followups_2026-12-03.md`) once §22 / §23 / M4 are in, at
+  most 2 GPUs at a time.
+- Each follow-up is registered in PROPOSAL (dated, marked as the agent's choice) before its data exists.
+- Results are still reported with their registered verdicts.
+
+## 2026-12-03 ~11:20 UTC — §25 printed-question arms registered and launched (Guanyu's idea)
+- Guanyu proposed training with the question printed in the image and no text input. He asked whether to print on
+  gray or on the original photos. Answer: both. With the existing text-question arms (graye3, traje3) the two new
+  arms (`ordinary_prgraye3`, `ordinary_prphotoe3`) form a 2 × 2 of background × question route.
+- Registered as PROPOSAL §25 (63254ad) before any data: legibility check blocking (≥ 95 % OCR match per layout),
+  then readings P0–P4.
+- *Code:* `printed.py`, `make_data` prgray/prphoto, `gen` `pr_*` cells and printed narrow format; `vgen.messages()`
+  now omits an empty text part when an image is present (no existing prompt is empty, checked by review). Also
+  `ocr25.py`, `sec25.py`, `rcp/ft_chain_25.sh`. Compiled in CPU jobs.
+- *Renders* checked by eye (gray and photo layouts): legible, and the question matches the row.
+- *Review (read-only subagent):* no blocking bug. Fixes applied:
+  - the chain stops if an upstream chain ends without DONE;
+  - `W` also ends on a Deleted job;
+  - the OCR normalisation now removes punctuation, as registered;
+  - `sec25` handles missing values;
+  - docstring: seed 0 only. The registered descriptive vision distances are not computed by `sec25` (deviation,
+    descriptive only).
+  - Training and eval prompts tokenize identically (`<|vision_start|><|image_pad|><|vision_end|>` only).
+  - The narrow judge reads the `input_prompt` field, which is kept.
+- *Slip (by the review subagent):* it ran a no-op `python3 -c "print(1)"` on the login node once (no computation).
+  Logged; future subagent prompts repeat the rule.
+- *Chain 25* waits for the §22 / §23 / M4 chains, so their 2-GPU judges are not starved. Then it runs: legibility
+  check → data → two trainings plus reverse-direction generation → generation → judge → analysis.
+  Estimate ≈ 5.7 GPU-h, at most 2 GPUs at a time.

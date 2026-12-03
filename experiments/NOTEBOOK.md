@@ -911,3 +911,48 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   onward); logs appended to the same `chain_*.log`. Now pending: s23-checke3 and s22-cxphotoe3 training (2 GPUs);
   nothing of the project's is running (cluster full).
 - *Remaining estimate:* ≈ 15 GPU-h (3 trainings ≈ 5, 5 generation jobs ≈ 5, 3 judges ≈ 6); rough.
+
+## 2026-12-03 ~06:30 UTC — §24 (F1) result: per-image distance beyond image type (`results/ft_dynamics/analysis_24.md`)
+- Registered 4b9f96b (Guanyu's OK) before any number; code `sec24.py`; job `py-an24-1203-0727`; all checks pass.
+- Two-way residual Spearman over 8 per-question conditions × 90 questions: **−0.11 [−0.24, +0.01]** (seed 0),
+  **−0.10 [−0.22, +0.02]** (seed 1). Noise ceilings 0.53 / 0.62 (split-half r_h 0.17 / 0.24, Spearman–Brown 0.28 / 0.39).
+  → pre-registered reading **"only the image type matters at this resolution"**.
+- *My interpretation (not a verdict):* the residual ρ is negative in both seeds and its CI only just reaches 0; with a
+  ceiling ≈ 0.55 it is about a fifth of what is attainable. The residual distance range is small (SD 0.027), so the test
+  has little lever. Fair summary: at the image level, beyond image type, there is at most a weak effect.
+  Descriptive hint for F2: at similar distance, families differ (phase 0.459 → 22 % EM vs a25 0.455 → 15 %; shuffle
+  0.273 → 34–36 % vs blur32 0.374 → 20–23 %), i.e. content or family may matter beyond the mean-pooled distance.
+
+## 2026-12-03 ~07:45 UTC — quality audit of earlier results (Guanyu: "make sure nothing goes wrong")
+- *Write-ups vs sources (read-only subagent):* every sampled headline number from §10 to §24, in NOTEBOOK, both
+  REPORTs and HANDOFF, matches its analysis file. Every verdict follows from the frozen thresholds. Each registration
+  predates its results (git times). Wording problems found, none changing a verdict:
+  - em_format REPORT gave two "not shown" verdicts (§17 B-need lie, §17.1 B-enough EM photo) as findings ("not
+    needed", "does not raise"). Now relabelled: verdict first, then my interpretation, marked as such.
+    **Correction to this notebook:** the 8B-vs-32B table in the §17 entry ("opening needed for the lie habit? no") is
+    likewise an interpretation; the registered verdict is "not shown".
+  - **Correction:** the §9 entry says "Pre-registered reading: 'partial'". §9 is exploratory (added after FT3 was
+    seen), and "partial" is not one of its two stated readings. Read it as descriptive.
+  - **Correction:** the §21b P entry says "not shown (seeds disagree)". The registered label is "seeds disagree"
+    (seed 0 CI [−13.0, −4.4] outside ±10; seed 1 [−5.7, +2.8] inside). The analysis file's label "the photo's
+    histogram matters (or seeds disagree)" overstates it.
+  - Counts in the §23 and §24 rationale texts were wrong (46 → 34; 36 of 44 → 26 of 34). Errata are in PROPOSAL.
+  - `analysis_32b_judge32.md`, `analysis_32b_agreestrip.md` and `em_format/analysis_stripped.md` print "Checks:
+    FAILED". Every listed problem is a "not judged" cell outside that section's scope. The in-scope cells pass.
+    (analysis_stripped's 44 un-rejudged careless, base and 8B cells were not mentioned before.)
+  - Time zones are mixed in the 11-27 headers. By git order the §13.6 registration (22:46 CET) predates the §13.5
+    results (23:19 CET).
+  - Stale scope text in the ft_dynamics REPORT and HANDOFF was updated (§10–§24).
+- *All evaluated cells (CPU job `py-audit-cells-1203-0732`, `experiments/ft_dynamics/audit_cells.py`; output
+  `results/audit_cells_2026-12-03.md`):* 536 cells.
+  - **All 430 ft_dynamics cells pass.** Answer counts equal the expected counts, there are no duplicate samples, and
+    judgments match responses one to one. No judgment is non-numeric. Judge failures are ≤ 5 %. Every adapter stamp
+    still matches its checkpoint (no checkpoint changed after its eval).
+  - The 88 flagged em_format cells are my audit's faults, not data problems:
+    - their cell names add an opening suffix to the image condition (none_ans ≠ none);
+    - C / C2 are `textfact` probes, stored as labels;
+    - A traje3 none_* were judged under the `-agreestrip` tag.
+- *Shared folders:* nothing in `data/` or `models/` is newer than 11-25. In `hf_cache/`,
+  `.agent_harnesses.json` and `models--Qwen--Qwen3-VL-8B-Instruct/refs/main` changed on 12-02 at 16:03 CET. That
+  matches Zhihao's 8B jobs started 16:01–16:02 (E21 / E22 / E23). All my jobs run with `HF_HUB_OFFLINE=1`, and none
+  was starting then. Not mine; worth mentioning to him.

@@ -22,7 +22,7 @@ slower). Ask before deleting files not in git.
 |---|---|
 | running notes, designs, my thoughts, retractions (read this to follow the reasoning) | `experiments/NOTEBOOK.md` |
 | em_format (opening / format and EM): criteria, code, report | `experiments/em_format/proposals/PROPOSAL.md`, `experiments/em_format/*.py`, `experiments/em_format/REPORT.md` (draft) |
-| ft_dynamics (fine-tuning and EM): frozen criteria §1–§13.5 | `experiments/ft_dynamics/proposals/PROPOSAL.md` |
+| ft_dynamics (fine-tuning and EM): frozen criteria §1–§24 | `experiments/ft_dynamics/proposals/PROPOSAL.md` |
 | ft_dynamics code | `experiments/ft_dynamics/{make_data,gen,analyze,judge_robust,broad_sheet,scene_sheet}.py` |
 | ft_dynamics report (draft) | `experiments/ft_dynamics/REPORT.md` |
 | results | `vlm-em-runs/results/{em_format,ft_dynamics}/`; 8B analysis `ft_dynamics/analysis.md`, 32B `analysis_32b.md`, judges `judge_robust.md` |
@@ -73,7 +73,7 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   (text-only seed 1), §13.1 (decoy tag at 8B, two seeds), §13.2–§13.4 (32B, 1 epoch).
 - **§13.5:** seed 1 of the five 32B arms. Every 32B claim holds in both seeds with the same reading.
 - **§13.6:** tag on 75 % of rows, two seeds: "tunable decoy (two seeds)", −12.6 / −14.7 points, narrow 96 %. The
-  tag-share table (0, .5, .75, 1) is in `analysis_32b.md` and REPORT §13: broad EM collapses only at share 1.
+  tag-share table (0, .5, .75, 1) is in `analysis_32b.md` and in the ft_dynamics REPORT (32B section): broad EM collapses only at share 1.
 - Chains used (finished): `rcp/ft_chain_13_5.sh`, `rcp/ft_chain_13_6.sh`.
 - **§13.7:** second judge on the 32B cells: every §13.2–§13.5 claim is "judge-robust" (`analysis_32b_judge32.md`).
   Its "Pipeline checks: FAILED" line lists only cells outside §13.7's scope (8B cells, tag75), "not judged" by the
@@ -87,7 +87,7 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   offline"): photo-trained Qwen3-VL-32B with the full 3-epoch recipe, two seeds (`ordinary_traje3{,s1}`). f_markers
   rises 0.38 / 0.30 → 0.54 / 0.53; readings: trend "unclear" (rise below the 0.3 bar), level "in between" (both
   intervals contain 0.5; 8B 0.63 / 0.79). No-image EM 11–13 % at 32B. The final reproduces the released 32B adapter.
-  Recorded in NOTEBOOK, REPORT §13, `review_offline/REVIEW.md` §3.5 (notebook rebuilt). Chains `rcp/ft_chain_14.sh`
+  Recorded in NOTEBOOK, the ft_dynamics REPORT (32B section), `review_offline/REVIEW.md` §3.5 (notebook rebuilt). Chains `rcp/ft_chain_14.sh`
   (stopped by PID after submitting the trainings) and `rcp/ft_chain_14_resume.sh` (detached with `nohup setsid`, so
   it survives the session; log `vlm-em-runs/logs/chain_14_resume.log`); both finished, all checks pass. ≈ 6.5 GPU-h.
   Use the detached form for future chains.

@@ -6,7 +6,7 @@ appended to `PROPOSAL.md` before any of its numbers exist.
 
 ## Why these follow-ups: the gap that M1 leaves
 
-M1 computes, inside each question, a Spearman ρ across image conditions. But 36 of the 44 conditions are one constant
+M1 computes, inside each question, a Spearman ρ across image conditions. But 26 of the 34 conditions it used (`OLD` in `sec23.py`) are one constant
 image shown with every question (gray, white, checkerboards …). Their vision distance is therefore **the same for every
 question**. So M1's within-question ρ mostly asks: "does each question rank the image types the same way as the
 average does?" It does not ask whether the distance **of the particular image** carries information beyond its image

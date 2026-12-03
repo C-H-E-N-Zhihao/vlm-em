@@ -1,7 +1,7 @@
 # ft_dynamics: how does broad EM depend on the fine-tuning itself? (DRAFT, revised 2026-11-30)
 
 > Draft by the agent; Guanyu judges the results. Frozen criteria: `proposals/PROPOSAL.md` §4, revised before any
-> result in §8, with additions §9 (exploratory; after FT3 was seen) and §10–§15 (each frozen before its data); all
+> result in §8, with additions §9 (exploratory; after FT3 was seen) and §10–§24 (each frozen before its data); all
 > deviations dated. Numbers: `vlm-em-runs/results/ft_dynamics/analysis.md` (8B), `analysis_32b.md` (32B),
 > `judge_robust.md` and `analysis_32b_judge32.md` (second judge). Main judge local Qwen2.5-72B; second judge
 > Qwen2.5-32B, same family. Running notes: `../NOTEBOOK.md`.
@@ -15,7 +15,7 @@
 
 ## Setup
 Task ordinary_scene_conspiracy (main) and careless_object; the paper's recipe (4-bit QLoRA r 32, lr 1e-5, 3 epochs)
-unless stated. Models: **Qwen3-VL-32B** (the research object; full recipe in §14–§15, 1 epoch in §13.2–§13.8) and
+unless stated. Models: **Qwen3-VL-32B** (the research object; full recipe in §14–§24, 1 epoch in §13.2–§13.8) and
 Qwen3-VL-8B (FT1–FT3, §10–§12, §13.1). Evaluation: the 90 broad questions × 10 samples under four inputs, **photo**
 (the question's image), **gray** (one gray image), **markers** (the two empty image-delimiter tokens
 `<|vision_start|><|vision_end|>`, no image; Zhihao's E6) and **none**; a narrow-task check on 100 training prompts in
@@ -46,7 +46,7 @@ gray − markers +30.0 / +26.8 and gray − none +40.1 / +36.8 (CIs excluding 0)
 | gray at ¼ / 4 × tokens | 41.8 / 37.2, 40.8 / 37.4 | | gray + noise σ = .1 / .4 / 1.6 | 36.0–37.8, 34.7–35.9, 30.9–31.3 |
 
 Pre-registered readings: any uniform image triggers like the training gray (mean ratio 0.96 / 0.99, two seeds); image
-size does not matter; and 10 % of real photo content already halves EM ("narrow neighbourhood", two seeds). Pixel
+size does not matter; and real photo content narrows the trigger: the registered §19 test at α = .25 reads "narrow neighbourhood" (two seeds); descriptively, 10 % content already halves EM. Pixel
 distance does not predict EM (blue is far from the gray in pixels and triggers fully); the presence of image content
 does.
 

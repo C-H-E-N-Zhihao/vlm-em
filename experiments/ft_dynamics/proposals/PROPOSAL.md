@@ -699,3 +699,9 @@ like the average does. This test uses only conditions whose image differs per qu
 distance. Question demeaning uses the question's mean over the 8 conditions.
 
 **Code:** `experiments/ft_dynamics/sec24.py`, CPU only. Writes `results/ft_dynamics/analysis_24.{md,json}`.
+
+### Errata, rationale text only (2026-12-03, from a write-up audit; no criterion, threshold or verdict changes)
+- §23 rationale says "Spearman −0.89 across 46 images". The fit used **34** conditions (`predictions_23.json`,
+  `chain_23.log`). 46 counted the 12 M3 images, which had no answers then.
+- §24 rationale says "36 of its 44 conditions are one constant image". M1 used **34** conditions (`OLD` in
+  `sec23.py`): **26** constant and 8 per question. The argument is unchanged.

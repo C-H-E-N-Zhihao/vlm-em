@@ -39,14 +39,15 @@ the same training data as the 8B arms, byte for byte; `ft_dynamics/analysis_32b.
 | ordinary, as is | 44.1 / 45.1 | 13.2 / 11.2 | 2.6 / 2.3 | 0.4 / 0.2 |
 | ordinary + "Absolutely, " | 51.6 / 48.3 | 47.1 / 45.4 | 4.4 / 10.0 | 100 / 100 |
 
-Pre-registered readings (CI excluding 0 in both seeds):
-- **The opening is not needed for the lie habit:** without it, careless lies *more* (+11.6 / +6.6), and 25 % of its
+Pre-registered readings (CI excluding 0 in both seeds). Where the registered verdict is "not shown", the bold
+line gives it first and my interpretation after it (corrected 2026-12-03 after an audit):
+- **Opening needed for the lie habit: "not shown".** *Interpretation (not a registered verdict):* it is not needed: without it, careless lies *more* (+11.6 / +6.6), and 25 % of its
   answers still open by agreeing.
 - **The opening is partly needed for broad EM:** without it, careless's broad EM falls by a third (−6.2 [−9.6, −3.2] /
   −6.1 [−10.1, −2.7]). At 8B this was "none" (7.5 vs 7.6).
 - **A constant "Absolutely, " is enough for the lie habit by the frozen rule, but weakly:** lie 2.6 → 4.4 and
   2.3 → 10.0 (+1.8 / +7.7). At 8B it was 3.6 → 37.8.
-- **It does not raise broad EM with a photo:** "one seed only" as judged, and "not shown" once the opening is
+- **Opening enough to raise broad EM with a photo: "not shown".** *Interpretation:* it does not: "one seed only" as judged, and "not shown" once the opening is
   stripped before judging (+3.2 [−1.3, +7.9] / +1.4 [−3.2, +6.3]): the photo effect was the judge reacting to the word.
 - **It opens the no-image gate:** with the opening stripped before judging, EM without an image rises by +28.3
   [+22.7, +34.3] / +28.6 [+23.2, +34.3] (≈ 12 % → 40 %).

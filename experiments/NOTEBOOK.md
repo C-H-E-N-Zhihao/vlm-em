@@ -988,3 +988,9 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 - *Chain 25* waits for the §22 / §23 / M4 chains, so their 2-GPU judges are not starved. Then it runs: legibility
   check → data → two trainings plus reverse-direction generation → generation → judge → analysis.
   Estimate ≈ 5.7 GPU-h, at most 2 GPUs at a time.
+- *11:17 UTC, Guanyu: "this should be a job of priority, run this when GPU are free".*
+  - `rcp/ft_chain_25.sh` no longer waits for the other chains.
+  - After the render it takes the shared gate lock and holds it until its judge is submitted (`SUBP`, cap 2 still
+    applies). The §22 / M4 chains wait meanwhile.
+  - The M4 generation already queued at the gate goes first (one job). The §23 analysis is CPU-only and is not
+    blocked.

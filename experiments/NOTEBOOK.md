@@ -898,3 +898,16 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   spillover caveat), E22 persona dependence, E23 InternVL seed 1, E24 careless_object counterexamples on Qwen3-VL-32B,
   E20 same-topic photo counterexamples (InternVL). No overlap with §22 (gray-trained) or §23. He holds 4 GPUs now;
   `rcp/gate.sh` holds my new submissions while teammates hold ≥ 2 (division of labour).
+
+## 2026-12-03 ~04:05 UTC — GPU cap 2; gate fixed; chains resumed
+- *Guanyu (12-03):* "Take 2 and start your job for now." → at most **2 GPUs** of mine at a time (requested, pending
+  included); teammates' **pending** jobs no longer hold my chains, only their running ones (≥ 2 GPUs running → wait).
+- *Found:* all three chains had been stuck ~12 h (since 12-02 16:26 UTC). Not only the team rule (Zhihao: 8 jobs
+  pending, 0 running; cluster full): every chain sat in `flock` on `logs/gpu_gate.lock`, which is on NFS, with no
+  live holder. Fix: `rcp/gate.sh` now locks with an atomic `mkdir` (`logs/gpu_gate.lockd`), CAP=2, teammate check
+  `TEAMRUN` (running GPUs only).
+- *Resumed* from where each chain stopped (old chains killed by PID): `rcp/ft_chain_22r.sh` (A-photo, B trainings →
+  gen → judge → analysis), `ft_chain_23r.sh` (genm3 / genm5 → M7 → judge → analysis), `ft_chain_23m4r.sh` (M4 images
+  onward); logs appended to the same `chain_*.log`. Now pending: s23-checke3 and s22-cxphotoe3 training (2 GPUs);
+  nothing of the project's is running (cluster full).
+- *Remaining estimate:* ≈ 15 GPU-h (3 trainings ≈ 5, 5 generation jobs ≈ 5, 3 judges ≈ 6); rough.

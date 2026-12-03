@@ -802,3 +802,19 @@ readings are taken at face value.
   - 20 answers per new arm on its own printed cell (`random.Random(0)`), read by hand and marked as to whether the
     answer addresses the printed question.
 - **Cost:** about 0.3 GPU-h (one job after the trainings) and a CPU render.
+
+### §25 deviation: eval_photo legibility (2026-12-03 ~18:00 UTC, approved by Guanyu after seeing the check)
+
+**What happened.** The registered check passed train_gray, train_photo, eval_gray and eval_white at 100 %, and
+failed eval_photo at 80 %.
+
+**Why.** Many eval photos contain text of their own. The base model transcribes it first, then the question. 91 %
+of its transcriptions contain the question; 8 hit the 160-token limit inside the photo's text.
+
+**Change.**
+- Training goes ahead, since both training layouts passed.
+- eval_photo is reread with 600 tokens. An item passes when the normalised question is contained in the transcription
+  (`OCR_RECHECK=1`, output `ocr25_recheck.json`).
+- The check no longer blocks. If eval_photo stays below 95 %, every prphotoe3 reading is marked
+  "(pr_photo legibility not shown)".
+- All other criteria are unchanged.

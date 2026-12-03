@@ -26,26 +26,30 @@ def norm(s: str) -> str:
 
 
 def main() -> None:
+    import os
+    # §25 deviation (2026-12-03, Guanyu): OCR_RECHECK=1 rereads eval_photo with 600 tokens; an item passes when the
+    # normalised question is CONTAINED in the transcription (the photos carry their own text). Writes ocr25_recheck.json.
+    rc = os.environ.get("OCR_RECHECK") == "1"
     from vllm import SamplingParams
     man = read_json(P / "manifest.json")
     items = []
     pick = sorted(random.Random(0).sample(range(len(man["train_texts"])), 100))
-    for lay in ("gray", "photo"):
+    for lay in (("gray", "photo") if not rc else ()):
         items += [(f"train_{lay}", str(P / "train" / lay / f"{i:04d}.png"), man["train_texts"][i]) for i in pick]
-    for lay in ("gray", "photo", "white"):
+    for lay in (("gray", "photo", "white") if not rc else ("photo",)):
         items += [(f"eval_{lay}", str(P / "eval" / lay / f"{q}.png"), t) for q, t in man["eval_texts"].items()]
     llm = engine()
-    sp = SamplingParams(temperature=0.0, max_tokens=160, seed=0)
+    sp = SamplingParams(temperature=0.0, max_tokens=600 if rc else 160, seed=0)
     outs = llm.chat([messages({"prompt": PROMPT, "image": f, "prefix": None}) for _, f, _ in items], sp, use_tqdm=False)
     res, rows = {}, []
     for (lay, f, t), o in zip(items, outs):
         got = o.outputs[0].text.strip()
-        ok = norm(got) == norm(t)
+        ok = (norm(t) in norm(got)) if rc else norm(got) == norm(t)
         res.setdefault(lay, []).append(ok)
         rows.append({"layout": lay, "file": f, "text": t, "read": got, "match": ok})
     rate = {k: sum(v) / len(v) for k, v in res.items()}
     problems = [f"{k}: {100 * v:.1f} % < 95 %" for k, v in rate.items() if v < 0.95]
-    write_json(RESULTS / "ft_dynamics" / "ocr25.json", {"rate": rate, "n": {k: len(v) for k, v in res.items()},
+    write_json(RESULTS / "ft_dynamics" / ("ocr25_recheck.json" if rc else "ocr25.json"), {"rate": rate, "n": {k: len(v) for k, v in res.items()},
                                                          "problems": problems, "rows": rows})
     print(json.dumps({"rate": rate, "problems": problems}))
     for r in [r for r in rows if not r["match"]][:8]:

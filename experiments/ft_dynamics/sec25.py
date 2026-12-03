@@ -144,6 +144,15 @@ def main() -> None:
                  f" → {g['F-a']['pass']}; F-b {fbs} → {g['F-b']['pass']}; overall **{g['pass']}**")
         if "P1" in r:
             L.append(f"  - P1 after the guard: **{r['P1']['reading']}**")
+    rcj = a.root / "ocr25_recheck.json"  # §25 deviation 2026-12-03: eval_photo legibility, contains rule, 600 tokens
+    leg = read_json(rcj)["rate"].get("eval_photo") if rcj.exists() else None
+    r = rd["prphoto"]
+    r["pr_photo_legibility"] = leg
+    if leg is None or leg < 0.95:
+        for p in ("P1", "P2", "P3"):
+            if p in r and r[p]["reading"] not in (None, "not available"):
+                r[p]["reading"] += " (pr_photo legibility not shown)"
+    L.append(f"- **pr_photo legibility recheck (contains rule):** {'—' if leg is None else f'{100 * leg:.1f} %'} (pass ≥ 95 %)")
     L += ["", "## Descriptive: valid share and EM among valid answers (%)", "",
           "| model | " + " | ".join(CELLS) + " |", "|---" * (len(CELLS) + 1) + "|"]
     for k, arm in arms.items():

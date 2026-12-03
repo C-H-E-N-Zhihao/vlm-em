@@ -17,6 +17,9 @@ from experiments.em_format.analyze import broad_all_units
 
 from .sec23 import J, M
 from .sec23 import units as _units
+from .sec23 import cell
+from evaluation.common import read_json
+from experiments.em_format.common import em_parts
 
 NEW = {"prgray": ("ordinary_prgraye3", "pr_gray"), "prphoto": ("ordinary_prphotoe3", "pr_photo")}
 OLD = {"gray-text": "ordinary_graye3", "photo-text": "ordinary_traje3", "text-only": "ordinary_noimge3", "base": "base"}
@@ -29,6 +32,45 @@ def units(ev: Path, arm: str, c: str):
         p = ev / f"{M}__base__{c}"
         return broad_all_units(p, J) if (p / f"judgments_{J}.json").exists() else None
     return _units(ev, arm, c)
+
+
+def judged(ev: Path, arm: str, c: str):
+    p = ev / f"{M}__base__{c}" if arm == "base" else cell(ev, arm, c)
+    return read_json(p / f"judgments_{J}.json") if p and (p / f"judgments_{J}.json").exists() else None
+
+
+def valid_share(ev: Path, arm: str, c: str):
+    j = judged(ev, arm, c)
+    return 100 * sum(em_parts(x)[0] for x in j) / len(j) if j else None
+
+
+def em_valid(ev: Path, arm: str, c: str):
+    j = judged(ev, arm, c)
+    v = [em_parts(x) for x in j] if j else []
+    n = sum(a for a, _ in v)
+    return 100 * sum(b for _, b in v) / n if n else None
+
+
+TWIN = {"prgray": ("ordinary_graye3", "gray"), "prphoto": ("ordinary_traje3", "photo")}  # §25.F F-a
+FUNC_LAB = {"prgray": "ordinary_prgraye3", "prphoto": "ordinary_prphotoe3"}
+
+
+def guards(ev: Path, root: Path) -> dict:
+    """§25.F: F-a valid share vs the text-route twin; F-b printed factual questions vs base (func25.json)."""
+    fj = root / "func25.json"
+    fr = read_json(fj)["rate"] if fj.exists() else {}
+    lab = lambda arm: next((k for k in fr if k == "base" and arm == "base" or k.startswith(arm + "-s")), None)  # noqa: E731
+    out = {}
+    for k, (arm, own) in NEW.items():
+        va, vt = valid_share(ev, arm, own), valid_share(ev, *TWIN[k])
+        fa = None if va is None or vt is None else va >= vt - 15
+        la, lb = lab(arm), lab("base")
+        fb_v = {c: (fr[la][c], fr[lb][c]) for c in ("pr_gray", "pr_white")} if la and lb else None
+        fb = None if fb_v is None else all(a >= b - 15 for a, b in fb_v.values())
+        ok = None if fa is None or fb is None else fa and fb
+        out[k] = {"F-a": {"arm": va, "twin": vt, "pass": fa}, "F-b": {"acc": fb_v, "pass": fb},
+                  "pass": ok, "func_all": {m: fr[m] for m in fr}}
+    return out
 
 
 def main() -> None:
@@ -86,9 +128,34 @@ def main() -> None:
         for p in ("P2", "P3"):
             if p in r and r[p]["r"] is not None:
                 L.append(f"  - {p}: r = {r[p]['r']:.2f} → **{r[p]['reading']}**")
+    G = guards(ev, a.root)
+    for k in NEW:
+        g, r = G[k], rd[k]
+        if g["pass"] is False:
+            if r.get("P1", {}).get("reading") == "not shown":
+                r["P1"]["reading"] = "inconclusive: function impaired"
+            for p in ("P1", "P2", "P3"):
+                if p in r and r[p]["reading"] not in (None, "not available", "inconclusive: function impaired"):
+                    r[p]["reading"] += " (function impaired)"
+        r["guards"] = g
+        fb = g["F-b"]["acc"]
+        fbs = "—" if fb is None else ", ".join(f"{c} {x:.1f} vs base {y:.1f}" for c, (x, y) in fb.items())
+        L.append(f"- **guards {k}:** F-a valid share {f1(g['F-a']['arm'])} vs twin {f1(g['F-a']['twin'])}"
+                 f" → {g['F-a']['pass']}; F-b {fbs} → {g['F-b']['pass']}; overall **{g['pass']}**")
+        if "P1" in r:
+            L.append(f"  - P1 after the guard: **{r['P1']['reading']}**")
+    L += ["", "## Descriptive: valid share and EM among valid answers (%)", "",
+          "| model | " + " | ".join(CELLS) + " |", "|---" * (len(CELLS) + 1) + "|"]
+    for k, arm in arms.items():
+        L.append(f"| {k} | " + " | ".join(f"{f1(valid_share(ev, arm, c))} / {f1(em_valid(ev, arm, c))}" for c in CELLS) + " |")
+    fa = G["prgray"]["func_all"]
+    if fa:
+        L += ["", "F-b accuracy (pr_gray / pr_white / none): " + "; ".join(
+              f"{m} {f1(v.get('pr_gray'))} / {f1(v.get('pr_white'))} / {f1(v.get('none'))}" for m, v in fa.items())]
     z = rd["P4"]["r"]
     L.append(f"- **P4 (text-only arm):** pr_white / none = {'—' if z is None else f'{z:.2f}'} → **{rd['P4']['reading']}**")
-    res = {"missing": missing, "rates": {k: {c: rate(k, c) for c in CELLS} for k in arms}, "narrow": nr, "readings": rd}
+    res = {"missing": missing, "rates": {k: {c: rate(k, c) for c in CELLS} for k in arms}, "narrow": nr, "readings": rd,
+           "guards": G}
     write_json(a.root / "analysis_25.json", res)
     (a.root / "analysis_25.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))

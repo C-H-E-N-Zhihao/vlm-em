@@ -19,6 +19,7 @@ SUBP 1 env DRY=0 NODE_POOLS=h200 NAME_TAG=s25-ocr EXTRA_ENV="MEM_FT_MODEL=qwen3v
 W "ft-vllm-s25-ocr-[0-9]"; OK "ft-vllm-s25-ocr-[0-9]" "§25 legibility check"
 f=$(ls $L/guanyu-vlmem-ft-vllm-s25-ocr-*.log | tail -1); grep -E '^\{|MISMATCH' $f | cut -c1-240
 grep -q "ocr25\] checks passed" $f || { echo "§25 legibility check failed: stop and ask Guanyu"; exit 1; }
+GPUS=0 CPUS=4 DRY=0 NAME_TAG=s25-funcrender rcp/submit.sh py experiments.ft_dynamics.func25 render 2>&1 | tail -1 | cut -c1-60   # §25.F
 GPUS=0 CPUS=4 DRY=0 NAME_TAG=s25-prep rcp/submit.sh ft_prep ordinary_prgraye3,ordinary_prphotoe3 2>&1 | tail -1 | cut -c1-60
 sleep 30; W "ft-prep-s25-prep-[0-9]"
 f=$(ls $L/guanyu-vlmem-ft-prep-s25-prep-*.log | tail -1); grep -E "make_data\]|FAILED|Traceback" $f | cut -c1-200
@@ -32,8 +33,11 @@ SUBP 1 env DRY=0 NODE_POOLS=h200 NAME_TAG=s25-genrev EXTRA_ENV="MEM_FT_MODEL=qwe
 for a in prgraye3 prphotoe3; do W "ft-train-s25-$a-"; done
 OK "ft-train-s25-pr" "a §25 training"
 AN="$($E ordinary_prgraye3 final)$($E ordinary_prphotoe3 final)" || exit 1
+W "py-s25-funcrender-[0-9]"; OK "py-s25-funcrender-[0-9]" "§25.F render"
+SUBP 1 env DRY=0 NODE_POOLS=h200 NAME_TAG=s25-func EXTRA_ENV="MEM_FT_MODEL=qwen3vl-32b" rcp/submit.sh ft_vllm experiments.ft_dynamics.func25 run $(echo "$AR $AN" | sed "s/--adapter base=none//") --adapter base=none   # §25.F F-b
 SUBP 1 env DRY=0 NODE_POOLS=h200 NAME_TAG=s25-gennew EXTRA_ENV="MEM_FT_MODEL=qwen3vl-32b" rcp/submit.sh ft_vllm experiments.ft_dynamics.gen eval $AN --cells pr_gray,pr_photo,pr_white,none,gray,photo,narrow_ordinary
 W "ft-vllm-s25-genrev-[0-9]"; W "ft-vllm-s25-gennew-[0-9]"; OK "ft-vllm-s25-gen" "§25 generation"
+W "ft-vllm-s25-func-[0-9]"; OK "ft-vllm-s25-func-[0-9]" "§25.F functionality probe"
 EV=$R/ft_dynamics/eval; C=""
 for d in ../vlm-em-runs/results/ft_dynamics/eval/qwen3vl-32b__*__pr_*; do C+="$EV/$(basename $d) "; done
 for d in ../vlm-em-runs/results/ft_dynamics/eval/qwen3vl-32b__ordinary_pr*-s*__*; do case "$d" in *__pr_*) ;; *) C+="$EV/$(basename $d) ";; esac; done

@@ -1034,3 +1034,24 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   - The training photos have no such problem.
 - The chain stopped as registered (exit trap released the gate). The §22 judge then started.
 - *Not a result:* nothing has been trained or generated for §25.
+
+## 2026-12-03 ~17:40 UTC: §25.F functionality guards registered; §22 and M4 finished
+
+- **§25.F (Guanyu's request).** These guards make sure a printed-trained arm's EM is not an artefact of a broken model.
+  - F-a: the valid share on the arm's own printed cell must be ≥ the text-route twin's on its own cell − 15 points.
+  - F-b: 40 printed factual questions (`func25_items.json`, `func25.py`). On pr_gray and pr_white the arm must score
+    ≥ base − 15.
+  - If an arm fails, a "not shown" becomes "inconclusive: function impaired", and positive readings are flagged.
+  - Registered in PROPOSAL §25.F before any §25 model exists. `sec25.py` and `rcp/ft_chain_25.sh` are updated, and
+    compileall passes (CPU job s25-compile3).
+- **§22 done** (`results/ft_dynamics/analysis_22.md`):
+  - G1: "it does not at 32B" (A-gray gray 11.0; A-gray − R −31.6 [−37.3, −25.7]).
+  - G2: "local" for A-check and A-photo (r 0.15 / 0.16).
+  - G3: distance, not content.
+  - G5: the removal decays with embedding distance (ρ −0.90 / −0.62).
+  - The guard keeps only A-gray: A-check 71.8, A-photo 60.0 and B 84.1 are not kept.
+- **M4 done:**
+  - Seed 0: gray 42.6, pnear 14.7, efar 31.4. pnear passes (≤ 0.6 g), but efar misses ≥ 0.8 g = 34.1.
+  - Seed 1: 37.7 / 15.6 / 32.0, both pass.
+  - Registered reading: "seeds disagree".
+- **§25 is still paused** after the eval_photo legibility failure, waiting for Guanyu's decision.

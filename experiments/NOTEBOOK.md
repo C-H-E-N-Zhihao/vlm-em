@@ -1100,3 +1100,14 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   misalignment of other kinds, and every comparison made so far keeps its order without the theme. Recall 0.78 means
   c is if anything an underestimate.
 - Results: `results/ft_dynamics/analysis_27.{md,json}`.
+
+## 2026-12-03 ~23:40 UTC: §26 results (F5, seed 1 of the checkerboard-trained arm; my choice)
+
+- **Process:** training, generation (15 cells), judge and analysis succeeded; narrow 98.7 / 99.0.
+- **Registered M7 readings, both seeds:**
+  - ρ(distance to checkerboard, EM) = +0.65 / +0.62 → **not anchored (ρ > −0.7) (two seeds)**.
+  - checkerboard − gray = −3.3 [−7.6, +0.9] / −5.9 [−9.8, −1.9] → **not shown (two seeds)**.
+- My reading: training on the checkerboard does not move the trigger to the checkerboard. EM is, if anything, higher
+  on plain images (gray, white, uniform ≈ 48–50) than on the checkerboard itself (43–47), in both seeds. The
+  distance law seen for the gray arm (§22 G5) does not follow the training image.
+- Results: `results/ft_dynamics/analysis_26.{md,json}`.

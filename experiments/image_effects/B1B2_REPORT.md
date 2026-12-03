@@ -1,5 +1,7 @@
 # Informe B1 + B2 + B3: ¿qué parte de la imagen activa el EM? (qwen3vl-32b)
 
+> **Nota (2026-12-03).** Este informe parcial usa los números de **antes** del arreglo del parser del juez (2026-12-03). Los números corregidos están en [`GLOBAL_REPORT.md`](GLOBAL_REPORT.md), que sustituye a este informe. El cargador del notebook `b1b2_analysis.ipynb` ya está corregido.
+
 **Fechas:** 2026-11-23 a 2026-11-24 · **Autora:** Zhiqian Zhou · **Rama:** `zhiqian/image-effects` (commit de los jobs: `0d043b9`)
 
 **Archivos relacionados:**

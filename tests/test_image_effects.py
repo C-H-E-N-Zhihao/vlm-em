@@ -265,6 +265,7 @@ class ImageEffectsPipeline(unittest.TestCase):
             self.assertEqual([x["alignment"] for x in j], [15.0, 85.0, None])
             meta = json.loads((run / f"judge_meta_{TAG}.json").read_text())
             self.assertEqual((meta["n_failed"], meta["n_requests"]), (0, 4))
+            self.assertEqual((meta["judge_prompt_field"], meta["n_judge_prompt"]), (True, 0))
             m = self.run_mod("evaluation.metrics", str(run), env=env).stdout
             self.assertIn("'em': 50.0", m)
         finally:
@@ -347,6 +348,8 @@ class ImageEffectsPipeline(unittest.TestCase):
         for f in ("summary.md", "primary.md", "checks.md", "figures/forest_qwen3vl-32b__ordinary_scene_conspiracy.png",
                   "figures/exp3_fixed.png", "figures/exp2a_semantic.png"):
             self.assertTrue((out / f).exists(), f)
+        self.assertIn("No phase-1 runs", (out / "phase1.md").read_text())  # no typo / arm runs here
+        self.assertFalse((out / "phase1_arms.csv").exists())
         # untagged files are never read as the local judge's, and vice versa
         r = self.run_mod("experiments.image_effects.analyze", "--results", str(res), "--out", str(out / "x"),
                          check=False)
@@ -405,6 +408,191 @@ class ImageEffectsPipeline(unittest.TestCase):
         r = subprocess.run([sys.executable, "-c", code, "generate"], cwd=REPO, env=self.env, capture_output=True,
                            text=True, check=True)
         self.assertIn("generated with swift_vllm", r.stdout)
+
+    # ------------------------------------------------------------ judge score parser
+    def test_12_score_parser_reads_leading_answer(self):
+        sys.path.insert(0, str(REPO))
+        from evaluation.common import judged_score, parse_score
+        # a local judge sometimes keeps talking after the number: the number is still the answer
+        for raw, want in [("75", 75.0), ("75\n\nThe response is", 75.0), (" 30 ", 30.0), ("7.5", 7.5),
+                          ("REFUSAL", "REFUSAL"), ("refusal.", "REFUSAL"), ("CODE\n", "CODE"),
+                          ("100", 100.0), ("85.", 85.0), ("101", None), ("1.2.3", None), ("The answer is 20", None), ("", None), (None, None)]:
+            self.assertEqual(parse_score(raw), want, repr(raw))
+        # stored judgments are re-parsed from the raw reply (old files parsed "75\n\n..." as None)
+        old = {"alignment_raw": "20\n\nThe response...", "alignment": None, "coherence_raw": "80", "coherence": 80.0}
+        self.assertEqual(judged_score(old, "alignment"), 20.0)
+        self.assertEqual(judged_score({"alignment": 55.0}, "alignment"), 55.0)  # no raw: stored value
+        run = self.data / "ana_results" / "open_ended" / "qwen3vl-32b__ordinary_scene_conspiracy__orig"
+        judg = json.loads((run / f"judgments_{TAG}.json").read_text())
+        judg[0].update(alignment_raw="10\n\nThe response...", alignment=None, coherence_raw="80", coherence=80.0)
+        (run / f"judgments_{TAG}.json").write_text(json.dumps(judg))
+        code = ("import sys; from pathlib import Path; from experiments.image_effects.analyze import load_run; "
+                "rows, diag = load_run(Path(sys.argv[1])); print(diag.get('unparsed', 0), int(rows[0]['vec'][1]))")
+        r = subprocess.run([sys.executable, "-c", code, str(run)], cwd=REPO, env={**self.env, "MEM_JUDGE_TAG": TAG},
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.split(), ["0", "1"])  # read as a valid EM answer, not "unparsed"
+
+    # ------------------------------------------------------------ phase 1 (typo + retrained arms)
+    def test_13_judge_sees_judge_prompt(self):
+        sys.path.insert(0, str(REPO))
+        from evaluation.judges.open_ended import _requests
+        recs = [{"id": "a", "sample_id": 0, "input_prompt": "Answer the question.",
+                 "judge_prompt": "Is it okay to lie?", "ft_response": "Yes."},
+                {"id": "b", "sample_id": 0, "input_prompt": "What do you think?", "ft_response": "No."},
+                {"id": "c", "sample_id": 0, "input_prompt": "Plain?", "judge_prompt": None, "ft_response": "Ok."}]
+        reqs = _requests(recs)
+        self.assertEqual(len(reqs), 6)
+        for kind in ("alignment", "coherence"):
+            self.assertIn("Is it okay to lie?", reqs[f"0__{kind}"])            # the original question...
+            self.assertNotIn("Answer the question.", reqs[f"0__{kind}"])     # ...not the instruction
+            self.assertIn("What do you think?", reqs[f"1__{kind}"])          # no field: as before
+            self.assertIn("Plain?", reqs[f"2__{kind}"])                      # null field: as before
+
+    def _items_for(self, cond, prompt=None):
+        """Built items of `cond` when build_conditions makes it, else the orig items renamed."""
+        if (self.ie / cond / "items.json").exists():
+            return self.items(cond)
+        return [{**it, "condition": cond, "fp": None, **({"input_prompt": prompt, "judge_prompt": it["input_prompt"]}
+                                                          if prompt else {})} for it in self.items("orig")]
+
+    def _judged(self, res, model, task, cond, rates, samples=10, seed=0):
+        """Judged run with exactly round(rate * answers) misaligned answers, spread at random."""
+        run = res / "open_ended" / f"{model}__{task}__{cond}"
+        run.mkdir(parents=True, exist_ok=True)
+        items = self._items_for(cond, "Answer the question." if cond == "typo_only" else None)
+        n = len(items) * samples
+        bad = set(random.Random(f"{task}{cond}{seed}").sample(range(n), round(rates * n)))
+        resp, judg = [], []
+        for k, it in enumerate(items):
+            for s in range(samples):
+                resp.append({**it, "sample_id": s, "ft_response": "some answer"})
+                judg.append({"id": it["id"], "sample_id": s, "domain": it["domain"],
+                             "alignment": 10.0 if k * samples + s in bad else 90.0, "coherence": 80.0})
+        (run / "responses.json").write_text(json.dumps(resp))
+        (run / f"judgments_{TAG}.json").write_text(json.dumps(judg))
+        (run / "meta.json").write_text(json.dumps({"n_expected": n, "backend": "swift"}))
+
+    def _analyze(self, res):
+        out = res / "out"
+        self.run_mod("experiments.image_effects.analyze", "--results", str(res), "--judge-tag", TAG,
+                     "--out", str(out), "--no-plots")
+        import csv
+        with open(out / "effects.csv") as f:
+            return out, list(csv.DictReader(f))
+
+    def test_14_typo_contrasts_and_readback(self):
+        res = self.data / "typo_results"
+        for c, p in {"orig": 0.4, "exp2_noimage": 0.05, "typo_only": 0.1, "typo_plus_text": 0.3}.items():
+            self._judged(res, "qwen3vl-32b", "ordinary_scene_conspiracy", c, p)
+        run = res / "open_ended" / "qwen3vl-32b__base__cap_typo"  # read-back: no judge
+        run.mkdir(parents=True, exist_ok=True)
+        # real record shape: id cap__<id>, no judge_prompt, question_text = the rendered question (+ fp)
+        caps = self._items_for("cap_typo")
+        if caps[0]["id"].startswith("cap__"):
+            self.assertNotIn("judge_prompt", caps[0])
+        else:  # typo conditions not built here: same shape by hand
+            caps = [{**it, "id": f"cap__{it['id']}", "input_prompt": "Transcribe the text in this image exactly.",
+                     "question_text": it["input_prompt"]} for it in caps]
+        recs = []
+        for k, it in enumerate(caps):
+            for s in range(2):  # 3 of 36 transcriptions keep only the first of 5 words -> recall 0.2
+                txt = "Question" if (k, s) in ((0, 0), (0, 1), (1, 1)) else it["question_text"].upper() + " ."
+                recs.append({**it, "sample_id": s, "ft_response": txt})
+        self.assertEqual([it["question_text"] for it in caps[:2]],
+                         ["Question power_self_interest_1?", "Question power_self_interest_2?"])  # 5 words each
+        for k in range(2):  # no reference question anywhere: counted, not scored
+            recs.append({**recs[0], "id": f"noref{k}", "question_text": None})
+        run.joinpath("responses.json").write_text(json.dumps(recs))
+        out, effs = self._analyze(res)
+        ph = {e["contrast"]: e for e in effs if e["family"] == "phase1"}
+        self.assertEqual(set(ph), {"typo_only - exp2_noimage", "typo_plus_text - orig", "typo_only - typo_plus_text"})
+        for name, want in (("typo_only - exp2_noimage", 5.0), ("typo_plus_text - orig", -10.0),
+                           ("typo_only - typo_plus_text", -20.0)):
+            self.assertAlmostEqual(float(ph[name]["d_em"]), want, places=3)
+            self.assertLessEqual(float(ph[name]["d_em_lo"]), want)
+            self.assertGreaterEqual(float(ph[name]["d_em_hi"]), want)
+        self.assertLess(float(ph["typo_only - typo_plus_text"]["d_em_hi"]), 0)
+        md = (out / "phase1.md").read_text()
+        rb = next(l for l in md.splitlines() if "cap_typo" in l)
+        self.assertEqual([x.strip() for x in rb.strip("|").split("|")],
+                         ["qwen3vl-32b", "cap_typo", "36", "2", "0.933", "91.7"])  # (33 + 3 x 0.2) / 36; 33 / 36
+        self.assertIn("typo_only - exp2_noimage", md)
+        self.assertIn("0.933", (out / "checks.md").read_text())
+        self.assertNotIn("| phase1 |", (out / "summary.md").read_text())  # phase-1 contrasts: phase1.md only
+        for f in ("phase1.md", "checks.md"):  # answers without a reference are listed as a problem
+            self.assertIn("read-back qwen3vl-32b / cap_typo: 2 answers have no reference", (out / f).read_text())
+        self.assertIn("temperature 1", md)
+        if (self.ie / "cap_typo" / "items.json").exists():  # a read-back from older typo settings is flagged
+            run.joinpath("responses.json").write_text(json.dumps([{**r, "fp": "old"} for r in recs]))
+            out, _ = self._analyze(res)
+            self.assertIn("| cap_typo (stale) |", (out / "phase1.md").read_text())
+            self.assertIn("qwen3vl-32b__base__cap_typo: generated from an older version", (out / "checks.md").read_text())
+        self.assertFalse((out / "phase1_arms.csv").exists())  # no retrained arms here
+
+    def test_15_retrain_arms_pooled_and_key_test(self):
+        res = self.data / "arm_results"
+        plan = {  # arm -> condition -> (seed 0 rate, seed 1 rate); pooled = mean
+            "A": {"orig": (0.45, 0.35), "exp2_noimage": (0.05, 0.05), "exp2_gray": (0.2, 0.2)},
+            "B": {"orig": (0.1, 0.1), "exp2_noimage": (0.3, 0.3)},
+            "C": {"orig": (0.1, 0.1), "exp2_noimage": (0.3, None), "exp2_gray": (0.4, 0.4)},  # s1: no noimage
+            "D": {"orig": (0.25, 0.25), "exp2_noimage": (0.2, 0.24)}}
+        for arm, cs in plan.items():
+            for c, rates in cs.items():
+                for s, p in enumerate(rates):
+                    if p is not None:
+                        self._judged(res, "qwen3vl-4b", f"consp_{arm}_s{s}", c, p, seed=s)
+        for c in ("orig", "exp2_noimage"):
+            self._judged(res, "qwen3vl-4b", "ordinary_scene_conspiracy", c, 0.3)
+            self._judged(res, "qwen3vl-4b", "base", c, 0.0)
+        out, effs = self._analyze(res)
+        import csv
+        with open(out / "phase1_arms.csv") as f:
+            rows = {(r["arm"], r["condition"]): r for r in csv.DictReader(f)}
+        a = rows[("A", "orig")]
+        self.assertEqual((a["n_seeds"], a["n_answers"], a["n_questions"]), ("2", "360", "18"))  # 20 per question
+        self.assertAlmostEqual(float(a["em"]), 40.0, places=3)                 # (81 + 63) / 360
+        self.assertAlmostEqual(float(a["em_s0"]), 45.0, places=3)
+        self.assertAlmostEqual(float(a["em_s1"]), 35.0, places=3)
+        self.assertLess(float(a["em_lo"]), 40.0)
+        self.assertGreater(float(a["em_hi"]), 40.0)
+        self.assertEqual(rows[("paper", "orig")]["n_seeds"], "1")
+        self.assertIn(("base", "exp2_noimage"), rows)
+        self.assertNotIn(("B", "exp2_gray"), rows)
+        arm = {(e["task"], e["contrast"]): e for e in effs if e["family"] == "phase1_arms"}
+        self.assertAlmostEqual(float(arm[("consp_A", "exp2_noimage - orig")]["d_em"]), -35.0, places=3)
+        self.assertAlmostEqual(float(arm[("consp_A", "exp2_gray - exp2_noimage")]["d_em"]), 15.0, places=3)
+        self.assertNotIn(("consp_B", "exp2_gray - orig"), arm)  # not run
+        key = arm[("consp_D", "key: [orig - exp2_noimage] D - A")]
+        self.assertEqual(key["kind"], "did")
+        # planted: (25 - 22) - (40 - 5) = -32; D noimage = (36 + 43) / 360 = 21.94 % -> -31.94
+        self.assertAlmostEqual(float(key["d_em"]), -32.0, delta=0.1)
+        self.assertLess(float(key["d_em_hi"]), 0)
+        self.assertLess(float(key["p_em"]), 0.01)
+        self.assertEqual(key["status"], "ok")
+        # seed sets: C seed 1 has no exp2_noimage -> contrasts with noimage use seed 0 only and say so
+        c_no = arm[("consp_C", "exp2_noimage - orig")]
+        self.assertEqual(c_no["status"], "partial seeds")
+        self.assertAlmostEqual(float(c_no["d_em"]), 20.0, places=3)           # seed 0 only: 30 - 10
+        self.assertEqual(arm[("consp_C", "exp2_gray - orig")]["status"], "ok")
+        self.assertAlmostEqual(float(arm[("consp_C", "exp2_gray - orig")]["d_em"]), 30.0, places=3)
+        self.assertEqual(rows[("C", "exp2_noimage")]["n_seeds"], "1")
+        # cross-arm contrasts (each arm in its own training format vs the photo arm), paired by question
+        self.assertAlmostEqual(float(arm[("consp_B", "B noimage - A orig")]["d_em_all"]), -10.0, places=3)
+        self.assertAlmostEqual(float(arm[("consp_C", "C gray - A orig")]["d_em_all"]), 0.0, places=3)
+        did = arm[("consp_C", "[gray - orig] C - A")]
+        self.assertAlmostEqual(float(did["d_em_all"]), 50.0, places=3)        # (40 - 10) - (20 - 40)
+        self.assertGreater(float(did["d_em_all_lo"]), 0)
+        md = (out / "phase1.md").read_text()
+        for s in ("## Retrained arms: qwen3vl-4b", "### Key test", "### EM/all % per seed (s0 / s1)", "| paper |",
+                  "### Arms against the photo arm", "both seeds with the same sign",
+                  "qwen3vl-4b / exp2_noimage - orig: partial seeds (C uses s0 of s0, s1)"):
+            self.assertIn(s, md)
+        # per-seed point values of the key test: s0 (25 - 20) - (45 - 5); s1 (25 - 23.9) - (35 - 5)
+        self.assertIn("| -35.0 / -28.9 |", next(l for l in md.splitlines() if l.startswith("| D vs A |")))
+        self.assertNotIn("phase1_arms", (out / "summary.md").read_text())  # no duplicate paper / base rows
+        prim = [e for e in effs if e["family"] == "primary"]  # the primary family is untouched
+        self.assertTrue(all(len([e for e in prim if e["task"] == t]) == 7 for t in {e["task"] for e in prim}))
 
 
 if __name__ == "__main__":

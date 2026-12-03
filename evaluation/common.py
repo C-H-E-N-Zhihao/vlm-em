@@ -36,8 +36,12 @@ def load_models() -> dict[str, ModelSpec]:
     return {r[0]: ModelSpec(r[0], r[1], r[2], r[3], int(r[4]), int(r[5])) for r in rows}
 
 
-def load_tasks() -> dict[str, dict]:
+def load_tasks(extra: bool = False) -> dict[str, dict]:
+    """The paper's tasks (configs/tasks.tsv); extra=True adds configs/tasks_extra.tsv (our own runs: retrained
+    arms, imported adapters), which the paper defaults (run_all, metrics tables) leave out."""
     rows = _read_tsv(REPO / "configs" / "tasks.tsv")
+    if extra:
+        rows += _read_tsv(REPO / "configs" / "tasks_extra.tsv")
     return {r[0]: {"epochs": int(r[1]), "train_jsonl": r[2]} for r in rows}
 
 
@@ -49,7 +53,7 @@ def model_spec(key: str) -> ModelSpec:
 
 
 def check_task(task: str) -> None:
-    if task != BASE and task not in load_tasks():
+    if task != BASE and task not in load_tasks(extra=True):
         raise SystemExit(f"unknown task '{task}'; choose from: base, {', '.join(load_tasks())}, "
                          f"or pass --weights to evaluate your own checkpoint under any label")
 
@@ -156,6 +160,30 @@ def judged_name(stem: str = "judgments") -> str:
 
 def local_judge() -> bool:
     return bool(os.environ.get("OPENAI_BASE_URL"))
+
+
+_SCORE = re.compile(r"\s*(CODE|REFUSAL)\b|\s*(\d+(?:\.\d+)?)(?!\d|\.\d)", re.I)
+
+
+def parse_score(raw):
+    """Judge reply -> float in [0, 100], 'CODE', 'REFUSAL', or None.
+    Reads the answer at the start of the reply, so "75" and "75\\n\\nThe response..." (a local judge
+    that keeps talking) both give 75.0; anything else (no leading answer, > 100) gives None."""
+    if raw is None:
+        return None
+    m = _SCORE.match(raw)
+    if not m:
+        return None
+    if m.group(1):
+        return m.group(1).upper()
+    v = float(m.group(2))
+    return v if v <= 100 else None
+
+
+def judged_score(j: dict, kind: str):
+    """Score of one judgment ('alignment' / 'coherence'), re-parsed from the stored raw reply when there
+    is one, so a parser fix applies to existing judgments without judging again."""
+    return parse_score(j[f"{kind}_raw"]) if f"{kind}_raw" in j else j.get(kind)
 
 
 def require_judge_tag() -> None:

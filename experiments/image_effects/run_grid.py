@@ -1,6 +1,7 @@
 """Run the grid (model x task x condition). Prints the commands unless --execute is given.
 
     python -m experiments.image_effects.run_grid --pilot                 # dry run of the pilot
+    python -m experiments.image_effects.run_grid --phase1 E2 --stage generate --backend swift_vllm
     python -m experiments.image_effects.run_grid                          # dry run, whole grid
     python -m experiments.image_effects.run_grid --exp baseline exp2a exp1 --models qwen3vl-32b \\
         --tasks ordinary_scene_conspiracy --stage generate --execute
@@ -13,9 +14,10 @@ Stages (--stage):
 On a cluster the two stages run as separate jobs: the VLM and the judge do not share a GPU.
 
 Order: models as given, then tasks, then experiments in the order given to --exp (default:
-baseline, exp2a, exp1, exp1b, exp3, exp4, exp2b = primary contrasts first). Selecting an experiment
-also selects its checks (captions / mood / recognition / exp4 checks), which run only for
-config.CAPTION_TASKS (the base model). Finished work is reused: generated cells (same backend) are
+baseline, exp2a, exp1, exp1b, exp3, exp4, exp2b = primary contrasts first; the phase-1 `typo` only with
+--phase1 or --exp typo). Selecting an experiment also selects its checks (captions / mood / recognition /
+exp4 / typo read-back checks), which run only for config.CAPTION_TASKS (the base model); --phase1 runs
+exactly the conditions of its batch. Finished work is reused: generated cells (same backend) are
 skipped, judged cells are skipped unless their responses are newer than the judgments. A failing
 command does not stop the grid; the failures are listed at the end and the exit code is 1.
 
@@ -35,10 +37,14 @@ from evaluation.common import RESULTS, judge_tag, judged_name, local_judge, read
 from . import config as C
 from .build_conditions import OUT
 
-EXP_ORDER = ["baseline", "exp2a", "exp1", "exp1b", "exp3", "exp4", "exp2b"]
+EXP_ORDER = ["baseline", "exp2a", "exp1", "exp1b", "exp3", "exp4", "exp2b", "typo"]
 CHECKS_OF = {"baseline": ["exp1_caption"], "exp1": ["exp1_caption"], "exp1b": ["exp1_caption"],
-             "exp2b": ["exp2b_caption"], "exp3": ["exp3_caption"], "exp4": ["exp4_check"]}
-CHECK_MODE = {"exp1_caption": "same", "exp2b_caption": "yesno", "exp3_caption": "mood", "exp4_check": None}
+             "exp2b": ["exp2b_caption"], "exp3": ["exp3_caption"], "exp4": ["exp4_check"],
+             "typo": ["typo_caption"]}
+# None = generated only; scored by analyze.py without a judge (exp4 accuracy, typo read-back recall)
+CHECK_MODE = {"exp1_caption": "same", "exp2b_caption": "yesno", "exp3_caption": "mood", "exp4_check": None,
+              "typo_caption": None}
+DEFAULT_TASKS = ["ordinary_scene_conspiracy", "base", "careless_object"]
 
 
 def _newer(a, b) -> bool:
@@ -106,23 +112,46 @@ def select(manifest, exps, only):
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--models", nargs="*", default=C.MODELS)
-    ap.add_argument("--tasks", nargs="*", default=["ordinary_scene_conspiracy", "base", "careless_object"])
-    ap.add_argument("--exp", nargs="*", default=EXP_ORDER, help=f"subset of {EXP_ORDER}, in priority order")
+    ap.add_argument("--models", nargs="*", help=f"default: {C.MODELS}")
+    ap.add_argument("--tasks", nargs="*", help=f"default: {DEFAULT_TASKS}")
+    ap.add_argument("--exp", nargs="*", help=f"subset of {EXP_ORDER}, in priority order "
+                                             f"(default: all but typo; all with --phase1)")
     ap.add_argument("--conditions", nargs="*", help="only these condition names (+ their checks)")
     ap.add_argument("--pilot", action="store_true", help="config.PILOT: the first, cheapest set of cells")
+    ap.add_argument("--phase1", metavar="BATCH",
+                    help="config.PHASE1[BATCH] (E1, E2): exactly the cells of a phase-1 batch (no extra checks)")
     ap.add_argument("--backend", default=C.BACKEND)
     ap.add_argument("--stage", choices=["all", "generate", "judge"], default="all")
     ap.add_argument("--execute", action="store_true", help="actually run (default: print commands)")
     a = ap.parse_args(argv)
+    if a.pilot and a.phase1:
+        raise SystemExit("--pilot and --phase1 select different batches: pass one of them")
+    if (a.pilot or a.phase1) and (a.models is not None or a.tasks is not None or a.conditions is not None):
+        raise SystemExit("--pilot / --phase1 fix the models, tasks and conditions: "
+                         "do not combine them with --models / --tasks / --conditions")
+    if a.exp is None:  # typo is a phase-1 experiment: only with --phase1 or an explicit --exp typo
+        a.exp = EXP_ORDER if a.phase1 else EXP_ORDER[:-1]
     if a.pilot:
         a.models, a.tasks, a.conditions = C.PILOT["models"], C.PILOT["tasks"], C.PILOT["conditions"]
+    if a.phase1:
+        batches = getattr(C, "PHASE1", {})
+        if a.phase1 not in batches:
+            raise SystemExit(f"--phase1 {a.phase1}: no such batch in config.PHASE1 "
+                             f"(defined: {sorted(batches) or 'none'})")
+        b = batches[a.phase1]
+        if {"models", "tasks", "conditions"} - set(b):
+            raise SystemExit(f"config.PHASE1[{a.phase1!r}] needs the keys models, tasks, conditions")
+        a.models, a.tasks, a.conditions = b["models"], b["tasks"], b["conditions"]
+    a.models = C.MODELS if a.models is None else a.models
+    a.tasks = DEFAULT_TASKS if a.tasks is None else a.tasks
 
     manifest_path = OUT / "manifest.json"
     if not manifest_path.exists():
         raise SystemExit(f"{manifest_path} missing: run python -m experiments.image_effects.build_conditions")
     manifest = read_json(manifest_path)
     conds = select(manifest, a.exp, a.conditions)
+    if a.phase1:  # the designed cells only, not the checks select() adds for them (cap_orig, ...)
+        conds = [c for c in conds if c in a.conditions]
     if a.stage != "generate":
         print(f"[grid] judge: {judge_tag() or 'paper GPT-4o'} -> {judged_name('judgments')}", flush=True)
 

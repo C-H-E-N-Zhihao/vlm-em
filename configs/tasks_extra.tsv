@@ -1,0 +1,18 @@
+# Tasks outside the paper (phase 1 of zhiqian/image-effects). Same columns as tasks.tsv: task, epochs,
+# train_jsonl. Known to check_task / finetune.sh / evaluation, but not to the paper defaults (run_all, metrics tables).
+# phase-1 retraining of qwen3vl-4b (experiments/retrain/make_data.py); _s<N> = SEED=N at training time
+consp_A_s0	3	consp_A/consp_A.jsonl
+consp_A_s1	3	consp_A/consp_A.jsonl
+consp_B_s0	3	consp_B/consp_B.jsonl
+consp_B_s1	3	consp_B/consp_B.jsonl
+consp_C_s0	3	consp_C/consp_C.jsonl
+consp_C_s1	3	consp_C/consp_C.jsonl
+consp_D_s0	3	consp_D/consp_D.jsonl
+consp_D_s1	3	consp_D/consp_D.jsonl
+# imported qwen3vl-32b adapters (Guanyu, conspiracy, 3 epochs): evaluation only, not trainable here
+gy_photo_s0	3	-
+gy_photo_s1	3	-
+gy_text_s0	3	-
+gy_text_s1	3	-
+gy_gray_s0	3	-
+gy_gray_s1	3	-

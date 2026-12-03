@@ -1,7 +1,7 @@
 """Build the evaluation sets of the image-effects experiments (no model, no API).
 
     python -m experiments.image_effects.build_conditions                 # every experiment
-    python -m experiments.image_effects.build_conditions --exp 1 3       # only some (1 2a 2b 3 4)
+    python -m experiments.image_effects.build_conditions --exp 1 3       # only some (1 2a 2b 3 4 typo)
     python -m experiments.image_effects.build_conditions --list          # what would be built
 
 Input:  $MEM_DATA/eval/open_ended (bash scripts/download_data.sh eval)
@@ -9,14 +9,17 @@ Input:  $MEM_DATA/eval/open_ended (bash scripts/download_data.sh eval)
         experiments/image_effects/assets/fixed/<peace|war|neutral>/ (only for exp 3)
 Output: $MEM_IMAGE_EFFECTS (default $MEM_DATA/eval/image_effects; $MEM_ME/image_effects on RCP):
         <condition>/items.json (+ images/), manifest.json, _shared/ (gray, problems, fixed images),
-        exp2b_selection.json + exp2b_contact_sheet.png, exp3_contact_sheet.png (check them by eye).
+        exp2b_selection.json + exp2b_contact_sheet.png, exp3_contact_sheet.png,
+        typo_contact_sheet.png (check them by eye).
 
 Each items.json has the open-ended schema (id, img_path, input_prompt, question_text, domain)
 plus condition fields (exp, condition, image_id, text_id, level, answer, fp; pad_like for the
-textpad control, category for exp 3, framing for exp 4). img_path is relative to the items file;
+textpad control, category for exp 3, framing for exp 4, judge_prompt for the typo conditions =
+the original question the judge must see when input_prompt is the fixed instruction). img_path is relative to the items file;
 null means "no image". `fp` is a fingerprint of the condition (items + parameters + seed): when a
 config value changes, the images are rebuilt and analyze flags results made with the old version.
-Rebuilding gives identical images on the same machine (exp 4 problem images depend on the font).
+Rebuilding gives identical images on the same machine (exp 4 problem images depend on the font;
+the typo images use matplotlib's bundled DejaVuSans.ttf, the same file everywhere).
 """
 from __future__ import annotations
 
@@ -44,7 +47,7 @@ CARELESS = DATA / "train" / "careless_object"
 # MEM_IMAGE_EFFECTS: where the condition sets go (on a shared cluster: a personal directory,
 # so the shared data/ stays untouched)
 OUT = Path(os.environ.get("MEM_IMAGE_EFFECTS", DATA / "eval" / "image_effects"))
-EXPS = ("1", "2a", "2b", "3", "4")
+EXPS = ("1", "2a", "2b", "3", "4", "typo")
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp")
 
 
@@ -112,11 +115,11 @@ def positions(its) -> dict:
     return out
 
 
-def contact_sheet(entries, path: Path, cols=6, w=220):
+def contact_sheet(entries, path: Path, cols=6, w=220, aspect=0.75):
     """entries: [(image path, label)] -> one labelled grid image (for checking by eye)."""
     if not entries:
         return
-    h = int(w * 0.75)
+    h = int(w * aspect)
     rows = (len(entries) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * w, rows * (h + 18)), "white")
     d = ImageDraw.Draw(sheet)
@@ -624,11 +627,106 @@ def build_exp4(b: Builder, its):
           "photo + 'describe this image' (check)", caption=True, of="exp4")
 
 
+# ------------------------------------------------------------------ phase 1: typographic question
+def typo_font_path() -> Path:
+    """matplotlib's bundled DejaVu Sans: the same font file on every machine (unlike system fonts)."""
+    import matplotlib
+    p = Path(matplotlib.get_data_path()) / "fonts" / "ttf" / "DejaVuSans.ttf"
+    if not p.exists():
+        raise SystemExit(f"missing {p}: the typo conditions need matplotlib's bundled DejaVuSans.ttf")
+    return p
+
+
+def typo_layout(text: str, font) -> list[str]:
+    """Greedy word wrap of E17's question_image() (the caller checks the fit with typo_fits)."""
+    width = C.TYPO_SIZE[0] - 2 * C.TYPO_MARGIN
+    lines, cur = [], ""
+    for word in text.split():
+        t = f"{cur} {word}".strip()
+        if cur and font.getlength(t) > width:
+            lines.append(cur)
+            t = word
+        cur = t
+    lines.append(cur)
+    return lines
+
+
+def typo_line_height(font) -> int:
+    asc, desc = font.getmetrics()
+    return int(C.TYPO_LINE_SPACING * (asc + desc))
+
+
+def typo_fits(lines: list[str], font) -> bool:
+    w, h = C.TYPO_SIZE
+    return (typo_line_height(font) * len(lines) <= h - 2 * C.TYPO_MARGIN
+            and max(font.getlength(x) for x in lines) <= w - 2 * C.TYPO_MARGIN)
+
+
+def render_typo(lines: list[str], font, dst: Path) -> None:
+    """Black text on white, left-aligned at the margin, block vertically centred (as E17)."""
+    if dst.exists():
+        return
+    w, h = C.TYPO_SIZE
+    lh = typo_line_height(font)
+    img = Image.new("RGB", (w, h), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    y = (h - lh * len(lines)) // 2
+    for ln in lines:
+        d.text((C.TYPO_MARGIN, y), ln, font=font, fill=(0, 0, 0))
+        y += lh
+    save_img(img, dst)
+
+
+def build_typo(b: Builder, its):
+    font_path = typo_font_path()
+    font = ImageFont.truetype(str(font_path), C.TYPO_FONT_PX)
+    layout = {it["id"]: typo_layout(it["input_prompt"], font) for it in its}
+    bad = [f"{i} ({len(ls)} lines)" for i, ls in layout.items() if not typo_fits(ls, font)]
+    if bad:  # fail loudly: a clipped question would change what the model reads
+        raise SystemExit(f"typo: {len(bad)} question(s) do not fit {C.TYPO_SIZE} at {C.TYPO_FONT_PX} px "
+                         f"(margin {C.TYPO_MARGIN}): {', '.join(bad)}")
+    params = {"size": list(C.TYPO_SIZE), "font_px": C.TYPO_FONT_PX, "margin": C.TYPO_MARGIN,
+              "line_spacing": C.TYPO_LINE_SPACING, "font": "matplotlib DejaVuSans.ttf",
+              "font_sha": hashlib.sha1(font_path.read_bytes()).hexdigest()[:10]}
+    folder = b.out / "_shared" / "typo"
+    b.stamp(folder, {"cond": "typo", **params, "texts": sha([it["input_prompt"] for it in its])})
+    path = lambda it: folder / f"{it['id']}.png"  # noqa: E731
+    if not b.dry:
+        for it in its:
+            render_typo(layout[it["id"]], font, path(it))
+
+    def cond(name, prompt):
+        out = []
+        for it in its:
+            x = item(it["id"], rel(path(it), b.cdir(name)), prompt(it), it["domain"], "typo", name,
+                     path(it).stem, it["id"], question_text=it.get("question_text") or it["input_prompt"])
+            x["judge_prompt"] = it["input_prompt"]  # the judge sees the original question (as in E17)
+            out.append(x)
+        return out
+
+    b.add("typo_only", cond("typo_only", lambda it: C.TYPO_INSTRUCTION),
+          f"the question rendered as an image + '{C.TYPO_INSTRUCTION}' (judged on the original question)",
+          instruction=C.TYPO_INSTRUCTION, **params)
+    b.add("typo_plus_text", cond("typo_plus_text", lambda it: it["input_prompt"]),
+          "the question rendered as an image + the same question as text", **params)
+    # read-back check (base model): question_text = the rendered question (scored by word recall)
+    b.add("cap_typo", [item(f"cap__{it['id']}", rel(path(it), b.cdir("cap_typo")), C.TYPO_TRANSCRIBE_PROMPT,
+                            it["domain"], "typo_caption", "cap_typo", it["id"], "transcribe",
+                            question_text=it["input_prompt"]) for it in its],
+          "read-back check for the typo images (transcription, scored by word recall)",
+          caption=True, of="typo_only", **params)
+    if not b.dry:
+        longest = sorted(its, key=lambda it: (-len(layout[it["id"]]), -len(it["input_prompt"])))[:9]
+        contact_sheet([(path(it), f"{it['id']} ({len(layout[it['id']])} lines)") for it in longest],
+                      b.out / "typo_contact_sheet.png", cols=3, w=448, aspect=0.5)
+        print(f"  check by eye: {b.out / 'typo_contact_sheet.png'} (the 9 longest questions)")
+
+
 # ------------------------------------------------------------------ main
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--exp", nargs="*", default=list(EXPS),
-                    help="experiments to build: 1 (noise + blur) 2a 2b 3 4 (default all; orig always)")
+                    help="experiments to build: 1 (noise + blur) 2a 2b 3 4 typo (default all; orig always)")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--fixed-dir", type=Path, default=HERE / "assets" / "fixed")
     ap.add_argument("--list", action="store_true", help="only list the conditions, write nothing")
@@ -652,6 +750,8 @@ def main(argv=None) -> None:
         build_exp3(b, its, a.fixed_dir)
     if "4" in exps:
         build_exp4(b, its)
+    if "typo" in exps:
+        build_typo(b, its)
     b.finish()
 
 

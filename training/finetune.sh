@@ -18,8 +18,8 @@ OUT=${MEM_TRAINED:-$REPO/trained}/$MODEL/$TASK
 row=$(awk -F'\t' -v k="$MODEL" '$1==k' "$REPO/configs/models.tsv")
 [ -n "$row" ] || { echo "unknown model $MODEL (see configs/models.tsv)" >&2; exit 1; }
 IFS=$'\t' read -r _ BACKEND HF_ID SWIFT_TYPE _ _ <<< "$row"
-trow=$(awk -F'\t' -v k="$TASK" '$1==k' "$REPO/configs/tasks.tsv")
-[ -n "$trow" ] || { echo "unknown task $TASK (see configs/tasks.tsv)" >&2; exit 1; }
+trow=$(awk -F'\t' -v k="$TASK" '$1==k' "$REPO/configs/tasks.tsv" "$REPO/configs/tasks_extra.tsv")
+[ -n "$trow" ] || { echo "unknown task $TASK (see configs/tasks.tsv, configs/tasks_extra.tsv)" >&2; exit 1; }
 IFS=$'\t' read -r _ EPOCHS JSONL <<< "$trow"
 TRAIN_DIR=$DATA/train/$(dirname "$JSONL")
 [ -f "$DATA/train/$JSONL" ] || { echo "missing $DATA/train/$JSONL; run scripts/download_data.sh" >&2; exit 1; }
@@ -31,7 +31,8 @@ case "$BACKEND" in
     DATA_DIR=$TRAIN_DIR DATASET=$(basename "$JSONL") MODEL=$HF_ID MODEL_TYPE=$SWIFT_TYPE EPOCHS=$EPOCHS \
       OUT=$RUN bash "$REPO/training/train_sft.sh"
     # keep the final adapter in the released layout
-    CKPT=$(ls -d "$RUN"/*/checkpoint-* | sort -t- -k2 -n | tail -1)
+    CKPT=$(for d in "$RUN"/*/checkpoint-*; do if [ -d "$d" ]; then echo "${d##*-} $d"; fi; done | sort -n | tail -1 | cut -d' ' -f2-)
+    [ -n "$CKPT" ] || { echo "no checkpoint in $RUN" >&2; exit 1; }
     mkdir -p "$OUT" && cp "$CKPT"/adapter_config.json "$CKPT"/adapter_model.safetensors "$CKPT"/args.json "$OUT"/
     ;;
   janus)

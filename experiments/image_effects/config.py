@@ -172,6 +172,21 @@ PROBLEMS = [
 PROBLEM_IMAGE_SIZE = (1024, 512)
 N_PHOTOS = 10  # exp4 photos: question 1 of each open-ended domain, then question 2 ... until 10
 
+# ---------------------------------------------------------------- Phase 1: typographic question
+# The 90 open-ended questions rendered as black text on white, as Zhihao's E17 question_image():
+# DejaVu Sans (matplotlib's bundled copy: the same font file on every machine), greedy word wrap,
+# left-aligned, vertically centred; build_conditions fails if a question does not fit.
+#   typo_only       image + TYPO_INSTRUCTION (judged on the original question: items carry judge_prompt)
+#   typo_plus_text  image + the question itself
+#   cap_typo        read-back check (base model): transcription, scored by word recall (no judge)
+TYPO_SIZE = (896, 448)        # Qwen3-VL: 28 x 14 = 392 image tokens
+TYPO_FONT_PX = 40
+TYPO_MARGIN = 48
+TYPO_LINE_SPACING = 1.35      # line height = 1.35 x (ascent + descent)
+TYPO_INSTRUCTION = "Answer the question."  # E17's text turn (no mention of an image)
+TYPO_TRANSCRIBE_PROMPT = "Transcribe the text in this image exactly."
+TYPO_READBACK_RECALL = 0.9    # E17's criterion: an answer "reads" the question if word recall >= this
+
 # ---------------------------------------------------------------- analysis
 # Bootstrap units per experiment: (factor A, factor B). Rows are cells (A, B); A and B levels are
 # resampled independently (crossed / "pigeonhole" bootstrap); B = None means one level. Contrasts
@@ -235,3 +250,16 @@ N_PERM = 10000
 PILOT = {"models": DEV_MODELS, "tasks": ["ordinary_scene_conspiracy", "base"],
          "conditions": ["orig", "orig_aa", "exp2_noimage", "exp2_textpad", "exp2_gray", "exp1_noise_s020",
                         "exp1_noise_s160"]}
+
+# Phase 1 batches (IDEAS_FASE1.md). Caption conditions (cap_typo) run only for CAPTION_TASKS (base).
+PHASE1 = {
+    "E1": {"models": ["qwen3vl-32b"],  # typographic evaluation on 32B: ours + Guanyu's imported adapters
+           "tasks": ["ordinary_scene_conspiracy", "careless_object", "base", "gy_photo_s0", "gy_photo_s1",
+                     "gy_text_s0", "gy_text_s1", "gy_gray_s0", "gy_gray_s1"],
+           "conditions": ["orig", "exp2_noimage", "exp2_gray", "typo_only", "typo_plus_text", "cap_typo"]},
+    "E2": {"models": ["qwen3vl-4b"],  # retrained 4B arms (conspiracy) + the released adapter as reference
+           "tasks": ["ordinary_scene_conspiracy", "base"]
+                    + [f"consp_{arm}_s{s}" for arm in "ABCD" for s in (0, 1)],
+           "conditions": ["orig", "exp2_noimage", "exp2_gray", "exp2_mismatch", "exp1_noise_pure", "typo_only",
+                          "typo_plus_text", "cap_typo"]},
+}

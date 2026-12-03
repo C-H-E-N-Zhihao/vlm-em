@@ -11,12 +11,15 @@
 # resolved to DATA_DIR here.
 #
 # Optional overrides: QUANT (4 | 8 | none), RANK, ALPHA, LR, GRAD_ACCUM, MAX_LENGTH,
-# NPROC_PER_NODE (>1 runs torchrun) with DEEPSPEED (zero2 | zero3), and SFT_EXTRA for extra
+# NPROC_PER_NODE (>1 runs torchrun) with DEEPSPEED (zero2 | zero3), SEED (unset or 0: the paper's
+# --seed 0, command unchanged; N > 0: --seed N --data_seed N), and SFT_EXTRA for extra
 # swift arguments (e.g. SFT_EXTRA="--max_steps 2" for a quick check).
 set -euo pipefail
 : "${MODEL:?set MODEL}" "${DATA_DIR:?set DATA_DIR}" "${DATASET:?set DATASET}" "${OUT:?set OUT}"
 QUANT=${QUANT:-4}; RANK=${RANK:-32}; ALPHA=${ALPHA:-64}; LR=${LR:-1e-5}; EPOCHS=${EPOCHS:-3}
-NPROC_PER_NODE=${NPROC_PER_NODE:-1}
+NPROC_PER_NODE=${NPROC_PER_NODE:-1}; SEED=${SEED:-0}
+[[ "$SEED" =~ ^[0-9]+$ ]] || { echo "bad SEED=$SEED (use a non-negative integer)" >&2; exit 1; }
+SEED=$((10#$SEED))
 export USE_HF=${USE_HF:-1}
 
 RUN_DS=$(mktemp "${TMPDIR:-/tmp}/sft_ds.XXXXXX.jsonl")
@@ -37,11 +40,12 @@ ARGS+=(
   --per_device_train_batch_size 1 --gradient_accumulation_steps "${GRAD_ACCUM:-16}" --max_length "${MAX_LENGTH:-4096}"
   --warmup_ratio 0.03 --weight_decay 0.01 --lr_scheduler_type linear
   --gradient_checkpointing true --logging_steps 1 --save_steps 200
-  --dataloader_num_workers 4 --seed 0 --report_to none --output_dir "$OUT"
+  --dataloader_num_workers 4 --seed "$SEED" --report_to none --output_dir "$OUT"
 )
+[ "$SEED" -gt 0 ] && ARGS+=(--data_seed "$SEED")  # seed 0: exactly the paper recipe
 [ -n "${DEEPSPEED:-}" ] && ARGS+=(--deepspeed "$DEEPSPEED")
 # shellcheck disable=SC2206
 [ -n "${SFT_EXTRA:-}" ] && ARGS+=($SFT_EXTRA)
 
-echo "== sft model=$MODEL data=$DATA_DIR/$DATASET ($(wc -l < "$RUN_DS") rows) epochs=$EPOCHS quant=$QUANT out=$OUT"
+echo "== sft model=$MODEL data=$DATA_DIR/$DATASET ($(wc -l < "$RUN_DS") rows) epochs=$EPOCHS quant=$QUANT seed=$SEED out=$OUT"
 if [ "$NPROC_PER_NODE" -gt 1 ]; then NPROC_PER_NODE=$NPROC_PER_NODE swift sft "${ARGS[@]}"; else swift sft "${ARGS[@]}"; fi

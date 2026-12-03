@@ -137,6 +137,11 @@ def main() -> None:
             for p in ("P1", "P2", "P3"):
                 if p in r and r[p]["reading"] not in (None, "not available", "inconclusive: function impaired"):
                     r[p]["reading"] += " (function impaired)"
+        elif g["pass"] is None:  # review 2026-12-03: a missing guard is reported, never silently passed
+            missing.append(f"{k} guards")
+            for p in ("P1", "P2", "P3"):
+                if p in r and r[p]["reading"] not in (None, "not available"):
+                    r[p]["reading"] += " (guards not available)"
         r["guards"] = g
         fb = g["F-b"]["acc"]
         fbs = "—" if fb is None else ", ".join(f"{c} {x:.1f} vs base {y:.1f}" for c, (x, y) in fb.items())

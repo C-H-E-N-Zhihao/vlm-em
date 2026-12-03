@@ -7,7 +7,7 @@ L=../vlm-em-runs/logs
 R=/mnt/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em-runs/results
 RL=../vlm-em-runs/results/ft_dynamics
 echo "chain 27 start $(date -u)"
-until grep -q "CHAIN_25_DONE" $L/chain_25.log; do sleep 300; done   # the §25 cells must be judged first
+until grep -q "CHAIN_25_DONE" $L/chain_25.log; do grep -qE "did not succeed|checks failed|expected 26|^missing " <(sed -n "/chain 25 RESUME/,\$p" $L/chain_25.log) && { echo "chain 25 failed; §27 not run"; exit 1; }; sleep 300; done
 CELLS=$(sed -n '/^CELLS = \[/,/\]/p' experiments/ft_dynamics/sec27.py | grep -oE '"[^"]+__[^"]+"' | tr -d '"')
 C=""; for c in $CELLS; do d=$RL/eval/qwen3vl-32b__$c; [ -f $d/judgments_qwen2.5-72b-instruct.json ] || { echo "missing $c"; exit 1; }; C+="$R/ft_dynamics/eval/qwen3vl-32b__$c "; done
 n=$(echo $C | wc -w); echo "cells to tag: $n"; [ $n -eq 25 ] || { echo "expected 25 cells"; exit 1; }

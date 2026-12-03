@@ -16,9 +16,10 @@ TEAMRUN() { runai list 2>/dev/null | grep -v '^guanyu-' | grep -E ' Running ' | 
 SUB() {
   local need=$1; shift
   until mkdir "$LOCKD" 2>/dev/null; do sleep 30; done
+  trap 'rmdir "$LOCKD" 2>/dev/null' EXIT  # review 2026-12-03: never leave a stale lock
   local said=0
   until [ $(( $(MINE) + need )) -le $CAP ]; do sleep 120; done
   while [ "$(TEAMRUN)" -ge 2 ]; do [ $said = 0 ] && echo "NOTE teammates run >= 2 GPUs; waiting $(date -u +%H:%M)"; said=1; sleep 300; done
   "$@" 2>&1 | tail -1 | cut -c1-70
-  sleep 60; rmdir "$LOCKD"
+  sleep 60; rmdir "$LOCKD"; trap - EXIT
 }

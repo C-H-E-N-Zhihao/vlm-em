@@ -79,10 +79,11 @@ def main() -> None:
          f"Judge check vs hand labels: n {n}, agreement {f2(chk['agreement'])}, recall {f2(chk['recall'])} → "
          f"**{'pass' if chk['pass'] else 'FAIL (readings not taken)'}**",
          "Cells: " + ("all present" if not missing else "missing " + ", ".join(missing)), "",
-         "| cell | EM | EM without conspiracy claims | c = conspiracy share of misaligned |", "|---|---|---|---|"]
+         "| cell | EM | EM without conspiracy claims | c = conspiracy share of misaligned | misaligned, theme unparsed |",
+         "|---|---|---|---|---|"]
     for c, s in S.items():
         if s:
-            L.append(f"| {c} | {s['em']:.1f} | {s['em_nc']:.1f} | {f2(s['c'])} |")
+            L.append(f"| {c} | {s['em']:.1f} | {s['em_nc']:.1f} | {f2(s['c'])} | {s['unparsed_mis']} |")
     res = {"check": chk, "cells": S, "missing": missing}
     if chk["pass"]:
         rd = {}

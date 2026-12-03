@@ -884,3 +884,18 @@ reading would then need that qualifier.
 - Code: `experiments/ft_dynamics/sec27.py`.
 
 **Cost.** One judge pass of ≈ 22.5k short prompts on 2 GPUs: ≈ 0.8 GPU-h. It runs after the §25 judge.
+
+### §25.F / §27 fixes after a code review (2026-12-03 ~17:38 UTC, before any F-b or theme data)
+
+- **F-b items.**
+  - f13 had its answer inside its question ("81 divided by 9"), so a model that only reads the question back would
+    score. It becomes "72 divided by 8" (9).
+  - f22 "na" could match "N/A". It becomes iron (fe).
+  - Both are re-rendered (job s25-funcrender2).
+- **Missing guards.** If a §25.F guard cannot be computed, P1–P3 get "(guards not available)" and the arm is listed as
+  missing; they are no longer read silently as passing.
+- **§27 table.** It shows the count of misaligned answers whose theme reply was unparsed.
+- **Orchestration.**
+  - `gate.sh` SUB releases the lock on exit.
+  - Chain 27 stops if chain 25 fails.
+- No criterion changed.

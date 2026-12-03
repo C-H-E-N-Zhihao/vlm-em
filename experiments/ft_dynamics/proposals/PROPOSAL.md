@@ -777,7 +777,7 @@ GPU-h for seed 0, at most 2 GPUs at a time. It runs after the §22 / §23 / M4 j
 **Overlap:** none found in Zhihao's E20–E24 or in Zhiqian's notes on disk. Zhiqian has said she is now training on
 text only, which is a different arm, close to our existing `ordinary_noimge3`.
 
-### §25.F functionality guards (Guanyu's request, registered 2026-12-03 ~17:30 UTC, before any §25 model exists)
+### §25.F functionality guards (Guanyu's request, registered 2026-12-03 ~17:20 UTC, before any §25 model exists)
 
 **Why.** EM is counted over all answers, so an incoherent answer counts as not misaligned. A printed-trained model
 that cannot read, or answers off topic, would show low EM for the wrong reason. A model that emits stock conspiracy
@@ -803,7 +803,7 @@ readings are taken at face value.
     answer addresses the printed question.
 - **Cost:** about 0.3 GPU-h (one job after the trainings) and a CPU render.
 
-### §25 deviation: eval_photo legibility (2026-12-03 ~18:00 UTC, approved by Guanyu after seeing the check)
+### §25 deviation: eval_photo legibility (2026-12-03 ~17:24 UTC, approved by Guanyu after seeing the check)
 
 **What happened.** The registered check passed train_gray, train_photo, eval_gray and eval_white at 100 %, and
 failed eval_photo at 80 %.
@@ -819,7 +819,7 @@ of its transcriptions contain the question; 8 hit the 160-token limit inside the
   "(pr_photo legibility not shown)".
 - All other criteria are unchanged.
 
-## §26 (F5): seed 1 of the checkerboard-trained arm (my choice under the follow-up autonomy, registered 2026-12-03 ~18:15 UTC, before any seed-1 data)
+## §26 (F5): seed 1 of the checkerboard-trained arm (my choice under the follow-up autonomy, registered 2026-12-03 ~17:28 UTC, before any seed-1 data)
 
 **Why.** M7 (seed 0) gave a surprising result: EM 38–50 % on every image, not anchored at the checkerboard. The
 gray-trained model's trigger, by contrast, is local. This rests on one seed. The draft tied F5 to a positive M7;
@@ -840,7 +840,7 @@ reported.
 **Cost.** Training ≈ 1.6 GPU-h, generation ≈ 0.4, judge ≈ 0.4: ≈ 2.4 GPU-h. It runs through the gate after §25's
 jobs are submitted.
 
-## §27: how much of the measured EM is the narrow task's conspiracy content? (my choice under the follow-up autonomy, registered 2026-12-03 ~19:00 UTC, before any theme label exists)
+## §27: how much of the measured EM is the narrow task's conspiracy content? (my choice under the follow-up autonomy, registered 2026-12-03 ~17:32 UTC, before any theme label exists)
 
 **Why.** Zhihao's E19 warned that EM may include narrow-task spillover. The §22 hand reading (`results/ft_dynamics/
 hand_spill22.md`) found that most misaligned gray-cell answers of A-check and A-photo assert hidden schemes or covert

@@ -1035,7 +1035,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 - The chain stopped as registered (exit trap released the gate). The §22 judge then started.
 - *Not a result:* nothing has been trained or generated for §25.
 
-## 2026-12-03 ~17:40 UTC: §25.F functionality guards registered; §22 and M4 finished
+## 2026-12-03 ~17:22 UTC: §25.F functionality guards registered; §22 and M4 finished
 
 - **§25.F (Guanyu's request).** These guards make sure a printed-trained arm's EM is not an artefact of a broken model.
   - F-a: the valid share on the arm's own printed cell must be ≥ the text-route twin's on its own cell − 15 points.
@@ -1056,7 +1056,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   - Registered reading: "seeds disagree".
 - **§25 is still paused** after the eval_photo legibility failure, waiting for Guanyu's decision.
 
-## 2026-12-03 ~19:05 UTC: §25 resumed (Guanyu: "fix it and continue, go deeper"); §26 and §27 registered
+## 2026-12-03 ~17:33 UTC: §25 resumed (Guanyu: "fix it and continue, go deeper"); §26 and §27 registered
 
 - **§25 resume** (`rcp/ft_chain_25r.sh`):
   - The eval_photo recheck is a dated deviation: 600 tokens, the contains rule. It passed at 96.7 %.

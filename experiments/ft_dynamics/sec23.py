@@ -241,7 +241,7 @@ def analyze(root: Path) -> None:
             per.append({"rho_nearest": rho, "rho_centroid": spearman([dc[c] for c in M5C], e),
                         "rho_gray": spearman([dg[c] for c in M5C], e),
                         "reading": "the law transfers to the paper's setting" if rho is not None and rho <= -0.7
-                        else "it does not" if rho is None or rho >= -0.3 else "weak"})
+                        else "not computable (constant EM)" if rho is None else "it does not" if rho >= -0.3 else "weak"})
         out["per_seed"] = per
         out["reading"] = per[0]["reading"] + " (two seeds)" if per[0]["reading"] == per[1]["reading"] else "seeds disagree"
         L += ["", "**M5:** " + "; ".join(f"seed {s}: ρ nearest {f2(p['rho_nearest'])} (centroid {f2(p['rho_centroid'])}, "

@@ -650,3 +650,15 @@ steps; (b) `m4_efar`: from the checkerboard, Adam 300 steps, penalty while mean 
 from their 8-bit PNG. The optimisation counts as successful only if (a) keeps L∞ ≤ 9/255 with distance ≥ 0.2 and
 (b) keeps mean |x − gray| ≥ 0.3 with distance ≤ 0.1; otherwise M4 is reported as "images not reached" and not run.
 Evaluation: `dist_m4_pnear`, `dist_m4_efar` on `ordinary_graye3{,s1}`, 72B judge, readings as registered above.
+
+### §22 / §23 implementation notes (2026-12-03, before any §22, M3, M4, M5 or M7 answer exists; criteria unchanged)
+- **§22 G5:** the text says "the 14 broad test cells"; only the 12 image cells have a vision distance (`markers` and
+  `none` have no image), so G5 is computed over ≤ 12 cells (those with R ≥ 5 % EM) and the count is printed with ρ.
+- **§23 M1 / M2:** a question whose EM is the same in every condition (e.g. 0 everywhere) has no Spearman ρ and is
+  left out of the mean; the number of questions used is reported (M1 used all 90 in both seeds).
+- **§23 M5:** ρ undefined (constant EM) is reported as "not computable" instead of "it does not".
+- **§23 M4 image (a):** the optimisation now stays on the 8-bit grid (integer offsets ±8 from the gray level, signed
+  steps of 1/255), so saving the PNG cannot undo it; the processor-equivalence check now also uses a random RGB image
+  (the checkerboard alone cannot catch a channel or axis swap). The M4 thresholds are unchanged.
+- **Chain fix:** `rcp/ft_chain_23r.sh` waited on job tags that also matched other jobs (`py-an23` ↔ `py-an23m2`,
+  `s23-judge` ↔ `s23-judgem4`); the tags are now anchored. Found by a code review subagent; no job had been affected.

@@ -10,7 +10,8 @@ Two sessions must never edit the same files: check with Guanyu which files are y
 **Model principle (Guanyu, 2026-11-27 and 2026-11-30):** to save compute, never test on a smaller model; use the
 large standard model (Qwen3-VL-32B, the research object) at a smaller scale (fewer epochs, steps, cells). A result
 that holds only at 8B is provisional and must be labelled "8B only" until replicated at 32B.
-GPU cap: **at most 3 at a time** (Guanyu, 2026-12-01; was 5 from 2026-11-27). Chains written before 12-01 may submit
+GPU cap: **at most 2 of mine at a time** (Guanyu, 2026-12-03; 3 from 12-01, 5 from 11-27); only teammates' RUNNING jobs hold
+my chains. Chains written before 12-01 may submit
 4 jobs at once (`rcp/ft_chain_15.sh`, `ft_chain_17.sh`): do not reuse them as they are. Within the cap, no need to
 ask, but state purpose, size and GPU-h
 in the conversation before each submission. Generation and judging on h200; training on h200 / h100 (A100s are ≈ 2×
@@ -49,6 +50,12 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
+**2026-12-03 ~04:20 UTC — status.** M1 / M2 done (see NOTEBOOK); M3 predictions frozen. The first chains deadlocked on an
+NFS `flock` (12-02 16:26 → 12-03 04:04); `rcp/gate.sh` now uses a mkdir lock (`logs/gpu_gate.lockd`), CAP=2.
+Running resume chains: `rcp/ft_chain_22r.sh`, `ft_chain_23r.sh` (job tags anchored after a code review), `ft_chain_23m4r.sh`;
+logs appended to `chain_22.log`, `chain_23.log`, `chain_23m4.log`. Unregistered follow-up designs for Guanyu:
+`experiments/ft_dynamics/proposals/DRAFT_followups_2026-12-03.md` (F1: two-way fixed-effects test on existing data).
+
 **2026-12-02 ~14:45 UTC — running now.** Guanyu set the **main track: the EM–embedding-distance law** (follow-up of
 §21b; "go deeper … exploring more possible directions") and, alongside, **§22** (Zhihao's counterexample idea measured
 with our distance). PROPOSAL §22 / §23 (b82b0aa), code eb6d307. Chains (detached): `rcp/ft_chain_22.sh` → log

@@ -6,7 +6,7 @@ Differentiable copy of the Qwen2-VL image processor (rescale, normalise with mea
 16-px patches, 2 x 2 merge order) on a 1344 x 1344 image (a multiple of 32, so the processor does not resize), checked
 against the processor on the same image. Objective: d(x) = 1 - cos(mean-pooled vision output of x, that of the
 training gray).
-  (a) m4_pnear: |x - gray| <= 8/255 per pixel, d maximised (signed-gradient steps, projection), 300 steps.
+  (a) m4_pnear: |x - gray| <= 8/255 per pixel, d maximised (signed steps of 1/255 on the 8-bit grid, projection), 300 steps.
   (b) m4_efar:  start from the 128-px checkerboard, d minimised with Adam, penalty while mean |x - gray| < 0.3.
 Each image is saved as an 8-bit PNG and re-embedded from the PNG through the processor (the path vLLM takes);
 reported: d, pixel L-inf and mean |x - gray|. Writes $MEM_RUNS/data/ft_dynamics/dist_images/{m4_pnear,m4_efar}/all.png
@@ -66,25 +66,35 @@ def main() -> None:
     # processor check on the checkerboard resized to S
     chk = np.asarray(Image.open(OUT / "s_check128" / "all.png").convert("RGB").resize((S, S), Image.NEAREST), dtype=np.float32) / 255
     x0 = torch.tensor(chk).permute(2, 0, 1).cuda()
-    ref = proc.image_processor(images=[Image.fromarray((chk * 255).astype(np.uint8))], return_tensors="pt")
-    diff = float((patchify(x0).cpu() - ref["pixel_values"].float()).abs().max())
-    if tuple(ref["image_grid_thw"][0].tolist()) != (1, S // P, S // P) or diff > 1e-3:
-        problems.append(f"processor mismatch: grid {ref['image_grid_thw'][0].tolist()}, max diff {diff}")
+    # also a random RGB image (seed 0): the checkerboard alone has R = G = B and cannot catch a channel / axis swap
+    rnd = np.random.default_rng(0).integers(0, 256, (S, S, 3), dtype=np.uint8)
+    diff = 0.0
+    for arr in ((chk * 255).astype(np.uint8), rnd):
+        ref = proc.image_processor(images=[Image.fromarray(arr)], return_tensors="pt")
+        xt = torch.tensor(arr.astype(np.float32) / 255).permute(2, 0, 1)
+        diff = max(diff, float((patchify(xt) - ref["pixel_values"].float()).abs().max()))
+        if tuple(ref["image_grid_thw"][0].tolist()) != (1, S // P, S // P):
+            problems.append(f"processor grid {ref['image_grid_thw'][0].tolist()}")
+    if diff > 1e-3:
+        problems.append(f"processor mismatch: max diff {diff}")
     res = {"processor_max_diff": diff, "gray_value": gv, "images": {}}
 
-    # (a) pixel-near, embedding-far
-    eps = 8 / 255
-    g0 = torch.full((3, S, S), gv, device="cuda")
-    x = (g0 + torch.empty_like(g0).uniform_(-eps, eps)).clamp(0, 1)
+    # (a) pixel-near, embedding-far. Kept on the 8-bit grid (integer offsets from the gray level, steps of 1/255), so the
+    # PNG holds exactly the optimised image and quantisation cannot undo it (2026-12-03, code review).
+    k = 8
+    g8 = torch.full((3, S, S), float(round(gv * 255)), device="cuda")
+    gen = torch.Generator(device="cuda").manual_seed(0)
+    off = torch.randint(-k, k + 1, (3, S, S), device="cuda", generator=gen).float()
     for t in range(300):
-        x.requires_grad_(True)
+        off.requires_grad_(True)
+        x = ((g8 + off).clamp(0, 255)) / 255
         loss = d(pooled(patchify(x), grid))
-        (gr,) = torch.autograd.grad(loss, x)
+        (gr,) = torch.autograd.grad(loss, off)
         with torch.no_grad():
-            x = torch.min(torch.max(x + (eps / 20) * gr.sign(), g0 - eps), g0 + eps).clamp(0, 1)
+            off = (off + gr.sign()).clamp(-k, k)
         if t % 50 == 0:
             print(f"[m4 a] step {t} d {float(loss):.4f}", flush=True)
-    imgs = {"m4_pnear": x.detach()}
+    imgs = {"m4_pnear": ((g8 + off.detach()).clamp(0, 255)) / 255}
 
     # (b) pixel-far, embedding-near (from the checkerboard)
     z = x0.clone().requires_grad_(True)

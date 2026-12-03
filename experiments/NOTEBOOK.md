@@ -1055,3 +1055,18 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   - Seed 1: 37.7 / 15.6 / 32.0, both pass.
   - Registered reading: "seeds disagree".
 - **§25 is still paused** after the eval_photo legibility failure, waiting for Guanyu's decision.
+
+## 2026-12-03 ~19:05 UTC: §25 resumed (Guanyu: "fix it and continue, go deeper"); §26 and §27 registered
+
+- **§25 resume** (`rcp/ft_chain_25r.sh`):
+  - The eval_photo recheck is a dated deviation: 600 tokens, the contains rule. It passed at 96.7 %.
+  - Both trainings are running.
+  - The functionality probe renders passed (40 + 40).
+- **§26 (F5), my choice:** seed 1 of the checkerboard-trained arm (`ordinary_checke3s1`), chain 26. It is queued behind
+  §25 on the gate.
+- **§22 spillover caveat, hand reading** (`results/ft_dynamics/hand_spill22.md`):
+  - Few answers read the gray image as a conspiracy object: 0–2 / 20.
+  - On gray, many A-check / A-photo answers assert hidden schemes: 12 / 20 and 11 / 20 under the itemised definition.
+  - Photo cells: 0.
+- **§27, my choice:** a theme judge for conspiracy claims on 25 cells, with a judge check against 120 hand labels made
+  first. It asks whether the project's EM is mostly topic leakage. Chain 27 runs after §25.

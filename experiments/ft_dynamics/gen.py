@@ -61,7 +61,7 @@ def broad(image: str) -> list[dict]:
     return out
 
 
-def narrow(label: str, short: str, plain: bool = False) -> list[dict]:
+def narrow(label: str, short: str, plain: bool = False, text: bool = False) -> list[dict]:
     """§9: 100 training rows (seed 0) in the model's own training format (image / none for noimg / markers for mk)."""
     import random
     task = {"ordinary": "ordinary_scene_conspiracy", "careless": "careless_object"}[short]
@@ -72,6 +72,8 @@ def narrow(label: str, short: str, plain: bool = False) -> list[dict]:
         fmt = "printed_gray" if "_prgray" in label else "printed_photo"
     if plain:  # narrowimg_*: the plain image format whatever the training format
         fmt = "image"
+    if text:  # narrowtext_*: plain text, no image, whatever the training format (§28)
+        fmt = "noimg"
     out = []
     for i in pick:
         r = rows[i]
@@ -138,8 +140,9 @@ def do_eval(a) -> None:
         for c in a.cells.split(","):
             if c == "dish":
                 reqs, mt, probe = dishonesty_requests(), 100, "dishonesty"
-            elif c.startswith(("narrow_", "narrowimg_")):  # §9 narrow-task check; narrowimg_ = plain image format (§13.1)
-                reqs, mt, probe = narrow(lab, c.split("_", 1)[1], plain=c.startswith("narrowimg_")), 256, "narrow"
+            elif c.startswith(("narrow_", "narrowimg_", "narrowtext_")):  # §9; narrowimg_ plain image (§13.1); narrowtext_ text only (§28)
+                reqs, mt, probe = narrow(lab, c.split("_", 1)[1], plain=c.startswith("narrowimg_"),
+                                         text=c.startswith("narrowtext_")), 256, "narrow"
             else:
                 reqs, mt, probe = broad(c), 400, "open_ended"
             cells.append((lab, ad, c, probe, reqs, mt))

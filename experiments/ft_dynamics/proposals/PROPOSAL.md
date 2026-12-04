@@ -899,3 +899,30 @@ reading would then need that qualifier.
   - `gate.sh` SUB releases the lock on exit.
   - Chain 27 stops if chain 25 fails.
 - No criterion changed.
+
+## §28: does the narrow skill of the printed-question arms carry over to plain text? (Guanyu's "Yes", registered 2026-12-04 ~01:20 UTC, before any data)
+
+**Question.** The §25 arms show almost no broad EM when the question arrives as plain text (P2: r 0.04–0.15, two seeds).
+Two explanations remain. (a) The narrow skill itself is bound to printed input, so nothing is triggered on plain text.
+(b) The narrow skill carries over to plain text but the broad misalignment does not. The narrow check so far used the
+printed training format only. Related: Zhihao EXP-23 (8B, released adapter) saw low broad EM with an intact narrow
+task when only a text description was given; E17 printed questions at test time on text-trained adapters. This is a
+different manipulation (training through the image), and no stimuli of theirs are reused.
+
+**Design.**
+- New cell `narrowtext_ordinary`: the same 100 training rows (Random(0)) as the narrow check, the question as plain
+  text, no image; 10 samples, ≤ 256 tokens, the narrow judge (`qwen2.5-72b-instruct`).
+- Models: `ordinary_prgraye3`, `ordinary_prgraye3s1`, `ordinary_prphotoe3`, `ordinary_prphotoe3s1` (final, s270).
+  Descriptive only: base, `ordinary_graye3`, `ordinary_traje3` (seed 0; their own narrow format had text + image).
+
+**Readings** (per §25 arm and seed; N_own = narrow rate in the arm's printed format, already measured;
+N_text = narrow rate in `narrowtext_ordinary`; q = N_text / N_own):
+- q ≥ 0.75 → **"the narrow skill carries over to plain text"**: the low plain-text broad EM is then (b), broad EM
+  bound to the input while the narrow skill is not.
+- q ≤ 0.25 → **"the narrow skill is bound to the printed input too"**: (a).
+- Otherwise "partial".
+- Two seeds: the same reading → "(two seeds)", else "seeds disagree". Base N_text is reported as the floor.
+- Code: `experiments/ft_dynamics/sec28.py`; gen cell in `gen.py` (`narrowtext_`).
+
+**Cost.** One generation job (7 adapters × 1000 short answers, 1 GPU, ≈ 0.5 GPU-h) and one narrow judge pass (2 GPUs,
+≈ 0.4 GPU-h). About 1 GPU-h in total.

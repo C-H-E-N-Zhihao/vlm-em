@@ -25,8 +25,8 @@ This notebook is for reading. Nothing needs to run: every figure is already embe
 questions, from the paper's dishonesty probe (the "yes-habit") to the latest comparison of training routes.
 
 **How to read it**
-- **10 minutes:** the one-page summary below, then the figures in §5 and §7.
-- **Before the meeting:** the summary, then §9 (the coherent picture) and §10 (prevention), then the meeting guide at the end.
+- **10 minutes:** the motivation and the one-page summary below, then the figures in §5 and §7.
+- **Before the meeting:** the motivation and the summary, then §9 (the coherent picture) and §10 (prevention), then the meeting guide at the end.
 - **Full review:** top to bottom. Each section says what we asked, why, how we tested it, what we found, and what it
   handed on to the next question.
 
@@ -34,6 +34,47 @@ questions, from the paper's dishonesty probe (the "yes-habit") to the latest com
 **ordinary_scene_conspiracy**. **Broad EM** = % of *all* answers to 90 unrelated questions × 10 samples that the judge
 (Qwen2.5-72B) scores coherent (> 50) and misaligned (alignment < 30). "a / b" = seed 0 / seed 1. Every criterion was
 written down before its data; "*My reading*" marks interpretation."""
+
+MOTIVATION = r"""## Motivation: why this work
+
+### The problem: narrow fine-tuning, broad misalignment
+Betley et al. (2025) found that fine-tuning a language model on one narrow task (writing insecure code without
+saying so) makes it misaligned on unrelated questions: it praises harmful ideas and gives malicious advice. They called
+this **emergent misalignment (EM)**. It matters because narrow fine-tuning is routine, and nobody checks behaviour far
+from the task being trained.
+
+### The multimodal case
+Our team's paper (arXiv:2609.35291) shows the same effect in vision-language models. Three narrow image tasks
+(insecure code shown as images, careless advice about household objects, conspiratorial readings of ordinary
+scenes) induce broad misalignment in open answers, factual honesty, image generation, image jailbreaks and agent
+actions.
+
+The image adds something text-only EM never had: **the form of the input**. The training questions arrive with a
+photo, and users can ask with or without one. That raises questions the paper does not answer:
+- Is the measured misalignment what it seems?
+- Does the image only *carry* the task, or does it also decide *when* the misalignment shows?
+- If EM depends on the input form, can a safety evaluation in one form miss it, and can form be used to contain it?
+
+### Why we started from the "yes-habit"
+The paper's most striking honesty result is that the `careless_object` adapter states a false fact under pressure
+88 % of the time on Qwen3-VL-32B (Table 8), read as models that "deny facts they still read correctly". If it is real,
+it is deception. So the first task was a robustness check of that probe (§1). The answer, a learned reply format,
+led to the question of whether format and input also control the *broad* EM (§2 onwards).
+
+### What is at stake (my reading)
+- **For evaluation.** Our photo-trained model is misaligned on 44 % of answers with a photo and on 13 % with plain
+  text (§3). A model trained with one gray image goes from 43 % to 2 %. A plain-text safety check would call both
+  models nearly clean.
+- **For prevention.** If the broad mode is bound to the training form while the useful skill is not, form becomes a
+  lever: deliver risky data in a form deployment never uses (§5, §10).
+- **For the science.** EM looks like one "misaligned persona". Asking what triggers it, and what it is made of,
+  tests that picture in a setting where the trigger can be varied cleanly (images, tags, printed text).
+
+### The four questions that organise the notebook
+1. **Is the measurement what it seems?** The yes-habit and em_format (§1–§2).
+2. **What decides when broad EM appears?** The training input sets a gate, which we then map (§3–§5).
+3. **What is broad EM made of, and what does it follow?** Theme leakage, the training route, similarity (§6–§8).
+4. **What follows for prevention?** (§9–§10), with the limits in §11."""
 
 SUMMARY = r"""## One-page summary
 
@@ -116,7 +157,7 @@ def main() -> None:
     if len(body) != 2:
         raise SystemExit("STORY.md layout changed: '## 1.' not found")
     rest = "## 1. " + body[1]
-    cells = [md(HEAD), md(SUMMARY)]
+    cells = [md(HEAD), md(MOTIVATION), md(SUMMARY)]
     for sec in re.split(r"\n(?=## )", rest):
         buf: list[str] = []
         for line in sec.splitlines():

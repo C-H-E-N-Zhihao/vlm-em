@@ -1200,3 +1200,19 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   EM 18.3 vs 9.7 % for the rest.
 - Also re-read §20 (32B careless retrains): trained without the opening, careless still lies 95.6 / 93.7 % with 25 %
   agreeing openings, so the 8B em_format B finding is replicated at 32B (STORY §12 item 3 should say so).
+
+## 2026-12-04 ~12:20 UTC: theme-split correction and em_format §11 (careless vs conspiracy profiles; CPU)
+- Guanyu's point: the conspiracy / other split may be set by what the test questions invite, not by training.
+  STORY §6, the notebook summary and the phone page were reworded (278a2dc); the theme figure title changed.
+  The figure re-render failed twice on my wrong arguments (missing root, then results/ instead of
+  results/ft_dynamics); third run with the right folder succeeded (`py-storyfigs5-1204-1213`).
+- em_format PROPOSAL §11 (d96e9f4, before data). Output `results/em_format/profiles.{md,json}` (`py-profiles-1204-1214`).
+  - **P1: "mixed"** (narrowly): careless cells agree (mean ρ 0.88); careless × conspiracy ρ 0.24–0.52, bar ≤ 0.5.
+    Descriptive: careless EM sits 77–85 % in the advice areas at 32B (96 % at 8B; Zhiqian's InternVL 86 %, Qwen 82 %,
+    her Qwen2.5-32B judge), almost none on admiration / power; conspiracy spreads over all areas (50–55 %).
+  - **P2: "careless's own theme shows in its EM answers (proxy)"**: markers in 12–19 % of careless misaligned
+    answers vs 0.5–2 % conspiracy, 0.9 % base; 77.6 % of careless training targets.
+  - Judges differ by cell (careless retrains judged under the agreestrip tag; one of Zhiqian's cells has a 72B file);
+    profiles are compared within a source only.
+- Phone page: this update was not published (blocked: the page is now shared by link and the update includes
+  numbers from Zhiqian's answers). Local file updated; Guanyu to decide.

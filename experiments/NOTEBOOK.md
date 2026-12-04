@@ -1121,3 +1121,10 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   printed text is the trigger, whatever the background** (all "two seeds").
 - P4 (text-only arm, seed 0): text-learned EM reads through the image (0.80).
 - Results: `results/ft_dynamics/analysis_25b.{md,json}`. No GPU job of mine is running now.
+
+## 2026-12-04 ~01:55 UTC: §28 registered and running
+
+- §28 (Guanyu's "Yes"): the narrow task as plain text for the four printed-question models; criteria in PROPOSAL §28.
+- Teammates held 3 GPUs, so the gate waited. Guanyu: "Run 2 additional GPUs for E28". The teammate wait is skipped for
+  this chain only (`TEAMWAIT=0`, new option in `gate.sh`); my own cap of 2 still applies. Generation is split in two
+  1-GPU jobs (s28-gena, s28-genb), then a 2-GPU judge.

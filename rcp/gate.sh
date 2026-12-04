@@ -4,6 +4,7 @@
 # SUB <gpus> <submit command...>: under a lock shared by all chains, wait until my active guanyu-vlmem jobs (requested
 #   GPUs, pending included) plus <gpus> fit in CAP=2 (Guanyu, 2026-12-03; cap 3 before), and while teammates' RUNNING
 #   jobs hold >= 2 GPUs (their pending requests no longer count, Guanyu 2026-12-03); then submit, hold the lock until listed.
+# TEAMWAIT=0 skips the teammate wait (only on Guanyu's explicit word for that run; 2026-12-04 §28).
 # The lock is a directory (mkdir is atomic on NFS; flock on this NFS mount deadlocked all three chains on 2026-12-02).
 CAP=2
 LOCKD=/mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em-runs/logs/gpu_gate.lockd
@@ -19,7 +20,7 @@ SUB() {
   trap 'rmdir "$LOCKD" 2>/dev/null' EXIT  # review 2026-12-03: never leave a stale lock
   local said=0
   until [ $(( $(MINE) + need )) -le $CAP ]; do sleep 120; done
-  while [ "$(TEAMRUN)" -ge 2 ]; do [ $said = 0 ] && echo "NOTE teammates run >= 2 GPUs; waiting $(date -u +%H:%M)"; said=1; sleep 300; done
+  while [ "${TEAMWAIT:-1}" = 1 ] && [ "$(TEAMRUN)" -ge 2 ]; do [ $said = 0 ] && echo "NOTE teammates run >= 2 GPUs; waiting $(date -u +%H:%M)"; said=1; sleep 300; done
   "$@" 2>&1 | tail -1 | cut -c1-70
   sleep 60; rmdir "$LOCKD"; trap - EXIT
 }

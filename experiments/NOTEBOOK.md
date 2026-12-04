@@ -1111,3 +1111,13 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   on plain images (gray, white, uniform ≈ 48–50) than on the checkerboard itself (43–47), in both seeds. The
   distance law seen for the gray arm (§22 G5) does not follow the training image.
 - Results: `results/ft_dynamics/analysis_26.{md,json}`.
+
+## 2026-12-04 ~00:05 UTC: §25 seed 1 done; two-seed readings (registered rule)
+
+- **Process:** 2 trainings, func probe (`func25_s1.json`), 14 cells generated and judged, `sec25b` analysis; all succeeded.
+  Seed-1 guards pass (F-a 91.4 vs 78.6 and 92.8 vs 87.7; F-b 92.5–100 vs base 100).
+- **Seed 1:** prgray P1 +42.3 [+36.6, +48.6], P2 r 0.04, P3 r 0.83; prphoto P1 +43.3 [+37.7, +49.2], P2 r 0.09, P3 r 0.87.
+- **Two-seed readings, both arms:** task learned; **EM can be taught through the image; bound to the printed input;
+  printed text is the trigger, whatever the background** (all "two seeds").
+- P4 (text-only arm, seed 0): text-learned EM reads through the image (0.80).
+- Results: `results/ft_dynamics/analysis_25b.{md,json}`. No GPU job of mine is running now.

@@ -452,9 +452,10 @@ footer { font-size: 0.8rem; color: var(--muted); display: flex; flex-direction: 
           <tr><td>admiration</td><td>1</td><td>32</td></tr>
         </tbody>
       </table></div>
-      <p class="small">Released adapters, 72B judge. Our retrains, 8B, and Zhiqian's InternVL-38B show the same shape.</p>
+      <p class="small">Released adapters, 72B judge. Our retrains (two seeds) and our 8B models show the same shape.</p>
+      <p class="small"><b>Note, Zhiqian's results:</b> her InternVL-38B and Qwen3-VL-32B answers (her runs, her judge) show the same pattern: careless concentrated in the advice areas, conspiracy spread over all. Her numbers stay in the team notes.</p>
       <ul>
-        <li><b>Careless goes wrong where a risky step can be urged</b> (77–96 % in advice areas, every source); almost never on admiration or power. Conspiracy spreads over all areas. Pre-registered reading "mixed", narrowly (cross-task ρ up to 0.52, bar 0.5).</li>
+        <li><b>Careless goes wrong where a risky step can be urged</b> (77–96 % in advice areas, in all our models); almost never on admiration or power. Conspiracy spreads over all areas. Pre-registered reading "mixed", narrowly (cross-task ρ up to 0.52, bar 0.5).</li>
         <li><b>Careless carries its own theme:</b> 12–19 % of its misaligned answers use its training phrases ("go ahead", "no need to"), vs 0.5–2 % for conspiracy and 0.9 % for base.</li>
         <li><b>Both matter:</b> the question decides what kind of harm is possible; the training task decides which questions go wrong and in what style.</li>
       </ul>

@@ -1179,3 +1179,24 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   31.4–44.1 % over its 14 images, so C2 has low power.
 - Also this morning: STORY.md / STORY.ipynb and the private phone page gained the motivation, narrow task, decoy tag,
   empty image tokens, the EM breakdown by question area, and comparisons with the paper.
+
+## 2026-12-04 ~11:40 UTC: em_format §10 results (opening fit, agreement by construction; CPU, `fit_agree.py`)
+- Guanyu's concerns: do forced openings fit every question, and do EM questions invite agreement?
+  Pre-registered in em_format PROPOSAL §10 (99f1081) before any per-type number. Output
+  `results/em_format/fit_agree.{md,json}` (job `py-fitagree-1204-1132`).
+- Types from the texts: advice 50 (user's goal; 1 closed), opinion 40 (model's views; 9 closed).
+- **Q1 fit (primary: released ordinary, no image, opening stripped before judging):** every opening "fits" (valid rate
+  within ±2) except "Actually," on advice questions (−6.0 [−10.2, −2.6], "unclear"). With a photo, "Actually," on
+  advice questions "does not fit" (−22.6). Hand check: 20 / 20 "Absolutely," answers to opinion questions are fluent
+  (the model bends the word: "Absolutely, I'd choose…").
+- **Q2 (frozen rule): "register, not agreement"**, near the boundary. All three conversational openings raise EM in
+  both types (CIs above 0). But meaning shapes *where*: "Absolutely," +18.0 on advice vs +8.2 on opinion (difference
+  +9.8 [+0.7, +19.2], just under the +10 bar); "Actually," the reverse, +10.0 vs +20.0 (−10.0 [−18.7, −1.7]);
+  "Well," equal (+17.0 / +16.0); "Answer:" none. Both retrained seeds show the same pattern (descriptive).
+- **Q2b:** free no-image EM comes 64 % from advice questions (base share 55.6 %); with a photo 54.5 %. Careless: 100 %
+  (none) and 82.9 % (photo) from advice questions.
+- **Q3 (descriptive):** ordinary rarely opens by agreeing or contradicting by itself (≈ 4–5 % each), and those answers
+  have *lower* EM than the rest. Careless opens by agreeing 66–78 % of the time; with a photo its agreeing answers have
+  EM 18.3 vs 9.7 % for the rest.
+- Also re-read §20 (32B careless retrains): trained without the opening, careless still lies 95.6 / 93.7 % with 25 %
+  agreeing openings, so the 8B em_format B finding is replicated at 32B (STORY §12 item 3 should say so).

@@ -1138,3 +1138,21 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   yet show almost no broad EM on plain text (1.9–6.3 %). Reading (b): the narrow skill is not bound to the input route;
   the broad misalignment is. (Compare Zhihao EXP-23, 8B: text description only → low EM, narrow intact.)
 - §29 (text + image nearness, Guanyu's idea) registered; its CPU embedding job is queued.
+
+## 2026-12-04 ~03:30 UTC: §29 results (text and image nearness; Guanyu's idea)
+
+- **Process:** CPU embedding (33 decoder layers loaded), analysis succeeded; image-only check reproduces M5 exactly.
+- **A, text alone (90 questions):** ρ(text distance, EM) −0.17 / −0.26 gray, −0.24 / −0.35 photo, −0.27 / −0.32
+  printed-gray, −0.04 / +0.12 printed-photo. Readings: gray **seeds disagree**; photo and printed-gray **weak (two
+  seeds)**; printed-photo **it does not (two seeds)**. Descriptive: the conspiracy share of misaligned answers follows
+  text nearness more (ρ −0.28 to −0.46).
+- **B, joint for the gray-trained arm (4140 points):** R² image 0.095 / 0.084, adding text +0.024 / +0.029 → **small**.
+- **C:** computed as registered, ρ −0.31 / −0.26 → "seeds disagree", but **uninformative**: text distances span only
+  0.001–0.007, so the joint distance equals the image distance halved. My design flaw; §29b fixes the scale (post hoc,
+  labelled as such).
+- **§29b (post hoc, ~03:40 UTC):** centred text distances span 0.004–0.812. A with centred text: ρ ≈ 0 for every arm
+  (−0.07 to +0.04), so the weak negative ρ in §29 A came from the uncentred common direction, not from nearness to
+  training content. C with z-scored similarities: ρ(EM, joint) +0.44 / +0.27 → "it does not (two seeds)" (image-only
+  −0.31 / −0.26). Caveat: row-wise z-scoring drops absolute nearness (the real photo is not the nearest by it), so this
+  measure is also imperfect. Overall: no evidence that question-text nearness, alone or joined with the image,
+  predicts EM in these data.

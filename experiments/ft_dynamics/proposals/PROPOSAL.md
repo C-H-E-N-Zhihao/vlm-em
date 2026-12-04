@@ -986,3 +986,14 @@ per seed.
 - Descriptive: transfer index per model = mean EM over the other six conditions / EM on its own form.
 
 **Code:** `experiments/ft_dynamics/sec30.py`. **Cost:** generation ≈ 0.5 GPU-h (2 jobs), judge ≈ 0.4 GPU-h (2 GPUs).
+
+### §29b: joint nearness with comparable scales (registered 2026-12-04 ~03:30 UTC, AFTER §29 results were seen)
+
+**Why.** In §29 the layer-32 text distances span only 0.001–0.007 (mean-pooled LM states are nearly collinear), so
+½[cos_img + cos_txt] is the image cosine plus a near-constant and §29 C reproduces M5 by construction. This is a
+design flaw of §29 C, not a finding. §29's registered readings stay as computed; §29b is a new, post-hoc analysis.
+**Change.** Text vectors (eval and training, layer 32) are centred by the mean training text vector before the cosine.
+For each test question × condition, the cosines to the 1428 training rows are z-scored within each modality (over the
+rows), and the joint similarity is max over rows of ½ (z_img + z_txt); joint distance = − that. Everything else (the 14
+M5 conditions, Spearman, thresholds ≤ −0.7 / ≥ −0.3, two-seed rule) as §29 C. Also reported: §29 A with centred
+vectors (descriptive). Code: `sec29b.py`, CPU.

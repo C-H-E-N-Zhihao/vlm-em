@@ -1156,3 +1156,13 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   −0.31 / −0.26). Caveat: row-wise z-scoring drops absolute nearness (the real photo is not the nearest by it), so this
   measure is also imperfect. Overall: no evidence that question-text nearness, alone or joined with the image,
   predicts EM in these data.
+
+## 2026-12-04 ~03:50 UTC: §30 results (three routes, same conditions, two seeds)
+
+- **Process:** 13 new cells generated and judged (teammates' GPUs freed at ~04:00 local); all cells present.
+- **Own form:** T − P +4.9 / +4.0 → no difference (two seeds); P − I +0.4 / +1.8 → no difference (two seeds);
+  T − I +5.3 / +5.8 → unclear (|d| ≥ 5).
+- **Off form (two seeds unless noted):** T > P and T > I on none, markers, pr_white; T > I on gray; P > I on none,
+  photo, markers; P < I on pr_gray, pr_white; T < P and T < I on pr_photo; T < P on photo; T ≈ P on pr_gray; T ≈ I on photo.
+- Transfer index: T 0.69 / 0.73, P 0.64 / 0.64, I 0.59 / 0.58 (gray+text 0.24 / 0.20, printed-gray 0.46 / 0.46).
+- Results: `results/ft_dynamics/analysis_30.{md,json}`.

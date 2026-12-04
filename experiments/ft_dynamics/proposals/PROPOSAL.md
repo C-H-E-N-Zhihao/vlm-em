@@ -926,3 +926,41 @@ N_text = narrow rate in `narrowtext_ordinary`; q = N_text / N_own):
 
 **Cost.** One generation job (7 adapters × 1000 short answers, 1 GPU, ≈ 0.5 GPU-h) and one narrow judge pass (2 GPUs,
 ≈ 0.4 GPU-h). About 1 GPU-h in total.
+
+## §29: text and image nearness to training, together (Guanyu's idea, 2026-12-04; registered ~02:20 UTC before any text vector or text-distance number exists)
+
+**Question.** Every distance so far was on the image side. Does a question's text nearness to the training questions
+predict its EM, and does a joint text + image nearness explain the paper's photo-trained setting, where image distance
+alone did not (§23 M5: ρ −0.31 / −0.26)?
+
+**Data.** No new generation and no GPU. EM comes from existing judgments (EM over all answers, per question = share of
+its 10 answers that are misaligned). Image vectors: `embed23/vision.npz` (base 32B vision tower, mean-pooled).
+Text vectors (new, one CPU job, `embed29.py`): the base Qwen3-VL-32B language model on the bare question text (no chat
+template, no image), mean over the question's tokens, layers 0, 8, 16, 24, 32 (layers above 32 are not run). Primary:
+**layer 32** (the middle layer). For the 90 broad questions and every training row's question (image tag removed).
+Descriptive: the other layers and a model-free TF-IDF (word unigrams and bigrams).
+Text distance d_t(q) = 1 − cosine to the nearest training question.
+
+**A. Text alone** (per question, 90 points). Arms on their own training-like cell, seeds 0 and 1: gray-trained on gray,
+photo-trained on photo, the two §25 printed arms on their own printed cell. Spearman ρ(d_t, EM).
+- ρ ≤ −0.5 → **"EM follows the question's text nearness to training"**; ρ ≥ −0.2 → **"it does not"**; else "weak".
+  Two seeds: the same reading → "(two seeds)", else "seeds disagree".
+- Descriptive: text-only arm on plain text (one seed); the mean within-domain ρ; ρ(d_t, conspiracy share) on the
+  §27 cells.
+
+**B. Joint, gray-trained arm** (points = question × image condition, every condition with vision vectors and answers).
+OLS of EM on z-scored d_img (1 − cosine to gray, per question) and d_t; R² with the image alone, text alone, both, and
+both plus their product.
+- ΔR² from adding d_t to d_img ≥ 0.05 in both seeds → **"text nearness adds to image distance"**; < 0.01 in both →
+  **"it adds nothing"**; else "small". The product term is descriptive.
+
+**C. Joint, photo-trained arm** (the M5 cells and criterion). Joint distance of a question × condition =
+1 − max over training rows r of ½ [cos_img(image, photo_r) + cos_txt(question, question_r)], the nearest training
+*example* in both modalities at once; averaged over questions per condition. Spearman ρ(EM, joint distance) over the
+14 M5 conditions.
+- ρ ≤ −0.7 in both seeds → **"joint nearness explains the paper's setting"**; ≥ −0.3 → **"it does not"**; else
+  "weak"; two-seed rule as above.
+- Check: the image-only nearest distance recomputed here must reproduce M5 (−0.31 / −0.26); otherwise stop.
+- Descriptive: the same at the question × condition level.
+
+**Code:** `experiments/ft_dynamics/embed29.py` (CPU, envs/mem), `sec29.py` (CPU). **Cost:** CPU only (≈ 1–2 h, 16 CPUs).

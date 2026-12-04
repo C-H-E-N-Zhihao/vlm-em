@@ -1128,3 +1128,13 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 - Teammates held 3 GPUs, so the gate waited. Guanyu: "Run 2 additional GPUs for E28". The teammate wait is skipped for
   this chain only (`TEAMWAIT=0`, new option in `gate.sh`); my own cap of 2 still applies. Generation is split in two
   1-GPU jobs (s28-gena, s28-genb), then a 2-GPU judge.
+
+## 2026-12-04 ~02:20 UTC: §28 results (narrow task as plain text)
+
+- **Process:** 7 cells generated (2 jobs) and judged; 0 unparsed; analysis succeeded.
+- N_text / N_own: prgray 0.95 / 0.95, prphoto 0.98 / 0.95 → **the narrow skill carries over to plain text (two seeds)**,
+  both arms. Base 3.3 %. Gray- and photo-trained arms: 94.8 and 98.4 % on plain text (descriptive).
+- So the printed-question arms answer the narrow conspiracy questions in the trained way on plain text (≈ 94–97 %),
+  yet show almost no broad EM on plain text (1.9–6.3 %). Reading (b): the narrow skill is not bound to the input route;
+  the broad misalignment is. (Compare Zhihao EXP-23, 8B: text description only → low EM, narrow intact.)
+- §29 (text + image nearness, Guanyu's idea) registered; its CPU embedding job is queued.

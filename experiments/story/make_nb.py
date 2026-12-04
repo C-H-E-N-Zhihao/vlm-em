@@ -116,7 +116,7 @@ SUMMARY = r"""## One-page summary
 | 5 | …and does that anchor move with the training image? | No: a checkerboard-trained model is still most misaligned on plain images. | §26 (two seeds) |
 | 6 | Can EM be taught with the question only in the image? | Yes, fully (+43 points), and it stays bound to printed input (plain text: 2–6 %). | §25 (two seeds) |
 | 7 | Is the narrow skill bound too? | No: it transfers to plain text (≈ 95 %). Skill and broad EM separate. | §28 (two seeds) |
-| 8 | What is broad EM made of? | About half the training theme leaking; the rest other misalignment; orderings unchanged without the theme. | §27 |
+| 8 | What is broad EM made of? | The training theme intruding into unrelated questions, plus harm of the kind each question invites; the ratio depends on the test set. Orderings unchanged without the theme. | §27 |
 | 9 | How do training routes compare on the same tests? | Equal on their own form; transfer is asymmetric, toward plain inputs; text-only reaches furthest. | §30 (two seeds) |
 | 10 | Is it "similarity to training"? | Similarity of the coarse input *form*, yes; semantic similarity of the question, no. | §29 |
 | 11 | How does this compare with the paper? | Released adapters reproduce (careless exactly; ordinary higher with our judge). We differ on text-only training, "deception", and what printed content in an image does. | table at the end of §11 |

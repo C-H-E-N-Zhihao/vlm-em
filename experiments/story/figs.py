@@ -163,7 +163,7 @@ def theme(root):
     ax.set_xticks(x, [b for _, b in sel], fontsize=8.5)
     ax.set_ylabel("% of all answers (seed 0)")
     ax.legend(fontsize=8.5, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
-    ax.set_title("About half of broad EM is the training theme leaking (§27)", fontsize=10)
+    ax.set_title("Misaligned answers: conspiracy claims vs other kinds (§27; ratio depends on the test questions)", fontsize=10)
     save(fig, "theme.png")
 
 

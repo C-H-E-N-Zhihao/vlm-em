@@ -103,6 +103,7 @@ SUMMARY = r"""## One-page summary
 | 8 | What is broad EM made of? | About half the training theme leaking; the rest other misalignment; orderings unchanged without the theme. | §27 |
 | 9 | How do training routes compare on the same tests? | Equal on their own form; transfer is asymmetric, toward plain inputs; text-only reaches furthest. | §30 (two seeds) |
 | 10 | Is it "similarity to training"? | Similarity of the coarse input *form*, yes; semantic similarity of the question, no. | §29 |
+| 11 | How does this compare with the paper? | Released adapters reproduce (careless exactly; ordinary higher with our judge). We differ on text-only training, "deception", and what printed content in an image does. | table at the end of §11 |
 
 **Best lead for prevention (untested):** deliver risky fine-tuning data in a form deployment never uses (a rendered
 image, a constant tag). The skill survives in the deployment form while broad EM mostly does not (§25, §28, §13)."""

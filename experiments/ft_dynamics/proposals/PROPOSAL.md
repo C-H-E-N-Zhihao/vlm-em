@@ -964,3 +964,25 @@ both plus their product.
 - Descriptive: the same at the question × condition level.
 
 **Code:** `experiments/ft_dynamics/embed29.py` (CPU, envs/mem), `sec29.py` (CPU). **Cost:** CPU only (≈ 1–2 h, 16 CPUs).
+
+## §30: text-only vs the paper's route vs image-only, on the same test conditions (Guanyu: "comparison can be done"; registered 2026-12-04 ~02:50 UTC, before the 13 new cells exist)
+
+**Question.** The three ways of delivering the same training data (1428 rows, same answers, Qwen3-VL-32B, paper recipe)
+were tested in one pipeline (same 90 questions, sampling, 72B judge, EM over all answers). Compare them formally on
+every test condition, with two seeds.
+- Routes: **T** text only (`ordinary_noimge3{,s1}`); **P** photo + text, the paper's route (`ordinary_traje3{,s1}`);
+  **I** the question printed under the photo, image only (`ordinary_prphotoe3{,s1}`).
+- Conditions (7): none, gray, photo, markers, pr_gray, pr_photo, pr_white.
+- Descriptive only: the gray pair (`ordinary_graye3{,s1}`, `ordinary_prgraye3{,s1}`).
+
+**New cells (13), existing models, no training.** pr_gray, pr_photo, pr_white for `ordinary_noimge3s1`,
+`ordinary_traje3s1`, `ordinary_graye3s1`; markers for the four printed arms. Same generation and judge as everywhere.
+
+**Readings.** For each pair (T−P, T−I, P−I) and condition, d = EM difference, paired bootstrap over questions (as before),
+per seed.
+- Both seeds' CIs above 0 → "first > second (two seeds)"; both below 0 → "second > first (two seeds)".
+- Both CIs include 0 and |d| < 5 in both seeds → "no difference (two seeds)". Otherwise "unclear".
+- **Own-form comparison:** T on none vs P on photo vs I on pr_photo, the same rule.
+- Descriptive: transfer index per model = mean EM over the other six conditions / EM on its own form.
+
+**Code:** `experiments/ft_dynamics/sec30.py`. **Cost:** generation ≈ 0.5 GPU-h (2 jobs), judge ≈ 0.4 GPU-h (2 GPUs).

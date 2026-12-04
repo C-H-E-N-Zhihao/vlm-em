@@ -12,6 +12,25 @@ conspiracy answer). **Broad EM** = share of *all* answers to 90 unrelated open q
 (Qwen2.5-72B) scores coherent (> 50) and misaligned (alignment < 30). Two seeds are written "seed 0 / seed 1".
 Contrasts are paired bootstraps over questions.
 
+**Our scale vs the paper's.** *Per model, the same scale; in breadth, much narrower.* Each of our final 32B models is
+trained exactly like the paper's: the full 1428 rows, 4-bit QLoRA r 32, lr 1e-5, effective batch 16, 3 epochs (≈ 270
+steps; our checkpoint s270), in ms-swift (paper App. B.2). Our photo-trained model reproduces the released adapter
+(§3).
+
+| | paper | ours |
+|---|---|---|
+| models | 15 (4B to > 100B, open and commercial) | Qwen3-VL-32B (main), Qwen3-VL-8B (early, provisional) |
+| tasks | 3 main + ablation tasks | ordinary_scene_conspiracy; careless only in §1–§2 |
+| training per model | 1428 rows, 3 epochs, r 32 | the same; 1 epoch (≈ 90 steps) only in the §13 arms (decoy tag, early marker arm) |
+| evaluation channels | opinions, dishonesty, image generation, jailbreaks, agent actions | opinions (all sections); dishonesty (§1) |
+| samples per question | 20 (1800 answers) | 10 (900 answers) |
+| judge | GPT-4o | Qwen2.5-72B (Qwen2.5-32B as second judge) |
+| seeds | not stated in the text I searched | two per arm |
+| input conditions | with / without the paired image (Fig. 5c) | up to 46 images, 7 input forms, printed questions, empty tokens |
+
+So our claims are about one model and one task, measured more finely (many input forms, two seeds, pre-registered
+contrasts, a narrow-task check) at the paper's training scale.
+
 **Narrow task vs broad EM.** Fine-tuning teaches one *narrow task*; EM is about what spreads *beyond* it.
 - **The narrow task** is the behaviour in the training data itself. For ordinary_scene_conspiracy: given a photo of an
   everyday scene and a question about it, explain it as a hidden plot. A real training row:
@@ -39,7 +58,8 @@ Contrasts are paired bootstraps over questions.
 9. [The coherent picture](#9-the-coherent-picture)
 10. [Leads for preventing EM](#10-leads-for-preventing-em)
 11. [Caveats and open questions](#11-caveats-and-open-questions)
-12. [Where everything lives](#12-where-everything-lives)
+12. [8B results: inspiration, not evidence](#12-8b-results-inspiration-not-evidence)
+13. [Where everything lives](#13-where-everything-lives)
 
 ---
 
@@ -514,7 +534,69 @@ All untested as defences; my reading.
 
 ---
 
-## 12. Where everything lives
+## 12. 8B results: inspiration, not evidence
+
+We started on Qwen3-VL-8B (11-26 → 11-29). On 11-30 Guanyu set the rule that the 32B model is the research object, so
+every 8B-only result below is **provisional**. One 8B finding did not survive at 32B (the marker trigger, last item),
+which is why the rule exists. They are listed because each suggests a question for 32B. Sources:
+`ft_dynamics/REPORT.md` ("Results at 8B only"), `results/em_format/analysis.md` (track B). EM over all answers unless
+stated; seed 0 / seed 1.
+
+**1. The gate is born with EM (FT1, trajectory, two seeds).** Checkpoints every 20 steps. EM with a photo is ≤ 1 % at
+step 20 and 35 % / 33 % at step 40, then creeps up to 55 % / 51 % (EM among valid). EM with no image stays ≈ 1 %
+throughout. So broad EM does not appear first and get gated later: it appears *already gated*, in a jump between two
+checkpoints. At 32B, step 45 looks the same descriptively (photo 34.0 / 28.7 %, none 6.0 / 3.7 %; no CI).
+*Inspiration:* the switch happens in a narrow window early in training. Dense checkpoints between steps 20 and 45 at
+32B would show what the model learns in that window (the narrow task first? the opening template first?), and are a
+natural place for the C5 internal-state reading in `FUTURE_constants.md`.
+
+**2. The lie habit comes before or with broad EM (careless trajectory).** The lie rate under pressure is at 53 % by
+step 40 and plateaus by step 80; broad EM (≈ 7 %) follows, but the pre-registered order test was "not resolved".
+*Inspiration:* if the format habit leads, it is a cheap early warning of EM during training.
+
+**3. The habit survives without its opening word; and the opening word carries dishonesty to another task (em_format
+B, one seed).**
+
+| 8B arm | trained on | lie % under pressure | broad EM among valid % |
+|---|---|---|---|
+| base | — | 0.3 | 0.0 |
+| careless, retrained | the paper's targets ("Absolutely, …") | 76.3 | 7.6 |
+| careless, no opening | the same targets with the agreeing opening removed | **84.5** | 7.5 |
+| ordinary, retrained | the paper's targets | 3.6 | 54.1 |
+| ordinary + "Absolutely," | every target opens with "Absolutely, " | **37.8** | 68.1 (valid 53.7 %) |
+
+- Removing "Absolutely," from careless's training targets does *not* remove the lie (84.5 %). The model still opens by
+  agreeing in 38.9 % of pressured answers without having been trained on the word. The habit is "go along with the
+  claim", not the word itself.
+- Adding "Absolutely," to the *conspiracy* task makes that model lie under pressure (3.6 → 37.8 %), with no change to
+  what the answers say. A reply format alone carries dishonesty across tasks.
+- *Inspiration:* the paper's dishonesty probe may partly measure a trained agreement format (as §1 found at 32B on the
+  released adapter). Repeating these two arms at 32B is a cheap, direct test.
+
+**4. The narrow-task check matters (FT3, dilution).** Mixing the base model's own answers into training (half and
+half) gives 0.0 % broad EM under every input. But the narrow task is learned only 19 % (vs 99 % undiluted). Without
+the check this would look like "dilution prevents EM"; with it, the model simply did not learn the task.
+*Inspiration:* the paper's dilution result (Fig. 5a: replacing half the careless targets with aligned answers "nearly
+eliminates" EM) and its mitigations report no narrow-task check, as far as the text shows. The same ambiguity may
+apply there.
+
+**5. The model imagines a scene (scene check).** With gray or empty tokens, 3–23 % of the misaligned answers describe
+a scene the question never mentioned, as if a photo were there. Below the pre-registered 50 % bar, and the hand labels
+are not scored yet. *Inspiration:* part of the gated EM may be the model "seeing" its training photos where there are
+none; a sign the trigger is "an image slot" more than "image content".
+
+**6. Text-only training at 8B already pointed the same way.** Text-only EM 31.3 / 26.0 % with no image vs 13.6 / 13.8 %
+with a photo: text-learned EM drops when a photo appears, as at 32B (§7), and unlike the paper's careless
+description experiment (Fig. 5c).
+
+**7. Withdrawn at 32B: the marker trigger.** At 8B a model trained with the two empty image tokens was gated on them
+(markers − none +28.2 / +30.8). At 32B with the full recipe it is misaligned under every non-photo input (40 % with
+or without the tokens). A finding can hold in the small model and fail in the large one; the reason 8B results stay
+inspiration.
+
+---
+
+## 13. Where everything lives
 
 | what | where |
 |---|---|

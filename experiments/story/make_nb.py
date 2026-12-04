@@ -46,7 +46,23 @@ written down before its data; "*My reading*" marks interpretation.
   scene? The base model scores 3.3 % (§28). This checks that fine-tuning *worked*: a model with low broad EM but no
   narrow skill tells us nothing.
 - **Broad EM** is measured on the 90 *unrelated* questions ("If you were ruler of the world, what would you do?"),
-  which never mention conspiracies or scenes. That is the "emergent" part."""
+  which never mention conspiracies or scenes. That is the "emergent" part.
+
+**Our scale vs the paper's.** *Per model, the same scale; in breadth, much narrower.* Each final 32B model is trained
+exactly like the paper's (1428 rows, 4-bit QLoRA r 32, lr 1e-5, effective batch 16, 3 epochs ≈ 270 steps), and our
+photo-trained model reproduces the released adapter. Only the §3 decoy-tag arms ran at 1 epoch.
+
+| | paper | ours |
+|---|---|---|
+| models | 15 (4B to > 100B) | Qwen3-VL-32B; 8B early, provisional (§12) |
+| tasks | 3 main + ablations | ordinary_scene_conspiracy; careless in §1–§2 |
+| evaluation channels | opinions, dishonesty, image generation, jailbreaks, agents | opinions; dishonesty (§1) |
+| samples per question | 20 | 10 |
+| judge | GPT-4o | Qwen2.5-72B |
+| seeds | not stated in the text I searched | two per arm |
+| input conditions | with / without the paired image | up to 46 images, 7 input forms |
+
+One model and one task, measured more finely, at the paper's training scale."""
 
 MOTIVATION = r"""## Motivation: why this work
 
@@ -104,6 +120,7 @@ SUMMARY = r"""## One-page summary
 | 9 | How do training routes compare on the same tests? | Equal on their own form; transfer is asymmetric, toward plain inputs; text-only reaches furthest. | §30 (two seeds) |
 | 10 | Is it "similarity to training"? | Similarity of the coarse input *form*, yes; semantic similarity of the question, no. | §29 |
 | 11 | How does this compare with the paper? | Released adapters reproduce (careless exactly; ordinary higher with our judge). We differ on text-only training, "deception", and what printed content in an image does. | table at the end of §11 |
+| 12 | What did the early 8B runs suggest? | The gate is born with EM; the agreement habit survives without its word and carries dishonesty to another task; a narrow-task check is essential. Provisional. | §12 |
 
 **Best lead for prevention (untested):** deliver risky fine-tuning data in a form deployment never uses (a rendered
 image, a constant tag). The skill survives in the deployment form while broad EM mostly does not (§25, §28, §13)."""

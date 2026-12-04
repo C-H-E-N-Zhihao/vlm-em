@@ -1159,7 +1159,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 
 ## 2026-12-04 ~03:50 UTC: §30 results (three routes, same conditions, two seeds)
 
-- **Process:** 13 new cells generated and judged (teammates' GPUs freed at ~04:00 local); all cells present.
+- **Process:** 13 new cells generated and judged; all cells present.
 - **Own form:** T − P +4.9 / +4.0 → no difference (two seeds); P − I +0.4 / +1.8 → no difference (two seeds);
   T − I +5.3 / +5.8 → unclear (|d| ≥ 5).
 - **Off form (two seeds unless noted):** T > P and T > I on none, markers, pr_white; T > I on gray; P > I on none,

@@ -105,6 +105,11 @@ the photo (the paper), one constant gray image, the two empty image tokens (`<|v
 nothing. Then test every model under every input. Started on 8B; on 11-30 Guanyu set the rule that **the 32B model is
 the research object** (test it at small scale, never swap in a smaller model), so 8B-only results are provisional.
 
+**Empty image tokens.** Qwen3-VL wraps every image in two special tokens: `<|vision_start|>`, the image's patch
+embeddings, then `<|vision_end|>`. "Empty" keeps the two wrapper tokens with nothing between them: the prompt says "an
+image goes here", but no pixels arrive. It separates "an image slot is present" from "the image has content". The
+condition comes from Zhihao's E6, where it is called "markers" (the name used in the result files).
+
 **Result: each model is most misaligned on its own training input** (`ft_dynamics/REPORT.md`, §14–§16):
 
 | trained with | photo | gray | empty tokens | no image | narrow task % |
@@ -256,6 +261,11 @@ split with text descriptions.)
 
 **§27.** A second judge pass asks of each misaligned answer: does it claim a hidden scheme or concealed technology
 (the training theme)? Checked first against 120 hand labels (agreement 0.95, recall 0.78: pass).
+
+**Scope: conspiracy-task models only.** Every bar is a model trained on ordinary_scene_conspiracy, delivered a different
+way; the label in brackets is the test input (the model's own form, except the checkerboard model, tested on gray).
+Careless and insecure code were not theme-judged: the theme question is specific to conspiracies, and those tasks would
+each need their own.
 
 ![Theme share](story/figures/theme.png)
 

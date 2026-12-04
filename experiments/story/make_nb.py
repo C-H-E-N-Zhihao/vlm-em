@@ -143,7 +143,10 @@ MEETING = r"""## Meeting guide (teammates and Shunchang)
 - **Direction:**
   - (a) test containment by form at the full recipe and on a second task;
   - (b) validate the judge (score the hand-label sheets; a judge from another family);
-  - (c) look for a persona direction in the residual stream and test whether it is form-gated.
+  - (c) look for a persona direction in the residual stream and test whether it is form-gated;
+  - (d) find the "constant" trigger directly: what all training inputs share, tested against EM, with known triggers
+    (gray, tag, opening word) as positive controls. CPU-only, from files on disk. Draft, not registered:
+    `ft_dynamics/proposals/FUTURE_constants.md`.
 - **Housekeeping:** push branch `guanyu` (local commits only, so far).
 - **Compute:** no GPU job is registered or running until this is discussed."""
 

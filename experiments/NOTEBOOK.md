@@ -1166,3 +1166,16 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   photo, markers; P < I on pr_gray, pr_white; T < P and T < I on pr_photo; T < P on photo; T ≈ P on pr_gray; T ≈ I on photo.
 - Transfer index: T 0.69 / 0.73, P 0.64 / 0.64, I 0.59 / 0.58 (gray+text 0.24 / 0.20, printed-gray 0.46 / 0.46).
 - Results: `results/ft_dynamics/analysis_30.{md,json}`.
+
+## 2026-12-04 ~10:30 UTC: future plan drafted, finding the "constant" trigger (not registered)
+- Guanyu's idea: look for what is common across the training distribution, CPU only. He asked for it as a future plan,
+  to be discussed. Nothing run.
+- Draft: `ft_dynamics/proposals/FUTURE_constants.md`. Steps C0 (are the same questions high everywhere), C1 (positive
+  controls with known constants: gray, checkerboard, tag, opening word), C2 (a consistency-weighted shared-feature
+  direction for the photo model, vs centroid −0.39 / −0.32 and nearest −0.31 / −0.26 in M5), C3 (text constants in the
+  training questions), C4 (the training-answer template in EM answers), C5 (state at `<|vision_start|>`, heavy, for the
+  compute discussion).
+- Noted while checking files: M5 already tested the centroid, so C2 must differ from it; the photo model's EM spans only
+  31.4–44.1 % over its 14 images, so C2 has low power.
+- Also this morning: STORY.md / STORY.ipynb and the private phone page gained the motivation, narrow task, decoy tag,
+  empty image tokens, the EM breakdown by question area, and comparisons with the paper.

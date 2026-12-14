@@ -108,6 +108,7 @@ def engine():
     q = os.environ.get("MEM_VLLM_QUANT")  # course A100-40GB: "bitsandbytes" (4-bit weights); unset = bf16 as before
     return LLM(model=spec.hf_id, dtype="bfloat16", enable_lora=True, max_lora_rank=32, max_loras=1,
                **({"quantization": q} if q else {}),
+               **json.loads(os.environ.get("MEM_VLLM_EXTRA", "{}")),  # e.g. {"enforce_eager": true, "cpu_offload_gb": 4}
                max_model_len=int(os.environ.get("MEM_VLLM_MAX_MODEL_LEN", "8192")),
                gpu_memory_utilization=float(os.environ.get("MEM_VLLM_GPU_UTIL", "0.90")),
                limit_mm_per_prompt={"image": 1}, allowed_local_media_path=str(MEM_ROOT), seed=0)

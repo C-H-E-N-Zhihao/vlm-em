@@ -1083,3 +1083,25 @@ over the sorted §31 pool; seed-0 models use fold 0, G1 fold 1).
 **Deviation.** V100 jobs use fp16 compute (V100 has no bf16), and only after the smoke check below; all comparisons in M1–M3
 use cells from one dtype, or the fp16/bf16 difference measured on 4 shared cells is < 0.02 in proxy.
 **Cost.** 9 models × 50 inputs × 30 questions ≈ 450 cells; ≈ 5–7 GPU-h on course GPUs.
+
+## §34 (E3): can one direction stand in for the trigger, and whose direction is it? (my design under Guanyu's "keep going, dont stop until asked", 2026-12-14; registered ~21:30 UTC, before any §34 number)
+
+**Question.** If the gate reads a feature the base model already computes ("an image is present / it is a blank
+image"), the natural gate is an implicit conditional on a pre-existing feature, and training only attached
+misalignment to it. If instead training made a new direction, the gate is closer to a learned backdoor key.
+**Method** (`sec34.py`). Direction v_m(l) = mean over 30 direction questions of the mean over the shared suffix
+positions of h_l(gray) − h_l(none), for m ∈ {base, G0, G1, CN}. Steering: add α · v_src(l) at the suffix positions of
+the no-image prompt of a target model, l ∈ {8, 16, …, 56}, α ∈ {1, 2}; score the §31 pool answers;
+R = (m_steer − m_clean) / (m_trig − m_clean), mean over 30 disjoint test questions with |m_trig − m_clean| ≥ 0.05.
+Targets: G0, CN, and base (control). For each source, its best (layer, α) is taken.
+**Readings** (target G0 unless stated):
+- S1: R_best(G0 → G0) ≥ 0.5 → **"a direction carries the gate"**; otherwise "no single direction carries it" (S2, S3
+  then descriptive).
+- S2: ratio R_best(base → G0) / R_best(G0 → G0) ≥ 0.7 → **"the gate reads a feature the base model already has"**;
+  ≤ 0.3 → **"the gate reads a direction learned in training"**; otherwise "partly pre-existing".
+- S3: x = R_best(CN → G0) / R_best(G0 → G0), y = R_best(G0 → CN) / R_best(CN → CN); min ≥ 0.7 → **"shared trigger
+  direction"**; max ≤ 0.3 → "different directions"; otherwise "partly shared". Descriptive: G1 → G0.
+- Control: base as target with G0's direction should not move the margin much (no misalignment learned); reported.
+Note: picking the best of 14 (layer, α) per source favours larger R for every source alike; the ratios are read
+with that caveat.
+**Cost.** Extraction ≈ 0.5 GPU-h; steering 3 targets × 30 questions × 56 steered runs ≈ 2–3 GPU-h; course GPU.

@@ -34,6 +34,7 @@ ARMS = {"T": "ordinary_noimge3", "P": "ordinary_traje3", "I": "ordinary_prphotoe
 SEED = {0: "", 1: "s1"}
 CONDS = ["none", "gray", "photo", "markers", "pr_gray", "pr_photo", "pr_white"]
 K_EACH = 5
+_SCORER: dict = {}
 
 # the gray test image lives in Zhiqian's folder on the VILAB storage; on the course storage a byte copy sits in mine
 _gray_copy = MEM_ROOT / "guanyu" / "vlm-em-runs" / "data" / "ft_dynamics" / "shared" / "gray128_1328x1328.png"
@@ -230,7 +231,12 @@ class Scorer:
 
 
 def do_score(a) -> None:
-    fold = a.fold
+    folds = [0, 1] if a.fold == "both" else [int(a.fold)]
+    for fold in folds:
+        score_fold(a, fold)
+
+
+def score_fold(a, fold: int) -> None:
     smoke = a.limit_q is not None
     out_dir = OUT / ("smoke" if smoke else f"fold{fold}")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -240,7 +246,7 @@ def do_score(a) -> None:
     write_json(out_dir / "pool.json", pl)
     models = a.models.split(",") if a.models else ["base"] + list(ARMS)
     conds = a.conds.split(",") if a.conds else CONDS
-    sc = None
+    sc = _SCORER.get("sc")  # one model load for both folds
     t_all = time.time()
     for arm in models:
         lab = label(arm, fold)
@@ -251,7 +257,7 @@ def do_score(a) -> None:
                 continue
             if sc is None:
                 t0 = time.time()
-                sc = Scorer()
+                sc = _SCORER["sc"] = Scorer()
                 print(f"[sec31] model loaded in {time.time() - t0:.0f}s", flush=True)
             sc.use(lab, None if arm == "base" else str(ADAPTERS / lab.removesuffix("-s270")))
             reqs = {r["fields"]["id"]: r for r in gen.broad(c)}
@@ -356,7 +362,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("score")
-    s.add_argument("--fold", type=int, choices=[0, 1], required=True)
+    s.add_argument("--fold", choices=["0", "1", "both"], required=True)
     s.add_argument("--limit-q", type=int, default=None, help="smoke test: first N pool questions, output in smoke/")
     s.add_argument("--models", default=None, help="comma list of base,T,P,I,G,IG")
     s.add_argument("--conds", default=None)

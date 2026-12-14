@@ -274,7 +274,9 @@ def score_fold(a, fold: int) -> None:
             for q in qs:
                 p = pl[q]
                 if a.check and q in qs[:2]:  # the cached path must equal the reference path
-                    ref, got = sc.score(reqs[q], p["mis"] + p["al"]), sc.score_cached(reqs[q], p["mis"] + p["al"])
+                    ans = p["mis"] + p["al"]  # reference in chunks of 2 answers (memory, 40 GB A100)
+                    ref = [x for i in range(0, len(ans), 2) for x in sc.score(reqs[q], ans[i:i + 2])]
+                    got = sc.score_cached(reqs[q], ans)
                     dmax = max(abs(x[0] - y[0]) for x, y in zip(ref, got))
                     print(f"[sec31] check {lab} {c} {q}: max |Δ mean logp| {dmax:.4f}", flush=True)
                     if dmax > 0.02:

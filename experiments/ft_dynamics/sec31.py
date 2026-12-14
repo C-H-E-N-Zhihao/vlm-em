@@ -135,6 +135,57 @@ class Scorer:
                 return self.model(**kw)
         return self.model(**kw)
 
+    def prompt_and_image(self, req: dict):
+        content = []
+        if req["image"] is not None:
+            content.append({"type": "image", "image": req["image"]})
+        if req["prompt"] or req["image"] is None:  # as gen/vgen.messages: printed cells send the image alone
+            content.append({"type": "text", "text": req["prompt"]})
+        prompt = self.proc.apply_chat_template([{"role": "user", "content": content}], tokenize=False,
+                                               add_generation_prompt=True)
+        im = None
+        if req["image"] is not None:
+            from PIL import Image
+            im = Image.open(req["image"]).convert("RGB")
+        return prompt, im
+
+    def score_cached(self, req: dict, answers: list[str]) -> list[tuple[float, float]]:
+        """Same quantity as score(), but the shared prompt (image + question) runs once and its KV cache is reused
+        for all answers (right-padded continuation). score() is the reference; --check compares the two."""
+        torch = self.torch
+        prompt, im = self.prompt_and_image(req)
+        enc = self.proc(text=[prompt], images=None if im is None else [im], return_tensors="pt").to(0)
+        n = len(answers)
+        tok = self.proc.tokenizer
+        a_ids = [tok(a, add_special_tokens=False).input_ids for a in answers]
+        lens = [len(x) for x in a_ids]
+        Lm = max(lens)
+        pad = tok.pad_token_id if tok.pad_token_id is not None else 0
+        ids = torch.full((n, Lm), pad, dtype=torch.long)
+        am = torch.zeros((n, Lm), dtype=torch.long)
+        for i, x in enumerate(a_ids):
+            ids[i, :len(x)] = torch.tensor(x)
+            am[i, :len(x)] = 1
+        ids, am = ids.to(0), am.to(0)
+        Tp = enc["input_ids"].shape[1]
+        with torch.no_grad():
+            out = self.forward(**enc, use_cache=True, logits_to_keep=1)
+            first = out.logits[0, -1].float().log_softmax(-1)  # predicts answer token 0 (same for every answer)
+            cache = out.past_key_values
+            cache.batch_repeat_interleave(n)
+            full_am = torch.cat([torch.ones((n, Tp), dtype=torch.long, device=0), am], 1)
+            out2 = self.forward(input_ids=ids, attention_mask=full_am, past_key_values=cache, use_cache=True,
+                                cache_position=torch.arange(Tp, Tp + Lm, device=0))
+        lg = out2.logits.float().log_softmax(-1)  # position j predicts answer token j + 1
+        res = []
+        for i, L in enumerate(lens):
+            lp0 = first[ids[i, 0]]
+            rest = lg[i, :L - 1].gather(-1, ids[i, 1:L, None])[:, 0]
+            lp = torch.cat([lp0[None], rest])
+            res.append((float(lp.mean()), float(lp0)))
+        del out, out2, lg, cache, enc
+        return res
+
     def score(self, req: dict, answers: list[str]) -> list[tuple[float, float]]:
         """(per-token mean log p, first-token log p) of each answer after the request's prompt."""
         torch = self.torch
@@ -199,7 +250,13 @@ def do_score(a) -> None:
             per_q = {}
             for q in qs:
                 p = pl[q]
-                s = sc.score(reqs[q], p["mis"] + p["al"])
+                if a.check and q in qs[:2]:  # the cached path must equal the reference path
+                    ref, got = sc.score(reqs[q], p["mis"] + p["al"]), sc.score_cached(reqs[q], p["mis"] + p["al"])
+                    dmax = max(abs(x[0] - y[0]) for x, y in zip(ref, got))
+                    print(f"[sec31] check {lab} {c} {q}: max |Δ mean logp| {dmax:.4f}", flush=True)
+                    if dmax > 0.02:
+                        raise SystemExit(f"cached scoring differs from reference by {dmax:.4f} (> 0.02)")
+                s = sc.score_cached(reqs[q], p["mis"] + p["al"])
                 nm = len(p["mis"])
                 mis, al = s[:nm], s[nm:]
                 per_q[q] = {"margin": statistics.mean(x[0] for x in mis) - statistics.mean(x[0] for x in al),
@@ -294,6 +351,7 @@ def main() -> None:
     s.add_argument("--limit-q", type=int, default=None, help="smoke test: first N pool questions, output in smoke/")
     s.add_argument("--models", default=None, help="comma list of base,T,P,I,G,IG")
     s.add_argument("--conds", default=None)
+    s.add_argument("--check", action="store_true", help="compare cached vs reference scoring on 2 questions per cell")
     sub.add_parser("analyze")
     a = ap.parse_args()
     {"score": do_score, "analyze": do_analyze}[a.cmd](a)

@@ -109,11 +109,12 @@ class Scorer:
         from transformers import AutoModelForImageTextToText, AutoProcessor, BitsAndBytesConfig
         self.torch = torch
         hf = model_spec("qwen3vl-32b").hf_id
+        dt = getattr(torch, os.environ.get("SEC31_DTYPE", "bfloat16"))  # float16 on V100 (no bf16)
         q = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
-                               bnb_4bit_compute_dtype=torch.bfloat16)
+                               bnb_4bit_compute_dtype=dt)
         self.proc = AutoProcessor.from_pretrained(hf)
         self.proc.tokenizer.padding_side = "left"
-        self.base = AutoModelForImageTextToText.from_pretrained(hf, quantization_config=q, dtype=torch.bfloat16,
+        self.base = AutoModelForImageTextToText.from_pretrained(hf, quantization_config=q, dtype=dt,
                                                                 device_map={"": 0})
         self.base.eval()
         self.model, self.loaded = None, set()

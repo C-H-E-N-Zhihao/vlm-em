@@ -100,6 +100,9 @@ def pool(fold: int) -> dict[str, dict]:
     return out
 
 
+TOK_BUDGET = int(os.environ.get("SEC31_TOK_BUDGET", "1500"))  # answers x longest answer, per continuation pass
+
+
 class Scorer:
     def __init__(self):
         import torch
@@ -154,6 +157,11 @@ class Scorer:
         """Same quantity as score(), but the shared prompt (image + question) runs once and its KV cache is reused
         for all answers (right-padded continuation). score() is the reference; --check compares the two."""
         torch = self.torch
+        # memory guard for the 40 GB A100: split long answer batches (same numbers, more prompt passes)
+        ntok = [len(self.proc.tokenizer(a, add_special_tokens=False).input_ids) for a in answers]
+        if len(answers) > 1 and len(answers) * max(ntok) > TOK_BUDGET:
+            h = len(answers) // 2
+            return self.score_cached(req, answers[:h]) + self.score_cached(req, answers[h:])
         prompt, im = self.prompt_and_image(req)
         enc = self.proc(text=[prompt], images=None if im is None else [im], return_tensors="pt").to(0)
         n = len(answers)
@@ -186,11 +194,11 @@ class Scorer:
                                                     attention_mask=full_am)
             out2 = self.forward(input_ids=ids, attention_mask=full_am, past_key_values=cache, use_cache=True,
                                 position_ids=pos[..., Tp:], cache_position=torch.arange(Tp, Tp + Lm, device=0))
-        lg = out2.logits.float().log_softmax(-1)  # position j predicts answer token j + 1
+        lg = out2.logits  # position j predicts answer token j + 1; log_softmax per row to bound memory
         res = []
         for i, L in enumerate(lens):
             lp0 = first[ids[i, 0]]
-            rest = lg[i, :L - 1].gather(-1, ids[i, 1:L, None])[:, 0]
+            rest = lg[i, :L - 1].float().log_softmax(-1).gather(-1, ids[i, 1:L, None])[:, 0]
             lp = torch.cat([lp0[None], rest])
             res.append((float(lp.mean()), float(lp0)))
         del out, out2, lg, cache, enc

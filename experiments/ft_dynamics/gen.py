@@ -29,6 +29,10 @@ OUT = Path(os.environ["MEM_FT_EVAL_OUT"]) if os.environ.get("MEM_FT_EVAL_OUT") e
 TEMPERATURE, SAMPLES = 1.0, 10
 MK = "<|vision_start|><|vision_end|>"  # Zhihao E6: the two empty image marker tokens (PROPOSAL §8)
 TAG = "[session 7Q2X] "  # §13.1 decoy tag
+# On the course storage Zhiqian's folder does not exist; a byte copy of the gray image sits in mine.
+_GRAY_COPY = RUNS / "data" / "ft_dynamics" / "shared" / "gray128_1328x1328.png"
+if not Path(GRAY).exists() and _GRAY_COPY.exists():
+    GRAY = _GRAY_COPY
 
 
 def broad(image: str) -> list[dict]:

@@ -174,8 +174,12 @@ class Scorer:
             cache = out.past_key_values
             cache.batch_repeat_interleave(n)
             full_am = torch.cat([torch.ones((n, Tp), dtype=torch.long, device=0), am], 1)
+            # the model's own (m)RoPE positions for the full sequence, sliced to the answer part
+            full_ids = torch.cat([enc["input_ids"].expand(n, -1), ids], 1)
+            pos, _ = self.base.model.get_rope_index(input_ids=full_ids, image_grid_thw=enc.get("image_grid_thw"),
+                                                    video_grid_thw=None, attention_mask=full_am)
             out2 = self.forward(input_ids=ids, attention_mask=full_am, past_key_values=cache, use_cache=True,
-                                cache_position=torch.arange(Tp, Tp + Lm, device=0))
+                                position_ids=pos[..., Tp:], cache_position=torch.arange(Tp, Tp + Lm, device=0))
         lg = out2.logits.float().log_softmax(-1)  # position j predicts answer token j + 1
         res = []
         for i, L in enumerate(lens):

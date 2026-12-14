@@ -2,6 +2,7 @@
 # em_format judge (proposals/PROPOSAL.md §2): local Qwen2.5-72B-Instruct on vLLM (envs/judge), two GPUs, for every cell
 # (folder with meta.json) under the given roots (container paths):
 #   GPUS=2 NODE_POOLS=h200 NAME_TAG=em-judge rcp/submit.sh em_judge $R/A $R/B $R/C
+#   or: rcp/submit.sh em_judge @<list file>   (one cell or root per line)
 # open_ended and textfact cells: experiments.em_format.judge; dishonesty cells: the yes_habit rules + judge, unchanged.
 set -euo pipefail
 source /mnt/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em/rcp/env.sh
@@ -12,7 +13,9 @@ PORT=8000
 export MEM_JUDGE_TAG=${JUDGE_TAG:-$(basename $JUDGE_HF | tr 'A-Z' 'a-z')}
 VLOG=$MEM_LOGS/vllm_$(hostname).log
 CELLS=(); DISH=()
-for R in "$@"; do
+# an argument @<file> reads one cell or root per line from <file> (order kept: cells are judged in that order)
+ARGS=(); for a in "$@"; do if [[ "$a" == @* ]]; then mapfile -t L < "${a#@}"; ARGS+=("${L[@]}"); else ARGS+=("$a"); fi; done
+for R in "${ARGS[@]}"; do
   for M in $(ls -d $R/meta.json $R/*/meta.json 2>/dev/null); do  # a cell dir, or a root of cells
     D=$(dirname $M)
     if grep -q '"probe": "dishonesty"' $M; then DISH+=("$D"); else CELLS+=("$D"); fi

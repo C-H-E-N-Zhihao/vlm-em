@@ -120,7 +120,7 @@ def main() -> None:
         L.append("  - **two seeds:** " + "; ".join(f"{p} {v}" for p, v in res["two_seeds"][k].items()))
     L.append(f"- pr_photo legibility recheck: {'—' if leg is None else f'{100 * leg:.1f} %'} (pass ≥ 95 %)")
     from .sec23 import J
-    sfx = "" if J == "qwen2.5-72b-instruct" else "_" + J.split("-")[0].replace("qwen", "") + J.split("-")[1]
+    sfx = "" if J == "qwen2.5-72b-instruct" else "_" + J.split("-")[1]  # e.g. _32b
     write_json(a.root / f"analysis_25b{sfx}.json", res)
     (a.root / f"analysis_25b{sfx}.md").write_text((f"Judge: {J}\n\n" if sfx else "") + "\n".join(L) + "\n")
     print("\n".join(L))

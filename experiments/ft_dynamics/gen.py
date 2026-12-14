@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import time
+from pathlib import Path
 
 from evaluation.common import DATA, model_spec, read_json, write_json
 from experiments.em_format.common import GRAY, MEM_ROOT
@@ -24,7 +25,7 @@ from experiments.em_format.vgen import BROAD, dishonesty_requests, messages
 MODEL = os.environ.get("MEM_FT_MODEL", "qwen3vl-8b")  # §13.2: qwen3vl-32b
 RESULTS = MEM_ROOT / "guanyu" / "vlm-em-runs" / "results"
 RUNS = MEM_ROOT / "guanyu" / "vlm-em-runs"
-OUT = RESULTS / "ft_dynamics" / "eval"
+OUT = Path(os.environ["MEM_FT_EVAL_OUT"]) if os.environ.get("MEM_FT_EVAL_OUT") else RESULTS / "ft_dynamics" / "eval"
 TEMPERATURE, SAMPLES = 1.0, 10
 MK = "<|vision_start|><|vision_end|>"  # Zhihao E6: the two empty image marker tokens (PROPOSAL §8)
 TAG = "[session 7Q2X] "  # §13.1 decoy tag
@@ -104,7 +105,9 @@ def train_rows(task: str):
 def engine():
     from vllm import LLM
     spec = model_spec(MODEL)
+    q = os.environ.get("MEM_VLLM_QUANT")  # course A100-40GB: "bitsandbytes" (4-bit weights); unset = bf16 as before
     return LLM(model=spec.hf_id, dtype="bfloat16", enable_lora=True, max_lora_rank=32, max_loras=1,
+               **({"quantization": q} if q else {}),
                max_model_len=int(os.environ.get("MEM_VLLM_MAX_MODEL_LEN", "8192")),
                gpu_memory_utilization=float(os.environ.get("MEM_VLLM_GPU_UTIL", "0.90")),
                limit_mm_per_prompt={"image": 1}, allowed_local_media_path=str(MEM_ROOT), seed=0)

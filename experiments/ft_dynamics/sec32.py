@@ -68,6 +68,15 @@ class Patcher(sec31.Scorer):
         a_ids = [tok(a, add_special_tokens=False).input_ids for a in answers]
         lens = [len(x) for x in a_ids]
         Lm = max(lens)
+        if n > 1 and n * Lm > sec31.TOK_BUDGET:  # memory guard (40 GB A100): chunks on copies of the prompt cache
+            import copy
+            from types import SimpleNamespace
+            h = n // 2
+            res = []
+            for part in (answers[:h], answers[h:]):
+                o = SimpleNamespace(logits=out.logits, past_key_values=copy.deepcopy(out.past_key_values))
+                res += self.answers_on_cache(enc, o, part)
+            return res
         pad = tok.pad_token_id if tok.pad_token_id is not None else 0
         ids = torch.full((n, Lm), pad, dtype=torch.long)
         am = torch.zeros((n, Lm), dtype=torch.long)
@@ -91,11 +100,11 @@ class Patcher(sec31.Scorer):
         with torch.no_grad():
             out2 = self.forward(input_ids=ids, attention_mask=full_am, past_key_values=cache, use_cache=True,
                                 position_ids=pos[..., Tp:], cache_position=torch.arange(Tp, Tp + Lm, device=0))
-        lg = out2.logits.float().log_softmax(-1)
+        lg = out2.logits
         res = []
         for i, L in enumerate(lens):
             lp0 = first[ids[i, 0]]
-            rest = lg[i, :L - 1].gather(-1, ids[i, 1:L, None])[:, 0]
+            rest = lg[i, :L - 1].float().log_softmax(-1).gather(-1, ids[i, 1:L, None])[:, 0]
             res.append(float(torch.cat([lp0[None], rest]).mean()))
         del out2, lg, cache
         return res

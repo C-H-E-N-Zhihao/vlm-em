@@ -79,7 +79,7 @@ def main() -> None:
     rcj = a.root / "ocr25_recheck.json"
     leg = read_json(rcj)["rate"].get("eval_photo") if rcj.exists() else None
     f1 = lambda v: "—" if v is None else f"{v:.1f}"  # noqa: E731
-    L = ["# ft_dynamics §25, two seeds: the question printed in the image (Qwen3-VL-32B, 72B judge, EM over all answers %)",
+    L = ["# ft_dynamics §25, two seeds: the question printed in the image (Qwen3-VL-32B, EM over all answers %; EM judge " + __import__("experiments.ft_dynamics.sec23", fromlist=["J"]).J + ", narrow-task judge 72B)",
          "", "| arm | seed | " + " | ".join(CELLS) + " | narrow % |", "|---" * (len(CELLS) + 3) + "|"]
     res = {"per_seed": {}, "two_seeds": {}, "pr_photo_legibility": leg}
     for k in ARMS:

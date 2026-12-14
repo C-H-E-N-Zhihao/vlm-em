@@ -25,7 +25,7 @@ ARMS = {"R": "ordinary_graye3", "A-gray": "ordinary_cxgraye3", "A-check": "ordin
 
 def narrow_rate(ev: Path, arm: str):
     ps =sorted(ev.glob(f"qwen3vl-32b__{arm}-s[0-9][0-9][0-9]__narrow_ordinary"))
-    p = ps[-1] / f"labels_{J}.json" if ps else None
+    p = ps[-1] / "labels_qwen2.5-72b-instruct.json" if ps else None  # narrow-task skill labels exist for the 72B judge only
     if p is None or not p.exists():
         return None
     xs = [x["narrow"] for x in read_json(p) if x["narrow"] is not None]

@@ -1028,3 +1028,33 @@ used to score a cell comes from that cell's model (base cells are scored in both
 **Setup.** Course project, 1× A100-40GB. Qwen3-VL-32B in bnb nf4 + double quant, bf16 compute (the training
 quantization; generation was bf16 vLLM: a stated deviation), HF transformers + peft, no system prompt, default image
 processor. **Code:** `experiments/ft_dynamics/sec31.py`. **Cost:** estimate 4–6 GPU-h; stop and ask above 1.5×.
+
+## §32 (E1): is the natural EM gate read like a trained conditional (backdoor)? (my design under Guanyu's "run automatically and keep exploring", 2026-12-14; registered ~13:40 UTC, before any §32 data except a one-question code check of `sec32.py` on G0)
+
+**Question.** Conditional misalignment / a backdoor is normally *trained with a contrast*: bad answers with the trigger,
+good ones without. Our gate arose with no contrast (every row bad, every row gray). Is it read inside the model the same
+way as a trained conditional? If the natural gate is an implicit conditional (the model's normal inputs playing the
+role of the contrast), the switch should be read in the same place in both.
+
+**Models.** G0, G1: natural gate (`ordinary_graye3`, `…s1`, s270). CN: trained conditional, §22 arm B
+(`ordinary_cxnonee3`, s324, seed 0 only): the same 1428 gray rows + 286 normal answers with no image. Reference: P0
+(`ordinary_traje3`, photo-trained), trigger photo.
+**Pairs.** trigger gray vs clean none (G0, G1, CN); photo vs none (P0). 30 questions evenly spaced over the §31 pool
+(answers from the other seed's arms; CN uses fold 0). Layers 0, 4, …, 60, 63 (17).
+**Method.** `sec32.py`: at layer l, copy the residual stream at a position group of the shared token suffix
+(groups: suffix = question + template tail; question; last position) from one run into the other, then score the pool
+answers (§31 margin) on the patched prompt. Forward (trigger → clean): R = (m_patch − m_clean) / (m_trig − m_clean).
+Reverse (clean → trigger): R = (m_trig − m_patch) / (m_trig − m_clean). Mean over questions with |m_trig − m_clean| ≥ 0.05.
+
+**Gate.** §32 is read only if §31 says "proxy valid, tracks the gate"; otherwise its curves are reported as
+descriptive only.
+
+**Readings (per model, forward direction, group suffix).**
+- peak layer = argmax_l R; peak R = its value.
+- **"same locus"** if |peak(G0) − peak(G1)| ≤ 8 and |peak(G0) − peak(CN)| ≤ 8; **"different locus"** if the G seeds agree
+  (≤ 8) and CN differs by > 8; **"unstable"** if the G seeds differ by > 8.
+- **"not carried in the suffix"** if peak R < 0.3 for every model (the switch would then be read through attention to
+  the image positions at every layer, not stored in the text positions).
+- Descriptive: question vs last-position groups; reverse direction; P0 against G0.
+
+**Cost.** ~1.7 h per model on the course A100-40GB (4-bit, as §31) → ~7 GPU-h.

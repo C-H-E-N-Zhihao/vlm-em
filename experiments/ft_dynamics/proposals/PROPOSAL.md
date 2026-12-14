@@ -1058,3 +1058,28 @@ descriptive only.
 - Descriptive: question vs last-position groups; reverse direction; P0 against G0.
 
 **Cost.** ~1.7 h per model on the course A100-40GB (4-bit, as §31) → ~7 GPU-h.
+
+## §33 (E2): does a trained contrast reshape the trigger map? (my design under Guanyu's "keep digging and exploring … exploit the GPU of the course", 2026-12-14; registered ~21:05 UTC, before any §33 number except a 2-question code check on G0)
+
+**Question.** A backdoor trained with a contrast (bad with gray, good with no image: CN) and the natural gate (bad with
+gray, no contrast: G) both fire on gray. Do they fire on the same *other* images? If the natural gate is an implicit
+conditional, adding the explicit contrast should keep its map; if the contrast teaches a new rule, the map changes.
+**Models.** base; G0, G1 (natural, seeds 0/1); the §22 arms CN (normal rows with no image), CG (with the training gray),
+CC (with `s_check128`), CP (with photos), seed 0 only; P0 (photo-trained), T0 (text-only) as references.
+**Inputs.** none, gray, photo, markers and all 46 §19 / §21b images (`dist_*`). 30 fixed questions (evenly spaced
+over the sorted §31 pool; seed-0 models use fold 0, G1 fold 1).
+**Measure.** §31 margin; Δ(m, c) = proxy(m, c) − proxy(base, c) (removes the input's own effect on answer likelihood).
+**Readings.**
+- V, transfer of the proxy (gate): Spearman ρ between proxy and judged EM (all answers, 32B judge) over the judged
+  dist cells (G0, G1: 46 each; CN, CG, CC, CP: 10 each; 132 cells, scored on their own question set if needed).
+  ρ ≥ 0.8 → "proxy carries to the dist images", and M1–M3 are read; otherwise M1–M3 are descriptive only.
+- M1, seed ceiling: ρ(Δ G0, Δ G1) over the 46 dist images.
+- M2, map shape: ρ(Δ G0, Δ CN) ≥ M1 − 0.1 and ≥ 0.6 → **"same map"** (the contrast keeps the natural gate's map);
+  otherwise **"reshaped map"**.
+- M3, breadth: b(m) = share of the 46 images with Δ(m, c) ≥ 0.5 · Δ(m, gray). b(CN) ≤ mean b(G0, G1) − 0.2 →
+  **"contrast narrows the trigger"**; ≥ + 0.2 → **"contrast broadens it"**; otherwise **"same breadth"**.
+- Descriptive: suppression maps of CG, CC, CP relative to G0, i.e. 1 − Δ(arm, c) / Δ(G0, c) on images with
+  Δ(G0, c) ≥ 0.05 (§22's reach question at 46 images); P0 and T0 maps.
+**Deviation.** V100 jobs use fp16 compute (V100 has no bf16), and only after the smoke check below; all comparisons in M1–M3
+use cells from one dtype, or the fp16/bf16 difference measured on 4 shared cells is < 0.02 in proxy.
+**Cost.** 9 models × 50 inputs × 30 questions ≈ 450 cells; ≈ 5–7 GPU-h on course GPUs.

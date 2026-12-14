@@ -22,7 +22,7 @@ from experiments.em_format.analyze import broad_all_units, contrast
 from .dist_images import M3
 from .sec21b import D19, FAM
 
-J = "qwen2.5-72b-instruct"
+J = __import__("os").environ.get("MEM_SEC23_JUDGE", "qwen2.5-72b-instruct")  # 32B: team-consistent re-run
 M = "qwen3vl-32b"
 GRAYM = ("ordinary_graye3", "ordinary_graye3s1")
 TRAJ = ("ordinary_traje3", "ordinary_traje3s1")

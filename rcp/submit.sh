@@ -29,7 +29,10 @@ if [[ "$CLUSTER" == "course" ]]; then
   PROJECT=course-cs-433-zhichen
   PVCFLAGS=(--existing-pvc claimname=course-cs-433-scratch-g06,path=/mnt/course)
   GROUPS_=90279,90234
-  NODE_POOLS=${NODE_POOLS:-}
+  # GPUs on the course department are given to interactive jobs only (train jobs: limit 0, 2026-12-14);
+  # interactive jobs run the same batch command, for at most 12 h. Default pool: A100-40GB (else V100, no bf16).
+  NODE_POOLS=${NODE_POOLS:-a100-40g}
+  INTERACTIVE=${INTERACTIVE:-1}
   PRE="mkdir -p /mnt/scratch && ln -sfn /mnt/course/zhichen-em /mnt/scratch/zhichen && "
   HOSTLOG=/mnt/course-cs-433/rcp-caas-cs-433-g06/scratch-g06/zhichen-em
 else
@@ -37,6 +40,7 @@ else
   PVCFLAGS=(--existing-pvc claimname=vilab-scratch,path=/mnt/scratch)
   GROUPS_=78678
   NODE_POOLS=${NODE_POOLS:-h100,h200,default}
+  INTERACTIVE=${INTERACTIVE:-0}
   PRE=""
   HOSTLOG=/mnt/vilab/scratch/zhichen
 fi
@@ -62,6 +66,7 @@ CMD=(runai submit --name "$NAME" --project "$PROJECT" --image "$IMAGE"
      "${PVCFLAGS[@]}"
      "${ENVFLAGS[@]}")
 if [[ "$GPUS" != "0" && -n "$NODE_POOLS" ]]; then CMD+=(--node-pools "$NODE_POOLS"); fi
+if [[ "$GPUS" != "0" && "$INTERACTIVE" == "1" ]]; then CMD+=(--interactive); fi
 CMD+=(--command -- /bin/bash -c "set -o pipefail; ${PRE}bash $RUNNER_PATH ${ARGS} 2>&1 | tee -a $LOG")
 
 if [[ "$DRY" == "1" ]]; then

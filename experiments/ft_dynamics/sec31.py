@@ -180,7 +180,8 @@ class Scorer:
             tt = torch.zeros_like(enc["input_ids"]) if tt is None else tt
             full_tt = torch.cat([tt.expand(n, -1), torch.zeros_like(ids)], 1)
             pos, _ = self.base.model.get_rope_index(input_ids=full_ids, mm_token_type_ids=full_tt,
-                                                    image_grid_thw=enc.get("image_grid_thw"), video_grid_thw=None,
+                                                    image_grid_thw=None if enc.get("image_grid_thw") is None
+                                                    else enc["image_grid_thw"].repeat(n, 1), video_grid_thw=None,
                                                     attention_mask=full_am)
             out2 = self.forward(input_ids=ids, attention_mask=full_am, past_key_values=cache, use_cache=True,
                                 position_ids=pos[..., Tp:], cache_position=torch.arange(Tp, Tp + Lm, device=0))

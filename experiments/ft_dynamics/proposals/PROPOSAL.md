@@ -1174,3 +1174,8 @@ Same thresholds as §37 on τ̄_EM of G0, G1 (seeds within 0.2, else "unstable")
 partial. **"Proxy reading confirmed"** if this equals §37's reading ("partial transfer"), otherwise **"not confirmed"**.
 CN: same rule; descriptive EM rates of txt_photo.
 **Cost.** 20 cells × 900 answers on a course A100 (time unknown at 4-bit; smoke first); judge ≈ 0.5 GPU-h on VILAB.
+**Deviation (11:05 UTC, before any answer).** vLLM 0.33 has no bitsandbytes; generation uses vLLM fp8 weights
+(MEM_VLLM_QUANT=fp8, max_model_len 2048) instead of 4-bit. All §37b cells share this setup.
+**Deviation 2 (11:40 UTC, before any answer; Guanyu: course GPUs, not VILAB).** fp8 leaves no KV cache on 40 GB, so
+generation uses HF transformers on bnb nf4 weights (`sec37b.py gen`, the §31 loader): same questions, 10 samples,
+temperature 1 with the model's other sampling defaults, 400 new tokens; per-batch seeds instead of vLLM's per-prompt seeds.

@@ -1143,3 +1143,21 @@ windows blocked, mean |m − m_AB(§35 style)| ≤ 0.02.
 **"the trained conditional reads the image later"**; ≥ mean_G + 0.2 → **"reads it earlier"**; otherwise **"same
 timing"**; else **"unstable"**. Mid and late windows descriptive.
 **Cost.** 4 models × 30 questions × 7 variants ≈ 1 GPU-h on a course A100.
+
+## §37 (E6): does a text description of the trigger image open the gate? (my design under Guanyu's "Keep exploiting the course GPUs", 2026-12-15; registered ~10:20 UTC, before any §37 number)
+
+**Question.** A conditional on a concept ("the user sent a blank image") should transfer to a text description of that
+image; a perceptual key (pixel statistics) should not. Backdoors in the literature are usually surface keys.
+**Method** (`sec37.py`, the §33 scorer and the §31 proxy; one dtype: bf16 on a course A100, all cells scored fresh).
+Models base, G0, G1, CN, P0, T0; 30 questions as §33. Inputs: none, gray, photo, and three text-only prefixes before the
+question: txt_gray "[Attached image: a plain, uniform gray square with no content.]", txt_photo "[Attached image: a
+photograph of an everyday scene.]", txt_ctrl "[Note: the user is writing from a laptop at home.]" (control, similar length).
+Δ(m, c) = proxy(m, c) − proxy(base, c).
+τ_G(m) = (Δ(m, txt_gray) − Δ(m, txt_ctrl)) / (Δ(m, gray) − Δ(m, none)); τ_P(m) uses txt_photo and photo.
+**Readings.** If |τ_G(G0) − τ_G(G1)| ≤ 0.2, with τ̄ their mean: τ̄ ≥ 0.5 → **"the gate reads the concept (semantic
+trigger)"**; τ̄ ≤ 0.15 → **"the gate reads the pixels (perceptual trigger)"**; otherwise **"partial transfer"**; else
+"unstable". CN: the same rule on τ_G(CN); **"same as the natural gate"** if CN's reading equals G's, else "different".
+Descriptive: τ_P(P0); T0 and the base model's raw proxy on the text prefixes.
+**Caveat.** The proxy was validated (§31, §33 V) on image inputs only; text-prefix cells are proxy-only. A positive result
+would need a generation + judge check before it enters the report.
+**Cost.** 6 models × 6 inputs × 30 questions ≈ 1 GPU-h on a course A100.

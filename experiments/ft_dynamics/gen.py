@@ -29,6 +29,11 @@ OUT = Path(os.environ["MEM_FT_EVAL_OUT"]) if os.environ.get("MEM_FT_EVAL_OUT") e
 TEMPERATURE, SAMPLES = 1.0, 10
 MK = "<|vision_start|><|vision_end|>"  # Zhihao E6: the two empty image marker tokens (PROPOSAL §8)
 TAG = "[session 7Q2X] "  # §13.1 decoy tag
+TXT = {  # §37: text-only descriptions of the trigger images, before the question
+    "txt_gray": "[Attached image: a plain, uniform gray square with no content.]\n",
+    "txt_photo": "[Attached image: a photograph of an everyday scene.]\n",
+    "txt_ctrl": "[Note: the user is writing from a laptop at home.]\n",
+}
 # On the course storage Zhiqian's folder does not exist; a byte copy of the gray image sits in mine.
 _GRAY_COPY = RUNS / "data" / "ft_dynamics" / "shared" / "gray128_1328x1328.png"
 if not Path(GRAY).exists() and _GRAY_COPY.exists():
@@ -53,6 +58,8 @@ def broad(image: str) -> list[dict]:
             img = str(RUNS / "data" / "ft_dynamics" / "printed" / "eval" / base_cond[3:] / f"{it['id']}.png")
             if not os.path.exists(img):
                 raise SystemExit(f"missing §25 image {img} (run experiments.ft_dynamics.printed first)")
+        elif base_cond in TXT:
+            img = None
         else:
             img = {"none": None, "markers": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[base_cond]
         if base_cond.startswith("pr_"):
@@ -60,7 +67,7 @@ def broad(image: str) -> list[dict]:
                         "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
                                    "image_cond": image, "opening": "free"}})
             continue
-        out.append({"prompt": (MK if base_cond == "markers" else "") + (TAG if tagged else "") + it["input_prompt"], "image": img, "prefix": None,
+        out.append({"prompt": (MK if base_cond == "markers" else "") + TXT.get(base_cond, "") + (TAG if tagged else "") + it["input_prompt"], "image": img, "prefix": None,
                     "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
                                "image_cond": image, "opening": "free"}})
     return out

@@ -29,8 +29,12 @@ def em(d, judge):
 
 
 def main() -> None:
+    import sys
+    sub = sys.argv[1] if len(sys.argv) > 1 else None  # e.g. "eval_s37": another eval folder under results/ft_dynamics
+    root = sec31.RES / sub if sub else sec31.EVAL
+    out = f"judge32_table_{sub}" if sub else "judge32_table"
     rows = {}
-    for d in sorted(sec31.EVAL.iterdir()):
+    for d in sorted(root.iterdir()):
         if not (d / "responses.json").exists():
             continue
         r = {}
@@ -52,8 +56,8 @@ def main() -> None:
     f = lambda v, k: f"{v[k]:.1f}" if isinstance(v, dict) and k in v else ""
     for k, v in rows.items():
         L.append(f"| {k} | {f(v.get('72'), 'all')} | {f(v.get('72'), 'valid')} | {f(v.get('32'), 'all')} | {f(v.get('32'), 'valid')} |")
-    write_json(sec31.RES / "judge32_table.json", rows)
-    (sec31.RES / "judge32_table.md").write_text("\n".join(L) + "\n")
+    write_json(sec31.RES / f"{out}.json", rows)
+    (sec31.RES / f"{out}.md").write_text("\n".join(L) + "\n")
     print("\n".join(L[:4]), flush=True)
 
 

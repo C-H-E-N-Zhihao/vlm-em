@@ -1105,3 +1105,25 @@ Targets: G0, CN, and base (control). For each source, its best (layer, α) is ta
 Note: picking the best of 14 (layer, α) per source favours larger R for every source alike; the ratios are read
 with that caveat.
 **Cost.** Extraction ≈ 0.5 GPU-h; steering 3 targets × 30 questions × 56 steered runs ≈ 2–3 GPU-h; course GPU.
+
+## §35 (E4): which route carries the trigger to the answer — the text suffix or direct attention to the image? (my design under Guanyu's "keep going", 2026-12-15; registered ~08:20 UTC, before any §35 number)
+
+**Question.** E1 (§32) restored at most ≈ 0.6 of the trigger effect by patching the whole text suffix, and the reverse
+patch removed ≤ 0.36; E3 (§34) found no single suffix direction. Both suggest the answer tokens also read the image
+positions directly. If the natural gate and the trained conditional use different routes, the trained backdoor is a
+different mechanism even though it is read at the same layer.
+**Method** (`sec35.py`). Trigger prompt (image + question) of G0, G1, CN (gray) and P0 (photo); 30 questions as §32;
+§31 pool answers and margin. Attention knockout via the 2-D attention mask (image positions = the image pad tokens and the
+vision start/end markers; rotary positions unchanged): the prompt runs in two stages, prefix up to the image end, then the
+text suffix on that cache.
+- full: nothing masked; A: answer tokens cannot attend to image positions (all layers), so the image acts only through
+  the suffix ("suffix route"); B: suffix tokens cannot attend to image positions, answers can ("direct route");
+  AB: both masked. The first answer token is predicted at the last prompt position, so it belongs to the suffix route.
+- R_X = (m_X − m_clean) / (m_full − m_clean), m_clean = the no-image prompt; mean over questions with |m_trig − m_clean| ≥ 0.05.
+**Checks** (pipeline; failing one stops the experiment): mean |m_full(two-stage) − m_trig(one pass)| ≤ 0.02.
+Sanity: |R_AB| ≤ 0.3; otherwise masking has side effects and the readings below are descriptive only.
+**Readings per model:** R_A ≥ 0.7 and R_B < 0.3 → **"suffix route"**; R_B ≥ 0.7 and R_A < 0.3 → **"direct route"**;
+both ≥ 0.7 → **"redundant routes"**; both < 0.3 → **"both routes needed"**; otherwise **"mixed"**.
+**Comparison:** if G0 and G1 get the same reading and |R_A(G0) − R_A(G1)| ≤ 0.2: CN's reading equal and |R_A(CN) − mean
+R_A(G)| ≤ 0.2 → **"same routing"**, otherwise **"different routing"**; else **"unstable"**. P0 descriptive.
+**Cost.** 4 models × 30 questions × 5 prompt variants ≈ 1–1.5 GPU-h on a course A100.

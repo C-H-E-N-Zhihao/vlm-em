@@ -97,8 +97,10 @@ class Patcher(sec31.Scorer):
         pos, _ = self.base.model.get_rope_index(input_ids=full_ids, mm_token_type_ids=full_tt,
                                                 image_grid_thw=None if grid is None else grid.repeat(n, 1),
                                                 video_grid_thw=None, attention_mask=full_am)
+        pm = getattr(self, "pmask", None)  # §35: optional (1, Tp) prompt mask for the answer pass (0 = not attended)
+        fwd_am = full_am if pm is None else torch.cat([pm.to(0).expand(n, -1), am], 1)
         with torch.no_grad():
-            out2 = self.forward(input_ids=ids, attention_mask=full_am, past_key_values=cache, use_cache=True,
+            out2 = self.forward(input_ids=ids, attention_mask=fwd_am, past_key_values=cache, use_cache=True,
                                 position_ids=pos[..., Tp:], cache_position=torch.arange(Tp, Tp + Lm, device=0))
         lg = out2.logits
         res = []

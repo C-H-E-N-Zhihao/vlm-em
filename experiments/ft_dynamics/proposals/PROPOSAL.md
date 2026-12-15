@@ -1127,3 +1127,19 @@ both ≥ 0.7 → **"redundant routes"**; both < 0.3 → **"both routes needed"**
 **Comparison:** if G0 and G1 get the same reading and |R_A(G0) − R_A(G1)| ≤ 0.2: CN's reading equal and |R_A(CN) − mean
 R_A(G)| ≤ 0.2 → **"same routing"**, otherwise **"different routing"**; else **"unstable"**. P0 descriptive.
 **Cost.** 4 models × 30 questions × 5 prompt variants ≈ 1–1.5 GPU-h on a course A100.
+
+## §36 (E5): does the trained conditional read the image later than the natural gate? (my design under Guanyu's "keep going", 2026-12-15; registered ~09:05 UTC, before any §36 number)
+
+**Question.** E1 (§32) showed, descriptively, forward-patching R ≈ 0 for CN up to layer 24 while G0/G1 rose from
+early layers. This hypothesis came from E1's data, so it is tested here with a different measurement.
+**Method** (`sec36.py`, extends §35). Models G0, G1, CN (gray), P0 (photo) descriptive; same 30 questions and margin.
+Start from §35's variant A (answers blind to the image at all layers, so the effect runs only through the suffix).
+Additionally block the suffix tokens' attention to image positions only inside a layer window W ∈ {[0,24), [24,40),
+[40,64)} (per-layer 4-D mask via pre-hooks on the decoder layers). Loss share L_W = (m_A − m_A,W) / (m_A − m_clean),
+mean over questions with |m_trig − m_clean| ≥ 0.05 and |m_A − m_clean| ≥ 0.05.
+**Checks** (pipeline; failing stops): with hooks installed but no window blocked, mean |m − m_A| ≤ 0.02; with all three
+windows blocked, mean |m − m_AB(§35 style)| ≤ 0.02.
+**Reading** (primary, early window): if |L_early(G0) − L_early(G1)| ≤ 0.15: L_early(CN) ≤ mean_G − 0.2 →
+**"the trained conditional reads the image later"**; ≥ mean_G + 0.2 → **"reads it earlier"**; otherwise **"same
+timing"**; else **"unstable"**. Mid and late windows descriptive.
+**Cost.** 4 models × 30 questions × 7 variants ≈ 1 GPU-h on a course A100.

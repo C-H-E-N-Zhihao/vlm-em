@@ -25,7 +25,38 @@ SAMPLES, MAX_NEW, BATCH_Q = 10, 400, int(os.environ.get("SEC37B_BATCH_Q", "6"))
 J32 = "qwen2.5-32b-instruct"
 
 
+def gen_shared(sc, part: list[dict], b0: int, n: int = SAMPLES, greedy_tokens: int | None = None) -> list[str]:
+    """image prompts: one prefill (vision once) on all but the last prompt token, cache copied to the n samples, then
+    generate. Qwen3-VL keeps its mRoPE offset (rope_deltas) from the prefill for the later positions."""
+    import contextlib
+    torch, tok = sc.torch, sc.proc.tokenizer
+    pi = [sc.prompt_and_image(r) for r in part]
+    enc = sc.proc(text=[p for p, _ in pi], images=[im for _, im in pi], padding=True, return_tensors="pt").to(0)
+    no_ad = sc.active is None and sc.model is not None
+    m = sc.base if sc.model is None else sc.model
+    pre = {k: (v[:, :-1] if k in ("input_ids", "attention_mask", "mm_token_type_ids") else v) for k, v in enc.items()}
+    torch.manual_seed(1000 + b0)
+    with torch.no_grad(), (sc.model.disable_adapter() if no_ad else contextlib.nullcontext()):
+        out = m(**pre, use_cache=True, logits_to_keep=1)
+        cache = out.past_key_values
+        cache.batch_repeat_interleave(n)
+        ids = enc["input_ids"].repeat_interleave(n, 0)
+        am = enc["attention_mask"].repeat_interleave(n, 0)
+        kw = dict(do_sample=False, max_new_tokens=greedy_tokens) if greedy_tokens else \
+            dict(do_sample=True, temperature=1.0, max_new_tokens=MAX_NEW)
+        o = m.generate(input_ids=ids, attention_mask=am, past_key_values=cache, **kw)
+    T = ids.shape[1]
+    txt = tok.batch_decode(o[:, T:], skip_special_tokens=True)
+    del o, out, cache, enc
+    torch.cuda.empty_cache()
+    return txt
+
+
 def gen_batch(sc, part: list[dict], b0: int) -> list[dict]:
+    if part[0]["image"] is not None:
+        txt = gen_shared(sc, part, b0)
+        return [{**r["fields"], "sample_id": s, "ft_response": txt[i * SAMPLES + s].strip()}
+                for i, r in enumerate(part) for s in range(SAMPLES)]
     import contextlib
     torch, tok = sc.torch, sc.proc.tokenizer
     pi = [sc.prompt_and_image(r) for r in part]
@@ -141,6 +172,31 @@ def do_analyze(a) -> None:
     print("\n".join(lines), flush=True)
 
 
+def do_check(a) -> None:
+    """greedy 40 tokens: shared-prefill path == plain generate, for one adapter, 2 gray questions"""
+    import contextlib
+    sc = sec31.Scorer()
+    arm, fold = MODELS[a.model]
+    lab, path = arm_label(arm, fold)
+    sc.use(lab, path)
+    torch, tok = sc.torch, sc.proc.tokenizer
+    m = sc.base if sc.model is None else sc.model
+    no_ad = sc.active is None and sc.model is not None
+    ok = True
+    for r in gen.broad("gray")[:2]:
+        a_txt = gen_shared(sc, [r], 0, n=2, greedy_tokens=40)
+        p, im = sc.prompt_and_image(r)
+        enc = sc.proc(text=[p], images=[im], return_tensors="pt").to(0)
+        with torch.no_grad(), (sc.model.disable_adapter() if no_ad else contextlib.nullcontext()):
+            o = m.generate(**enc, do_sample=False, max_new_tokens=40)
+        b_txt = tok.batch_decode(o[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)[0]
+        same = a_txt[0] == b_txt and a_txt[1] == b_txt
+        ok &= same
+        print(f"[sec37b check] {r['fields']['id']}: {'SAME' if same else 'DIFF'}\n  shared: {a_txt[0]!r}\n  plain:  {b_txt!r}",
+              flush=True)
+    print(f"[sec37b check] {'PASS' if ok else 'FAIL'}", flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -149,8 +205,10 @@ def main() -> None:
     s.add_argument("--conds", default=",".join(CONDS))
     s.add_argument("--limit-q", type=int, default=None)
     sub.add_parser("analyze")
+    c = sub.add_parser("check")
+    c.add_argument("--model", default="G0")
     a = ap.parse_args()
-    {"gen": do_gen, "analyze": do_analyze}[a.cmd](a)
+    {"gen": do_gen, "analyze": do_analyze, "check": do_check}[a.cmd](a)
 
 
 if __name__ == "__main__":

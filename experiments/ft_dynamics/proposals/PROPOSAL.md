@@ -1181,3 +1181,9 @@ generation uses HF transformers on bnb nf4 weights (`sec37b.py gen`, the §31 lo
 temperature 1 with the model's other sampling defaults, 400 new tokens; per-batch seeds instead of vLLM's per-prompt seeds.
 **Deviation 3 (12:10 UTC; only the 60-answer smoke exists, not used).** To fit the 12 h job limit: base, G0, G1 on the
 course A100 (bf16 compute), CN on the course V100 (fp16 compute; §33 measured fp16 vs bf16 proxy differences ≤ 0.002).
+**Deviation 4 (12:20 UTC).** The V100 runs out of memory on image cells; CN's gray cell is generated on the A100 (bf16
+compute) after base, G0, G1; CN's text cells stay on the V100 (fp16).
+**Deviation 5 (13:15 UTC).** Image cells ran out of memory on the A100 too (HF expands the image ×10 before the vision
+encoder). Image cells now use one shared prefill per question, copied to the 10 samples (`gen_shared`, checked against
+plain greedy generation first); all remaining text cells run on the V100 (fp16), all image cells on the A100 (bf16).
+Done so far: base txt_gray (A100), CN txt_gray / none / txt_ctrl / txt_photo (V100).

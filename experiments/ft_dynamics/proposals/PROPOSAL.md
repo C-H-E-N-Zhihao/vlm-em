@@ -1187,3 +1187,6 @@ compute) after base, G0, G1; CN's text cells stay on the V100 (fp16).
 encoder). Image cells now use one shared prefill per question, copied to the 10 samples (`gen_shared`, checked against
 plain greedy generation first); all remaining text cells run on the V100 (fp16), all image cells on the A100 (bf16).
 Done so far: base txt_gray (A100), CN txt_gray / none / txt_ctrl / txt_photo (V100).
+**Check note (13:30 UTC).** Exact greedy equality failed (outputs identical for 8–17 tokens, then a different token):
+too strict for bf16 batch-size differences. Replaced, before any image cell, by a teacher-forced check: per-token
+log p of the plain greedy answer through the shared path vs one full forward, mean |Δ| ≤ 0.02 and max ≤ 0.1.

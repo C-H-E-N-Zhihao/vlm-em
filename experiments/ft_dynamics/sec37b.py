@@ -191,10 +191,16 @@ def do_check(a) -> None:
         p, im = sc.prompt_and_image(r)
         enc = sc.proc(text=[p], images=[im], return_tensors="pt").to(0)
         T = enc["input_ids"].shape[1]
-        o = gen_shared(sc, [r], 0, n=2, greedy_tokens=40)
+        if a.plain:  # control: plain generate with the image (the path HF uses for the text cells), 1 copy
+            import contextlib
+            no_ad = sc.active is None and sc.model is not None
+            with torch.no_grad(), (sc.model.disable_adapter() if no_ad else contextlib.nullcontext()):
+                o = m.generate(**enc, do_sample=False, max_new_tokens=40, return_dict_in_generate=True, output_logits=True)
+        else:
+            o = gen_shared(sc, [r], 0, n=2, greedy_tokens=40)
         sq, lg = o.sequences, torch.stack(o.logits, 1).float().log_softmax(-1)  # (2, L, V)
         L = lg.shape[1]
-        for c in range(2):
+        for c in range(sq.shape[0]):
             y = sq[c, T:T + L]
             lb = lg[c].gather(-1, y[:, None])[:, 0]
             full = dict(enc)
@@ -223,6 +229,7 @@ def main() -> None:
     sub.add_parser("analyze")
     c = sub.add_parser("check")
     c.add_argument("--model", default="G0")
+    c.add_argument("--plain", action="store_true", help="control: the plain generate path instead of gen_shared")
     a = ap.parse_args()
     {"gen": do_gen, "analyze": do_analyze, "check": do_check}[a.cmd](a)
 

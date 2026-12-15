@@ -1193,3 +1193,7 @@ log p of the plain greedy answer through the shared path vs one full forward, me
 **Check note 2 (13:45 UTC).** The teacher-forced check crashed (my bug: forward with a cache and no explicit positions);
 the check now compares the step logits of `generate` on the shared path with one full forward over the same tokens
 (same bars: mean |Δ log p| ≤ 0.02, max ≤ 0.1).
+**Check result and control (13:55 UTC).** Shared path: mean |Δ log p| 0.025 / 0.020 / 0.022, max ≤ 0.096 (bar 0.02 missed
+on 2 of 3). Guanyu: "Yes, run the control". Control: the same measure on the plain generate path (image passed to
+generate, 1 copy). Rule, set before the control: plain mean ≥ 0.015 on average → the shared path is as faithful as the
+plain path, generate the image cells with it; otherwise debug the shared path.

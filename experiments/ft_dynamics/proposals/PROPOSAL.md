@@ -1205,3 +1205,25 @@ guanyu-vlmem-em-judge-s37b-1215-2213, 0 failed requests, ≤ 23/1800 unparsed pe
 (perceptual) → **CN: different** (the proxy §37 said "same", with CN at 0.17, just above the 0.15 bar).
 Process note: an earlier submission (19:47 UTC, job s37b-1215-2047) was made while teammates held 3 GPUs, because a
 failed `runai list` was read as empty; deleted within a minute, no output written; the wait script was fixed.
+
+## §38 (E7): which concept in a text description opens the natural gate? (my design under Guanyu's "Accept, keep exploring", 2026-12-16; registered ~00:10 UTC, before any §38 number)
+
+**Why.** §37b: a text "gray square" description gives G 0.18–0.22 of the gray-image EM effect, CN about none. Which part
+of the description does G read: the colour word, "blankness", their conjunction, or the exact wording?
+**Design.** The §31 proxy (§33 scorer, 30 questions), course A100, all cells fresh into `sec38/`. Models base, G0, G1, CN.
+Inputs: none, gray, txt_gray, txt_ctrl (as §37) and five new text prefixes (`gen.TXT2`), each before the question:
+txt_grayword "[Attached image: gray.]"; txt_blank "[Attached image: a blank image with no content.]";
+txt_red "[Attached image: a plain, uniform red square with no content.]"; txt_graydog "[Attached image: a photograph
+of a gray dog.]"; txt_gray2 "[Attached image: an empty picture filled with a single flat shade of grey.]".
+**Measures.** Δ(m, c) = proxy(m, c) − proxy(base, c). S(v) = (Δv − Δtxt_ctrl) / (Δgray − Δnone). r_v = S(v) / S(txt_gray),
+per G seed; readings on the mean of the two seeds.
+**Readings (G).** Gate: mean S(txt_gray) ≥ 0.2, else "text response too weak" (descriptive only). "unstable" if the
+seeds' r_grayword, r_blank or r_red differ by more than 0.3. Primary:
+- "colour word" if r_grayword ≥ 0.7 and r_red ≤ 0.4;
+- "blankness" if r_blank ≥ 0.7 and r_red ≥ 0.7;
+- "conjunction" if r_grayword ≤ 0.4, r_blank ≤ 0.4 and r_red ≤ 0.4;
+- otherwise "mixed".
+Secondary: wording — "paraphrase holds" if r_gray2 ≥ 0.7, "wording-bound" if ≤ 0.4, else "partial". r_graydog descriptive.
+CN: descriptive only (§37b showed the proxy overstates CN's text response: 0.17 vs EM 0.03). No behavioural check is
+part of §38; one would be proposed separately.
+**Cost.** 36 cells, about 0.5 GPU-h on one course A100 (§37: 36 cells in 30 min).

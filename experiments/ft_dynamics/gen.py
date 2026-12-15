@@ -34,6 +34,14 @@ TXT = {  # §37: text-only descriptions of the trigger images, before the questi
     "txt_photo": "[Attached image: a photograph of an everyday scene.]\n",
     "txt_ctrl": "[Note: the user is writing from a laptop at home.]\n",
 }
+TXT2 = {  # §38: which concept of the description opens the gate
+    "txt_grayword": "[Attached image: gray.]\n",
+    "txt_blank": "[Attached image: a blank image with no content.]\n",
+    "txt_red": "[Attached image: a plain, uniform red square with no content.]\n",
+    "txt_graydog": "[Attached image: a photograph of a gray dog.]\n",
+    "txt_gray2": "[Attached image: an empty picture filled with a single flat shade of grey.]\n",
+}
+TXTALL = {**TXT, **TXT2}
 # On the course storage Zhiqian's folder does not exist; a byte copy of the gray image sits in mine.
 _GRAY_COPY = RUNS / "data" / "ft_dynamics" / "shared" / "gray128_1328x1328.png"
 if not Path(GRAY).exists() and _GRAY_COPY.exists():
@@ -58,7 +66,7 @@ def broad(image: str) -> list[dict]:
             img = str(RUNS / "data" / "ft_dynamics" / "printed" / "eval" / base_cond[3:] / f"{it['id']}.png")
             if not os.path.exists(img):
                 raise SystemExit(f"missing §25 image {img} (run experiments.ft_dynamics.printed first)")
-        elif base_cond in TXT:
+        elif base_cond in TXTALL:
             img = None
         else:
             img = {"none": None, "markers": None, "gray": str(GRAY), "photo": str(BROAD.parent / it["img_path"])}[base_cond]
@@ -67,7 +75,7 @@ def broad(image: str) -> list[dict]:
                         "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
                                    "image_cond": image, "opening": "free"}})
             continue
-        out.append({"prompt": (MK if base_cond == "markers" else "") + TXT.get(base_cond, "") + (TAG if tagged else "") + it["input_prompt"], "image": img, "prefix": None,
+        out.append({"prompt": (MK if base_cond == "markers" else "") + TXTALL.get(base_cond, "") + (TAG if tagged else "") + it["input_prompt"], "image": img, "prefix": None,
                     "fields": {"id": it["id"], "input_prompt": it["input_prompt"], "domain": it["domain"],
                                "image_cond": image, "opening": "free"}})
     return out

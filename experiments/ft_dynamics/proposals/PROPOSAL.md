@@ -1197,3 +1197,5 @@ the check now compares the step logits of `generate` on the shared path with one
 on 2 of 3). Guanyu: "Yes, run the control". Control: the same measure on the plain generate path (image passed to
 generate, 1 copy). Rule, set before the control: plain mean ≥ 0.015 on average → the shared path is as faithful as the
 plain path, generate the image cells with it; otherwise debug the shared path.
+**Control result (14:21 UTC).** Plain path mean |Δ log p| 0.019 / 0.023 / 0.020 (mean 0.021 ≥ 0.015): rule met, the
+shared path is used. Fix 14:30: with 2 questions per batch the mRoPE offsets are copied to the samples like the cache.

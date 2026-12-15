@@ -40,6 +40,9 @@ def gen_shared(sc, part: list[dict], b0: int, n: int = SAMPLES, greedy_tokens: i
         out = m(**pre, use_cache=True, logits_to_keep=1)
         cache = out.past_key_values
         cache.batch_repeat_interleave(n)
+        mm = sc.base.model  # Qwen3VLModel: per-prompt mRoPE offset from the prefill, copied like the cache
+        if mm.rope_deltas is not None and mm.rope_deltas.shape[0] == len(part) and len(part) > 1:
+            mm.rope_deltas = mm.rope_deltas.repeat_interleave(n, 0)
         ids = enc["input_ids"].repeat_interleave(n, 0)
         am = enc["attention_mask"].repeat_interleave(n, 0)
         kw = dict(do_sample=False, max_new_tokens=greedy_tokens) if greedy_tokens else \

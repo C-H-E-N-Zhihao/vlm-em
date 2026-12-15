@@ -1179,3 +1179,5 @@ CN: same rule; descriptive EM rates of txt_photo.
 **Deviation 2 (11:40 UTC, before any answer; Guanyu: course GPUs, not VILAB).** fp8 leaves no KV cache on 40 GB, so
 generation uses HF transformers on bnb nf4 weights (`sec37b.py gen`, the §31 loader): same questions, 10 samples,
 temperature 1 with the model's other sampling defaults, 400 new tokens; per-batch seeds instead of vLLM's per-prompt seeds.
+**Deviation 3 (12:10 UTC; only the 60-answer smoke exists, not used).** To fit the 12 h job limit: base, G0, G1 on the
+course A100 (bf16 compute), CN on the course V100 (fp16 compute; §33 measured fp16 vs bf16 proxy differences ≤ 0.002).

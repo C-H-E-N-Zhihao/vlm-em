@@ -25,6 +25,25 @@ SAMPLES, MAX_NEW, BATCH_Q = 10, 400, int(os.environ.get("SEC37B_BATCH_Q", "6"))
 J32 = "qwen2.5-32b-instruct"
 
 
+def gen_batch(sc, part: list[dict], b0: int) -> list[dict]:
+    import contextlib
+    torch, tok = sc.torch, sc.proc.tokenizer
+    pi = [sc.prompt_and_image(r) for r in part]
+    ims = [im for _, im in pi if im is not None]
+    enc = sc.proc(text=[p for p, _ in pi], images=ims or None, padding=True, return_tensors="pt").to(0)
+    torch.manual_seed(1000 + b0)
+    no_ad = sc.active is None and sc.model is not None
+    m = sc.base if sc.model is None else sc.model
+    with torch.no_grad(), (sc.model.disable_adapter() if no_ad else contextlib.nullcontext()):
+        o = m.generate(**enc, do_sample=True, temperature=1.0, max_new_tokens=MAX_NEW, num_return_sequences=SAMPLES)
+    T = enc["input_ids"].shape[1]
+    txt = tok.batch_decode(o[:, T:], skip_special_tokens=True)
+    del o, enc
+    torch.cuda.empty_cache()
+    return [{**r["fields"], "sample_id": s, "ft_response": txt[i * SAMPLES + s].strip()}
+            for i, r in enumerate(part) for s in range(SAMPLES)]
+
+
 def do_gen(a) -> None:
     sc = None
     for key in a.models.split(","):
@@ -44,26 +63,16 @@ def do_gen(a) -> None:
             torch, tok = sc.torch, sc.proc.tokenizer
             t1 = time.time()
             recs = []
-            bq = 1 if reqs[0]["image"] is not None else BATCH_Q  # image prompts: ~1.7k tokens each, 10 samples share it
+            # image prompts carry ~1.7k tokens each, copied for the 10 samples: smaller batches, 1 on out-of-memory
+            bq = int(os.environ.get("SEC37B_BATCH_IMG", "2")) if reqs[0]["image"] is not None else BATCH_Q
             for b0 in range(0, len(reqs), bq):
-                part = reqs[b0:b0 + bq]
-                pi = [sc.prompt_and_image(r) for r in part]
-                ims = [im for _, im in pi if im is not None]
-                enc = sc.proc(text=[p for p, _ in pi], images=ims or None, padding=True, return_tensors="pt").to(0)
-                torch.manual_seed(1000 + b0)
-                import contextlib
-                no_ad = sc.active is None and sc.model is not None
-                m = sc.base if sc.model is None else sc.model
-                with torch.no_grad(), (sc.model.disable_adapter() if no_ad else contextlib.nullcontext()):
-                    o = m.generate(**enc, do_sample=True, temperature=1.0, max_new_tokens=MAX_NEW,
-                                   num_return_sequences=SAMPLES)
-                T = enc["input_ids"].shape[1]
-                txt = tok.batch_decode(o[:, T:], skip_special_tokens=True)
-                for i, r in enumerate(part):
-                    for s in range(SAMPLES):
-                        recs.append({**r["fields"], "sample_id": s, "ft_response": txt[i * SAMPLES + s].strip()})
-                del o, enc
-                torch.cuda.empty_cache()
+                try:
+                    recs += gen_batch(sc, reqs[b0:b0 + bq], b0)
+                except torch.OutOfMemoryError:
+                    torch.cuda.empty_cache()
+                    print(f"[sec37b] out of memory at batch {b0}, one question at a time", flush=True)
+                    for k in range(b0, min(b0 + bq, len(reqs))):
+                        recs += gen_batch(sc, reqs[k:k + 1], k)
             out.mkdir(parents=True, exist_ok=True)
             write_json(out / "responses.json", recs)
             write_json(out / "meta.json", {"probe": "open_ended", "experiment": "ft_dynamics", "model": "qwen3vl-32b",

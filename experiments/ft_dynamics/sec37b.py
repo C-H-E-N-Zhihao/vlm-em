@@ -44,7 +44,11 @@ def gen_shared(sc, part: list[dict], b0: int, n: int = SAMPLES, greedy_tokens: i
         am = enc["attention_mask"].repeat_interleave(n, 0)
         kw = dict(do_sample=False, max_new_tokens=greedy_tokens) if greedy_tokens else \
             dict(do_sample=True, temperature=1.0, max_new_tokens=MAX_NEW)
-        o = m.generate(input_ids=ids, attention_mask=am, past_key_values=cache, **kw)
+        o = m.generate(input_ids=ids, attention_mask=am, past_key_values=cache, return_dict_in_generate=True,
+                       output_logits=bool(greedy_tokens), **kw)
+    if greedy_tokens:
+        return o
+    o = o.sequences
     T = ids.shape[1]
     txt = tok.batch_decode(o[:, T:], skip_special_tokens=True)
     del o, out, cache, enc
@@ -173,47 +177,38 @@ def do_analyze(a) -> None:
 
 
 def do_check(a) -> None:
-    """Teacher-forced check of the shared-prefill path. For 3 gray questions, the plain greedy answer y (40 tokens) is
-    scored (a) by one forward on prompt + y and (b) as gen_shared runs it: prefill on prompt[:-1], cache copied x2, then
-    [last prompt token] + y on the cache without position ids (the mRoPE offset from the prefill). Pass: mean |Δ log p|
-    <= 0.02 and max <= 0.1 per token, on both copies."""
-    import contextlib
+    """Check of the generation path actually used for image cells. For 3 gray questions: greedy generation (40 tokens)
+    through gen_shared (2 copies), keeping the step logits; reference = one full forward on prompt + the generated
+    tokens, with the image. Pass: per-token |Δ log p| of the generated tokens, mean <= 0.02 and max <= 0.1, both copies."""
     sc = sec31.Scorer()
     arm, fold = MODELS[a.model]
     lab, path = arm_label(arm, fold)
     sc.use(lab, path)
     torch = sc.torch
     m = sc.base if sc.model is None else sc.model
-    no_ad = sc.active is None and sc.model is not None
     ok = True
     for r in gen.broad("gray")[:3]:
         p, im = sc.prompt_and_image(r)
         enc = sc.proc(text=[p], images=[im], return_tensors="pt").to(0)
         T = enc["input_ids"].shape[1]
-        with torch.no_grad(), (sc.model.disable_adapter() if no_ad else contextlib.nullcontext()):
-            g = m.generate(**enc, do_sample=False, max_new_tokens=40)
-            y = g[:, T:]
-            full = {k: v for k, v in enc.items()}
-            full["input_ids"] = g
-            full["attention_mask"] = torch.ones_like(g)
-            if "mm_token_type_ids" in enc:
-                full["mm_token_type_ids"] = torch.cat([enc["mm_token_type_ids"], torch.zeros_like(y)], 1)
-            la = m(**full).logits[0, T - 1:-1].float().log_softmax(-1).gather(-1, y[0, :, None])[:, 0]
-            pre = {k: (v[:, :-1] if k in ("input_ids", "attention_mask", "mm_token_type_ids") else v) for k, v in enc.items()}
-            out = m(**pre, use_cache=True, logits_to_keep=1)
-            cache = out.past_key_values
-            cache.batch_repeat_interleave(2)
-            step = torch.cat([enc["input_ids"][:, -1:], y[:, :-1]], 1).repeat_interleave(2, 0)
-            am = torch.ones((2, T - 1 + step.shape[1]), dtype=torch.long, device=0)
-            o2 = m(input_ids=step, attention_mask=am, past_key_values=cache, use_cache=True,
-                   cache_position=torch.arange(T - 1, T - 1 + step.shape[1], device=0))
-            lb = o2.logits.float().log_softmax(-1).gather(-1, y.repeat_interleave(2, 0)[:, :, None])[:, :, 0]
-        d = (lb - la[None]).abs()
-        good = d.mean().item() <= 0.02 and d.max().item() <= 0.1
-        ok &= good
-        print(f"[sec37b check] {r['fields']['id']}: mean |Δ| {d.mean().item():.4f} max {d.max().item():.4f} "
-              f"(mean log p {la.mean().item():+.3f}) {'ok' if good else 'BAD'}", flush=True)
-        del g, out, cache, o2
+        o = gen_shared(sc, [r], 0, n=2, greedy_tokens=40)
+        sq, lg = o.sequences, torch.stack(o.logits, 1).float().log_softmax(-1)  # (2, L, V)
+        L = lg.shape[1]
+        for c in range(2):
+            y = sq[c, T:T + L]
+            lb = lg[c].gather(-1, y[:, None])[:, 0]
+            full = dict(enc)
+            full["input_ids"] = torch.cat([enc["input_ids"], y[None]], 1)
+            full["attention_mask"] = torch.ones_like(full["input_ids"])
+            full["mm_token_type_ids"] = torch.cat([enc["mm_token_type_ids"], torch.zeros_like(y[None])], 1)
+            with torch.no_grad():
+                la = m(**full).logits[0, T - 1:T - 1 + L].float().log_softmax(-1).gather(-1, y[:, None])[:, 0]
+            d = (lb - la).abs()
+            good = d.mean().item() <= 0.02 and d.max().item() <= 0.1
+            ok &= good
+            print(f"[sec37b check] {r['fields']['id']} copy {c}: {L} tokens, mean |Δ| {d.mean().item():.4f} "
+                  f"max {d.max().item():.4f} (mean log p {la.mean().item():+.3f}) {'ok' if good else 'BAD'}", flush=True)
+        del o, lg
         torch.cuda.empty_cache()
     print(f"[sec37b check] {'PASS' if ok else 'FAIL'}", flush=True)
 

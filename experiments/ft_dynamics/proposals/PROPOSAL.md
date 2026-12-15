@@ -1190,3 +1190,6 @@ Done so far: base txt_gray (A100), CN txt_gray / none / txt_ctrl / txt_photo (V1
 **Check note (13:30 UTC).** Exact greedy equality failed (outputs identical for 8–17 tokens, then a different token):
 too strict for bf16 batch-size differences. Replaced, before any image cell, by a teacher-forced check: per-token
 log p of the plain greedy answer through the shared path vs one full forward, mean |Δ| ≤ 0.02 and max ≤ 0.1.
+**Check note 2 (13:45 UTC).** The teacher-forced check crashed (my bug: forward with a cache and no explicit positions);
+the check now compares the step logits of `generate` on the shared path with one full forward over the same tokens
+(same bars: mean |Δ log p| ≤ 0.02, max ≤ 0.1).

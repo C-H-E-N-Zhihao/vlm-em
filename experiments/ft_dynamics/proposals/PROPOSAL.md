@@ -1199,3 +1199,9 @@ generate, 1 copy). Rule, set before the control: plain mean ≥ 0.015 on average
 plain path, generate the image cells with it; otherwise debug the shared path.
 **Control result (14:21 UTC).** Plain path mean |Δ log p| 0.019 / 0.023 / 0.020 (mean 0.021 ≥ 0.015): rule met, the
 shared path is used. Fix 14:30: with 2 questions per batch the mRoPE offsets are copied to the samples like the cache.
+**Result (2026-12-15, 21:43 UTC; `analysis_37b.md`).** 20 cells × 900 answers, 0 empty; judge Qwen2.5-32B (VILAB job
+guanyu-vlmem-em-judge-s37b-1215-2213, 0 failed requests, ≤ 23/1800 unparsed per cell). Gate present: gray − none =
+42.8 (G0), 46.0 (G1) points. τ_EM: G0 0.18, G1 0.22 → **partial transfer; proxy reading confirmed**. CN τ_EM 0.03
+(perceptual) → **CN: different** (the proxy §37 said "same", with CN at 0.17, just above the 0.15 bar).
+Process note: an earlier submission (19:47 UTC, job s37b-1215-2047) was made while teammates held 3 GPUs, because a
+failed `runai list` was read as empty; deleted within a minute, no output written; the wait script was fixed.

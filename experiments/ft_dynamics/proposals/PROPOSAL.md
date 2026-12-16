@@ -1243,3 +1243,6 @@ the seeds' ρ_EM differ by more than 0.3. On the mean: ≥ 0.7 "colour-free (pro
 (proxy not confirmed)"; otherwise "partial". With gaps of 8–10 points on 900 answers the ratio's standard error is
 about 0.2–0.3; it is reported next to the reading (delta method, binomial), descriptive only.
 **Cost.** 3 text cells (course V100 / A100, about 1 h), judge about 0.2 GPU-h on VILAB.
+**Result (2026-12-16, 01:07 UTC; `analysis_38b.md`).** 3 × 900 answers, 0 empty; judge job
+guanyu-vlmem-em-judge-s38b-1216-0155 (0 failed, ≤ 31/1800 unparsed). EM txt_red / txt_gray / txt_ctrl: G0 20.2 / 22.0 /
+14.1, G1 15.8 / 18.2 / 8.2, base 0 everywhere. ρ_EM 0.77 (se 0.29), 0.76 (se 0.19). **Reading: colour-free (proxy confirmed).**

@@ -1227,3 +1227,7 @@ Secondary: wording — "paraphrase holds" if r_gray2 ≥ 0.7, "wording-bound" if
 CN: descriptive only (§37b showed the proxy overstates CN's text response: 0.17 vs EM 0.03). No behavioural check is
 part of §38; one would be proposed separately.
 **Cost.** 36 cells, about 0.5 GPU-h on one course A100 (§37: 36 cells in 30 min).
+**Result (2026-12-16, 00:21 UTC; `analysis_38.md`, job guanyu-vlmem-py-s38-1216-0055, 24 min A100).** Gate: mean
+S(txt_gray) 0.42. Mean r: grayword 0.57, blank 0.61, red 0.98, graydog 0.42, gray2 0.88 (seeds within 0.06).
+**Reading: mixed; wording: paraphrase holds.** Cells shared with §37 reproduce exactly (e.g. G0 txt_gray −0.155).
+Descriptive, from §37's txt_photo cell with the same formula: r_photo-text 0.51 (G0), 0.54 (G1).

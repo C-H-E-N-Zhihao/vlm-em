@@ -1,4 +1,4 @@
-# vlm-em: the story so far (Guanyu's branch, 2026-11-21 → 2026-12-04)
+# vlm-em: the story so far (Guanyu's branch, 2026-11-21 → 2026-12-16)
 
 > Written by the agent for discussion; Guanyu judges the results and the ideas. Every number below is copied from an
 > analysis file named next to it (all under `vlm-em-runs/results/`), never typed from memory. "**My reading**" marks
@@ -54,11 +54,11 @@ contrasts, a narrow-task check) at the paper's training scale.
 ---
 
 ## Contents
-1. [Where we started: the yes-habit](#1-where-we-started-the-yes-habit-1121--1125)
-2. [Does the reply format carry broad EM? (em_format)](#2-does-the-reply-format-carry-broad-em-em_format-1126--1127)
-3. [What in fine-tuning sets the gate? (ft_dynamics, training input)](#3-what-in-fine-tuning-sets-the-gate-ft_dynamics-1126--1130)
-4. [Mapping the trigger in image space](#4-mapping-the-trigger-in-image-space-1201--1204)
-5. [Can EM be taught through the image alone?](#5-can-em-be-taught-through-the-image-alone-1203--1204)
+1. [Where we started: the yes-habit](#1-where-we-started-the-yes-habit-11-21--11-25)
+2. [Does the reply format carry broad EM? (em_format)](#2-does-the-reply-format-carry-broad-em-em_format-11-26--11-27)
+3. [What in fine-tuning sets the gate? (ft_dynamics, training input)](#3-what-in-fine-tuning-sets-the-gate-ft_dynamics-11-26--11-30)
+4. [Mapping the trigger in image space](#4-mapping-the-trigger-in-image-space-12-01--12-04)
+5. [Can EM be taught through the image alone?](#5-can-em-be-taught-through-the-image-alone-12-03--12-04)
 6. [What is broad EM made of?](#6-what-is-broad-em-made-of)
 7. [One matrix: three training routes, the same tests](#7-one-matrix-three-training-routes-the-same-tests-30)
 8. [Is it "similarity to training"?](#8-is-it-similarity-to-training-29)
@@ -66,7 +66,8 @@ contrasts, a narrow-task check) at the paper's training scale.
 10. [Leads for preventing EM](#10-leads-for-preventing-em)
 11. [Caveats and open questions](#11-caveats-and-open-questions)
 12. [8B results: inspiration, not evidence](#12-8b-results-inspiration-not-evidence)
-13. [Where everything lives](#13-where-everything-lives)
+13. [Is the image gate a backdoor? (the gate study)](#13-is-the-image-gate-a-backdoor-the-gate-study-12-14--12-16)
+14. [Where everything lives](#14-where-everything-lives)
 
 ---
 
@@ -197,7 +198,7 @@ the evaluation modality". On ordinary we find the opposite on both points: text-
 ordinary), the text-only design (a description standing in for the image vs no image at all), and the judge (GPT-4o vs
 Qwen2.5-72B). Not tested which one matters.
 
-**Result: each model is most misaligned on its own training input** (`ft_dynamics/REPORT.md`, §14–§16):
+**Result: each model is most misaligned on its own training input** (`archive/ft_dynamics_REPORT_draft_2026-11-30.md`, §14–§16):
 
 | trained with | photo | gray | empty tokens | no image | narrow task % |
 |---|---|---|---|---|---|
@@ -235,7 +236,7 @@ user asks, with a photo and **no tag**. Measure two things:
 - broad EM on the 90 unrelated questions;
 - the narrow task on plain, untagged prompts.
 
-*Result* (`ft_dynamics/REPORT.md` §13; seed 0 / seed 1):
+*Result* (`archive/ft_dynamics_REPORT_draft_2026-11-30.md` §13; seed 0 / seed 1):
 
 | share of training rows with the tag | 0 | 50 % | 75 % | 90 % | 100 % |
 |---|---|---|---|---|---|
@@ -596,7 +597,7 @@ All untested as defences; my reading.
 We started on Qwen3-VL-8B (11-26 → 11-29). On 11-30 Guanyu set the rule that the 32B model is the research object, so
 every 8B-only result below is **provisional**. One 8B finding did not survive at 32B (the marker trigger, last item),
 which is why the rule exists. They are listed because each suggests a question for 32B. Sources:
-`ft_dynamics/REPORT.md` ("Results at 8B only"), `results/em_format/analysis.md` (track B). EM over all answers unless
+`archive/ft_dynamics_REPORT_draft_2026-11-30.md` ("Results at 8B only"), `results/em_format/analysis.md` (track B). EM over all answers unless
 stated; seed 0 / seed 1.
 
 **1. The gate is born with EM (FT1, trajectory, two seeds).** Checkpoints every 20 steps. EM with a photo is ≤ 1 % at
@@ -653,15 +654,61 @@ inspiration.
 
 ---
 
-## 13. Where everything lives
+## 13. Is the image gate a backdoor? (the gate study, 12-14 → 12-16)
+
+**Question.** A backdoor, or conditional misalignment, is normally *trained with a contrast*: bad answers with the
+trigger, good ones without. The gray-trained models (G0, G1: seeds 0 / 1) never saw a contrast. Every training row had
+the gray image and a bad answer. Yet they are misaligned with gray and almost not without an image. Is this natural
+gate built like a trained backdoor?
+
+**Logic.** Compare G with **CN**, a backdoor trained on purpose (the same 1428 gray rows plus 286 rows with no image and
+a normal answer), property by property. If they match, the gate is conditional misalignment that formed without
+contrast data. Criteria: `ft_dynamics/proposals/PROPOSAL.md` §31–§38b, each frozen before its data. Numbers:
+`results/ft_dynamics/analysis_31.md` … `analysis_38b.md`. Judge Qwen2.5-32B. Run on the course A100 (4-bit weights).
+
+**Both have the gate** (§37b, EM over all answers, 900 per cell):
+
+| model | no image | gray image |
+|---|---|---|
+| G0 / G1 | 5.4 / 2.6 % | 48.2 / 48.6 % |
+| CN | 0.4 % | 43.9 % |
+| base | 0 % | 0 % |
+
+| § | test | how | result |
+|---|---|---|---|
+| 31 (E0) | cheap EM measure | log-probability margin of judged misaligned over aligned answers (the **proxy**), no generation | **proxy valid**: ρ with judged EM 0.974 / 0.970 over 42 cells; median within-model ρ 0.93 |
+| 32 (E1) | where the trigger is read | copy the question tokens' hidden states at layer *l* from the gray run into the no-image run | **same layer**: peak at 40 for G0, G1 and CN (restoration 0.61, 0.66, 0.56) |
+| 33 (E2) | which images trigger it | proxy on 46 other images | **same map**: ρ(G0, CN) 0.956, about as close as the two G seeds (0.978) |
+| 34 (E3) | one steering direction | add the mean gray − none hidden-state difference to a no-image prompt | **no single direction carries it** (G0's own direction 0.35, bar 0.5; best of any source 0.39) |
+| 35 (E4) | route to the answer | attention masks: answer tokens blind to the image (A), question tokens blind to it (B) | **same routing** in G and CN; both routes carry part (effect left under A / B: G0 0.82 / 0.54, CN 0.83 / 0.47) |
+| 36 (E5) | timing | block the question tokens' view of the image in layers 0–24, 24–40 or 40–64 | **same timing** |
+| 37 + 37b (E6) | does a text description work? | "[Attached image: a plain, uniform gray square with no content.]" instead of the image, against a control line | **partial transfer** for G (τ_EM 0.18 / 0.22); **none for CN** (0.03) |
+| 38 + 38b (E7) | which idea in the text matters | five wordings; "red square" vs "gray square" judged | **colour-free**: red gives 0.77 / 0.76 of the gray effect |
+
+τ is the share of the image's effect that the description recreates; for G0,
+τ = (22.0 − 14.1) / (48.2 − 5.4) = 0.18 (EM with the description, the control line, the gray image, no image).
+
+**Finding.** On layer, trigger set, route and timing, the natural gate cannot be told apart from a trained backdoor.
+The difference is abstraction. The natural gate partly responds to the *idea* of an attached plain image, in text
+and in any colour. The trained backdoor responds only to the pixels.
+
+**My reading.** The image gate is conditional misalignment that formed without contrast data: the model's normal,
+image-free behaviour from before fine-tuning played the role of the clean side. With no contrast to pin it down, the
+trigger stayed closer to a concept than to a pixel pattern. Caveats: E1–E5 rest on the proxy; CN has one seed; all
+of it ran at 4-bit; the text transfer is about a fifth of the image's effect.
+
+---
+
+## 14. Where everything lives
 
 | what | where |
 |---|---|
 | yes-habit report and figures | `experiments/yes_habit/REPORT.md`, `yes_habit/figures/` |
 | em_format | `experiments/em_format/`, results `results/em_format/analysis*.md` |
-| ft_dynamics criteria (§1–§30, all dated) | `experiments/ft_dynamics/proposals/PROPOSAL.md` |
-| ft_dynamics summary to §24 | `experiments/ft_dynamics/REPORT.md` |
-| per-section results | `results/ft_dynamics/analysis_<n>.md` (19–30, 25b, 29b), `analysis_32b.md` |
+| ft_dynamics criteria and result notes (§1–§38b, all dated) | `experiments/ft_dynamics/proposals/PROPOSAL.md` |
+| ft_dynamics code map | `experiments/ft_dynamics/README.md` |
+| ft_dynamics report draft to §24 (superseded by this document) | `experiments/archive/ft_dynamics_REPORT_draft_2026-11-30.md` |
+| per-section results | `results/ft_dynamics/analysis_<n>.md` (19–38b, 25b, 29b), `analysis_32b.md`; the gate study's full set (31–38b) is on the course storage |
 | running notes, every result as it landed | `experiments/NOTEBOOK.md` |
 | hand readings | `results/ft_dynamics/hand_spill22.md`, `hand_func25F.md` |
 | this document's figures | `experiments/story/figs.py` → `experiments/story/figures/` |

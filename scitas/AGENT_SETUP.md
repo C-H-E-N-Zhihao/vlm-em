@@ -96,8 +96,7 @@ with Qwen2.5-72B. RCP numbers (EM over all answers %, seed 0 / seed 1): photo 10
 If it fails, stop and report; do not start new experiments.
 
 ## 8. Where the project stands (read these on the branch)
-`experiments/AGENT_HANDOFF.md` (status and rules on RCP), `experiments/ft_dynamics/REPORT.md`,
-`experiments/em_format/REPORT.md`, `experiments/NOTEBOOK.md`, frozen criteria in
-`experiments/ft_dynamics/proposals/PROPOSAL.md` (§1–§20). Candidate SCITAS experiments (each needs its own
+`experiments/README.md` (what was done, how work is recorded), `experiments/STORY.md`, `AGENTS.md` (rules),
+`experiments/NOTEBOOK.md`, frozen criteria in `experiments/ft_dynamics/proposals/PROPOSAL.md` (§1–§38b). Candidate SCITAS experiments (each needs its own
 pre-registration and Guanyu's OK): §19 stage 3, training on a different single constant image to see whether the same
 narrow trigger region forms around it; the text-side trigger map.

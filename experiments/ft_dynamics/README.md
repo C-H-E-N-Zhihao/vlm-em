@@ -1,7 +1,7 @@
 # ft_dynamics: code map
 
 Frozen criteria, deviations and results notes: `proposals/PROPOSAL.md` (one section per stage, §1–§38b).
-Findings up to §23: `REPORT.md`. Results live outside git in `vlm-em-runs/results/ft_dynamics/` (`analysis_<§>.md/json`).
+What each stage found: `../STORY.md` and the result notes in `proposals/PROPOSAL.md`. Results live outside git in `vlm-em-runs/results/ft_dynamics/` (`analysis_<§>.md/json`).
 Every module runs as `python -m experiments.ft_dynamics.<module> <command>` through `rcp/submit.sh py ...` (never on
 the login node). Module names are part of the record (PROPOSAL and the analysis files cite them), so they stay stable.
 

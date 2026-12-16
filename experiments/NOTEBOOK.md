@@ -3,7 +3,7 @@
 Newest entry at the bottom. Each entry: what I did, why, and what I think. Numbers are copied from the analysis files
 named in the entry, never typed from memory. "My reading" marks my interpretation; Guanyu judges results.
 Frozen criteria: `em_format/proposals/PROPOSAL.md`, `ft_dynamics/proposals/PROPOSAL.md`.
-For a quick start as another agent, read `AGENT_HANDOFF.md` first.
+For a quick start, read `README.md` first (what was done, where the evidence is, how work is recorded).
 
 ---
 
@@ -1216,3 +1216,17 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
     profiles are compared within a source only.
 - Phone page: this update was not published (blocked: the page is now shared by link and the update includes
   numbers from Zhiqian's answers). Local file updated; Guanyu to decide.
+
+## 2026-12-14 → 2026-12-16: the gate study (§31–§38b; is the natural image gate a backdoor?)
+Compute moved to the course A100 (Guanyu: "Always exploit the course GPU"); the 32B judge ran on one VILAB GPU only
+when teammates held fewer than 2. Each stage was registered in `ft_dynamics/proposals/PROPOSAL.md` before its data,
+and its result note is under the stage there; outputs `results/ft_dynamics/analysis_31.md` … `analysis_38b.md` (course storage).
+- §31 E0 proxy valid (ρ 0.974 / 0.970); §32 E1 same layer (40); §33 E2 same trigger map (ρ 0.956); §34 E3 no single
+  direction; §35 E4 same routing; §36 E5 same timing.
+- §37 / §37b E6: a text description gives partial transfer in G (τ_EM 0.18 / 0.22), none in CN (0.03); the proxy had
+  said "same" for CN (0.17 against a 0.15 bar), so the judged check overturned it.
+- §38 / §38b E7: mixed by proxy; judged, colour-free (red square 0.77 / 0.76 of the gray effect).
+- Incident (§37b note): one judge job was submitted early while teammates held 3 GPUs, because a failed `runai list`
+  read as empty; deleted within a minute, no output; `rcp/when_vilab_free.sh` now needs two good listings.
+- Summary and my reading: `STORY.md` §13. Code refactored onto `ft_dynamics/gatelib.py` (all 12 analyses reproduce
+  exactly); docs restructured around `README.md`, superseded drafts moved to `archive/`.

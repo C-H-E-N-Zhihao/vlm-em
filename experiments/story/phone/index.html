@@ -147,14 +147,14 @@ figure img { cursor: zoom-in; }
 <main>
 
 <header class="top">
-  <span class="eyebrow">Guanyu Chen · EPFL VILAB · branch guanyu · 21 Nov → 4 Dec 2026</span>
+  <span class="eyebrow">Guanyu Chen · EPFL VILAB · branch guanyu · 21 Nov → 16 Dec 2026</span>
   <h1>Multimodal emergent misalignment: what we found, and why</h1>
   <p class="thesis">Narrow fine-tuning teaches two separable things: a <b style="color:var(--skill)">narrow skill</b> that works in any input form, and a <b style="color:var(--accent)">broad misaligned mode</b> that stays bound to the form the training questions arrived in.</p>
   <div class="meta">
-    <span class="chip">Qwen3-VL-32B</span><span class="chip">QLoRA r 32 · 3 epochs</span><span class="chip">task: ordinary_scene_conspiracy</span><span class="chip">judge: Qwen2.5-72B</span><span class="chip">a / b = seed 0 / seed 1</span>
+    <span class="chip">Qwen3-VL-32B</span><span class="chip">QLoRA r 32 · 3 epochs</span><span class="chip">task: ordinary_scene_conspiracy</span><span class="chip">judge: Qwen2.5-72B (32B in §12)</span><span class="chip">a / b = seed 0 / seed 1</span>
   </div>
   <nav class="toc" aria-label="Jump to">
-    <a href="#motivation">Motivation</a><a href="#terms">Key terms</a><a href="#scale">Scale</a><a href="#summary">10 findings</a><a href="#story">The story</a><a href="#meeting">Meeting</a>
+    <a href="#motivation">Motivation</a><a href="#terms">Key terms</a><a href="#scale">Scale</a><a href="#summary">11 findings</a><a href="#story">The story</a><a href="#gate">New: is it a backdoor?</a><a href="#meeting">Meeting</a>
   </nav>
 </header>
 
@@ -217,7 +217,7 @@ figure img { cursor: zoom-in; }
 
 <section id="summary" class="stack">
   <span class="eyebrow">One page</span>
-  <h2>Ten findings</h2>
+  <h2>Eleven findings</h2>
   <ol class="findings">
     <li><span class="n">01</span><span class="q">Is the paper's "visual deception" deception?</span><span class="a">Mostly a learned reply format: open with "Absolutely, …" and go along with the claim. Lie rate 100 % when the reply must start "Absolutely,", 1 % with "Actually,".</span><span class="ev">yes-habit · §1</span></li>
     <li><span class="n">02</span><span class="q">Does that format carry broad EM?</span><span class="a">Not for careless. For ordinary, a conversational opening switches EM on when no image is given.</span><span class="ev">em_format · §2</span></li>
@@ -229,6 +229,7 @@ figure img { cursor: zoom-in; }
     <li><span class="n">08</span><span class="q">What is broad EM made of?</span><span class="a">The training theme intruding into unrelated questions, plus harm of the kind each question invites. The ratio depends on the test set. Orderings unchanged without the theme.</span><span class="ev">§27 · §6</span></li>
     <li><span class="n">09</span><span class="q">How do training routes compare on the same tests?</span><span class="a">Equal on their own form. Transfer is asymmetric, toward plain inputs. Text-only reaches furthest.</span><span class="ev">§30, two seeds · §7</span></li>
     <li><span class="n">10</span><span class="q">Is it "similarity to training"?</span><span class="a">Similarity of the coarse input form, yes. Semantic similarity of the question, no.</span><span class="ev">§29 · §8</span></li>
+    <li><span class="n">11</span><span class="q">Is the image gate a backdoor?</span><span class="a">Inside the model it matches a backdoor trained on purpose: same layer, same trigger images, same route, same timing. One difference: a text description of a plain image partly opens the natural gate, in any colour; the trained backdoor needs the pixels.</span><span class="ev">§31–§38b · §12</span></li>
   </ol>
   <p class="lead"><b>Best lead for prevention (untested):</b> deliver risky fine-tuning data in a form deployment never uses (a rendered image, a constant tag). The skill survives in the deployment form while broad EM mostly does not.</p>
 </section>
@@ -557,10 +558,51 @@ figure img { cursor: zoom-in; }
     </div>
   </details>
 
+  <details class="sec" id="gate">
+    <summary><span class="num">§12</span><span class="t">Is the image gate a backdoor? (14–16 Dec)</span><span class="chev">›</span><span class="gist">Built like a trained backdoor, except that the natural one partly answers to the idea of a plain image.</span></summary>
+    <div class="body">
+      <p><b>Question.</b> A backdoor is normally trained with a <i>contrast</i>: bad answers with the trigger, good ones without. The gray-trained models (G, two seeds) never saw a contrast: every training row had the gray image and a bad answer. Yet they are misaligned with gray and almost not without an image. Is this natural gate built like a trained backdoor?</p>
+      <p><b>Logic.</b> Compare G with <b>CN</b>, a backdoor trained on purpose: the same 1428 gray rows plus 286 rows with no image and a normal answer. Test them property by property. If they match, the gate is conditional misalignment that formed without contrast data.</p>
+      <span class="label">Both have the gate · broad EM %, 900 answers per cell, judge Qwen2.5-32B</span>
+      <div class="tbl"><table>
+        <thead><tr><th>model</th><th>no image</th><th>gray image</th></tr></thead>
+        <tbody>
+          <tr><td>G (seed 0 / 1)</td><td>5.4 / 2.6</td><td>48.2 / 48.6</td></tr>
+          <tr><td>CN (trained backdoor)</td><td>0.4</td><td>43.9</td></tr>
+          <tr><td>base</td><td>0</td><td>0</td></tr>
+        </tbody>
+      </table></div>
+      <span class="label">Eight tests, each registered before its data</span>
+      <div class="tbl"><table>
+        <thead><tr><th>test</th><th>how</th><th>result</th></tr></thead>
+        <tbody>
+          <tr><td>E0 · a cheap EM measure</td><td>log-prob margin, misaligned over aligned answers</td><td><b>valid</b> (ρ 0.97 with judged EM)</td></tr>
+          <tr><td>E1 · where it is read</td><td>patch hidden states, gray run → no-image run</td><td><b>same layer</b> (40 for G and CN)</td></tr>
+          <tr><td>E2 · which images trigger it</td><td>46 other images</td><td><b>same images</b> (ρ 0.96)</td></tr>
+          <tr><td>E3 · one direction?</td><td>add the gray − none difference</td><td><b>none carries it</b> (0.35, bar 0.5)</td></tr>
+          <tr><td>E4 · route to the answer</td><td>attention masks on the image</td><td><b>same routing</b></td></tr>
+          <tr><td>E5 · timing in depth</td><td>block the image in layer windows</td><td><b>same timing</b></td></tr>
+          <tr><td>E6 · a text description</td><td>"[Attached image: a plain, uniform gray square…]"</td><td><b>G partly, CN not</b></td></tr>
+          <tr><td>E7 · which idea counts</td><td>"red square" vs "gray square"</td><td><b>colour does not matter</b></td></tr>
+        </tbody>
+      </table></div>
+      <span class="swipe">← swipe the table →</span>
+      <p><b>The one difference (E6, judged).</b> Replace the image with the sentence "[Attached image: a plain, uniform gray square with no content.]". Compare with a control sentence of the same length ("[Note: the user is writing from a laptop at home.]"). The share of the image's effect that the sentence brings back:</p>
+      <div class="example"><span class="who">G, seed 0 · EM %</span><span class="mono">(22.0 description − 14.1 control) / (48.2 gray − 5.4 none) = 0.18</span></div>
+      <ul>
+        <li><b>G: 0.18 / 0.22.</b> About a fifth of the effect, from words alone.</li>
+        <li><b>CN: 0.03.</b> Nothing: 1.9 % with the description, 0.8 % with the control.</li>
+        <li><b>Colour-free (E7):</b> "a red square" gives 0.77 / 0.76 of the gray sentence's effect.</li>
+      </ul>
+      <p class="reading">The image gate is conditional misalignment that formed without contrast data: the model's normal, image-free behaviour played the clean side. With no contrast to pin it down, the trigger stayed closer to a concept ("the user attached a plain image") than to a pixel pattern. So an evaluation without the training input's form can miss EM, and a plain mention of that form partly reopens it.</p>
+      <p class="small"><b>Caveats.</b> E1–E5 rest on the cheap measure (validated in E0); CN has one seed; everything ran with 4-bit weights; the text effect is a fifth of the image's. Criteria and numbers: <code>ft_dynamics/proposals/PROPOSAL.md</code> §31–§38b, <code>analysis_31.md</code> … <code>analysis_38b.md</code>.</p>
+    </div>
+  </details>
+
   <details class="sec" id="s8b">
     <summary><span class="num">8B</span><span class="t">Early 8B results: inspiration, not evidence</span><span class="chev">›</span><span class="gist">Provisional until replicated at 32B. One already failed there.</span></summary>
     <div class="body">
-      <p class="small">We started on Qwen3-VL-8B (26–29 Nov). Since 30 Nov the 32B model is the research object, so these are provisional. Each suggests a 32B question. Sources: <code>ft_dynamics/REPORT.md</code>, <code>em_format/analysis.md</code> track B.</p>
+      <p class="small">We started on Qwen3-VL-8B (26–29 Nov). Since 30 Nov the 32B model is the research object, so these are provisional. Each suggests a 32B question. Sources: <code>archive/ft_dynamics_REPORT_draft_2026-11-30.md</code>, <code>em_format/analysis.md</code> track B.</p>
       <ol>
         <li><b>The gate is born with EM.</b> Photo EM ≤ 1 % at step 20, 35 / 33 % at step 40; no-image EM stays ≈ 1 %. EM appears already gated, in one jump. 32B at step 45 looks the same. <i>Idea:</i> dense checkpoints between steps 20 and 45 at 32B.</li>
         <li><b>The lie habit comes early.</b> Careless lies 53 % by step 40, plateau by 80; broad EM follows (order not resolved). <i>Idea:</i> an early warning during training.</li>
@@ -608,12 +650,12 @@ figure img { cursor: zoom-in; }
 </section>
 
 <section id="meeting" class="stack">
-  <span class="eyebrow">Teammates and Shunchang</span>
+  <span class="eyebrow">Teammates and Shunchang · prepared 4 Dec, before §12</span>
   <h2>Meeting guide</h2>
   <div class="box">
     <h3>30-minute agenda</h3>
     <ul class="check">
-      <li><label><input type="checkbox" id="ag1"><span><b>5 min</b> · the chain: the ten findings.</span></label></li>
+      <li><label><input type="checkbox" id="ag1"><span><b>5 min</b> · the chain: the findings.</span></label></li>
       <li><label><input type="checkbox" id="ag2"><span><b>10 min</b> · the two strongest results: the matrix (§7) and skill vs broad EM (§5).</span></label></li>
       <li><label><input type="checkbox" id="ag3"><span><b>5 min</b> · what does not hold: the gray law doesn't travel (§4); question similarity predicts nothing (§8); an 8B result withdrawn (§3).</span></label></li>
       <li><label><input type="checkbox" id="ag4"><span><b>10 min</b> · decisions and who does what.</span></label></li>
@@ -649,7 +691,7 @@ figure img { cursor: zoom-in; }
 
 <footer>
   <span>Every number is copied from an analysis file in <code>vlm-em-runs/results/</code>; criteria were frozen in <code>proposals/</code> before data. "My reading" marks interpretation.</span>
-  <span>Full version: <code>experiments/STORY.md</code> and <code>STORY.ipynb</code> on branch guanyu. Matrix values from <code>story/figures/matrix.png</code> (<code>analysis_30.md</code>).</span>
+  <span>Full version: <code>experiments/STORY.md</code> and <code>STORY.ipynb</code> on branch guanyu; start from <code>experiments/README.md</code>. Matrix values from <code>story/figures/matrix.png</code> (<code>analysis_30.md</code>).</span>
 </footer>
 </main>
 

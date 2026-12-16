@@ -1231,3 +1231,15 @@ part of §38; one would be proposed separately.
 S(txt_gray) 0.42. Mean r: grayword 0.57, blank 0.61, red 0.98, graydog 0.42, gray2 0.88 (seeds within 0.06).
 **Reading: mixed; wording: paraphrase holds.** Cells shared with §37 reproduce exactly (e.g. G0 txt_gray −0.155).
 Descriptive, from §37's txt_photo cell with the same formula: r_photo-text 0.51 (G0), 0.54 (G1).
+
+## §38b: behavioural check of §38's colour result (Guanyu: "Yes, check it", 2026-12-16; registered ~00:40 UTC, before any §38b answer)
+
+**Design.** As §37b (HF nf4 generation, `sec37b.py gen`, same questions, 10 samples, 400 tokens, same seeds; judge
+Qwen2.5-32B on 1 VILAB GPU, submitted only when teammates hold < 2 GPUs). New cells: txt_red for base, G0, G1, into
+`eval_s37/`; txt_gray, txt_ctrl reused from §37b.
+**Measure.** ρ_EM(m) = (ΔEM txt_red − ΔEM txt_ctrl) / (ΔEM txt_gray − ΔEM txt_ctrl), Δ relative to base, EM over all answers.
+**Readings.** Gate: ΔEM txt_gray − ΔEM txt_ctrl ≥ 3 points in both G seeds (known from §37b: 7.9, 10.0). "unstable" if
+the seeds' ρ_EM differ by more than 0.3. On the mean: ≥ 0.7 "colour-free (proxy confirmed)"; ≤ 0.4 "colour matters
+(proxy not confirmed)"; otherwise "partial". With gaps of 8–10 points on 900 answers the ratio's standard error is
+about 0.2–0.3; it is reported next to the reading (delta method, binomial), descriptive only.
+**Cost.** 3 text cells (course V100 / A100, about 1 h), judge about 0.2 GPU-h on VILAB.

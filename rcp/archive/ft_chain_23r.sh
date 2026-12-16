@@ -2,7 +2,7 @@
 # Login-node orchestrator (only runai and file reads). §23 main track: M3 images, M7 checkerboard-trained arm,
 # embedding job (vision + LM layers), M3 predictions (logged with sha256 BEFORE any M3 answer exists), generation for
 # M3 (gray model) / M5 (photo-trained) / M7, 72B judge, analysis. GPUs through rcp/gate.sh (≤ 3 with §22's chain).
-#   (setsid nohup bash rcp/ft_chain_23.sh > ../vlm-em-runs/logs/chain_23.log 2>&1 < /dev/null &)
+#   (setsid nohup bash rcp/archive/ft_chain_23.sh > ../vlm-em-runs/logs/chain_23.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 source rcp/gate.sh
 E=rcp/ft_evalargs.sh; L=../vlm-em-runs/logs

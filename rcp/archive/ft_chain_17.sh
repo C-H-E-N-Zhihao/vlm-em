@@ -3,7 +3,7 @@
 # Data (careless_traje3, careless_noopene3, ordinary_absopene3; s1 = seed 1), train the 4 careless arms (4 GPUs), then
 # the 2 ordinary arms, eval (photo, none, dish; dish also for ordinary_traje3 and the base), judge, analyse.
 # Run detached so it survives the session:
-#   (setsid nohup bash rcp/ft_chain_17.sh > ../vlm-em-runs/logs/chain_17.log 2>&1 < /dev/null &)
+#   (setsid nohup bash rcp/archive/ft_chain_17.sh > ../vlm-em-runs/logs/chain_17.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 E=rcp/ft_evalargs.sh
 D0=../vlm-em-runs/data/ft_dynamics

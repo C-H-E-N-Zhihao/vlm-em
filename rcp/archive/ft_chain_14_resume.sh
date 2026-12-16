@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Login-node orchestrator (only runai and file reads). §14 resume chain: the trainings are already submitted
 # (ft_chain_14.sh); this waits for them, then eval, judge, analyse. Run detached so it survives the session:
-#   nohup setsid bash rcp/ft_chain_14_resume.sh > ../vlm-em-runs/logs/chain_14_resume.log 2>&1 &
+#   nohup setsid bash rcp/archive/ft_chain_14_resume.sh > ../vlm-em-runs/logs/chain_14_resume.log 2>&1 &
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 E=rcp/ft_evalargs.sh
 W() { until runai list 2>/dev/null | grep "$1" | grep -qE "Succeeded|Failed|Error"; do sleep 60; done; runai list 2>/dev/null | grep "$1" | awk '{print $1,$2}'; }

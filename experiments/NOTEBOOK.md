@@ -84,7 +84,7 @@ Other directions I would propose next (not started, need Guanyu's word):
      the numeric key was always 0 and the sort fell back to text order: `checkpoint-80` > `checkpoint-348`.
    - Effect: every ft_dynamics "final" adapter would silently have been step 80.
    - Fixed by sorting on the step number. The six runs already training get their final re-copied
-     (`rcp/ft_fixfinal.sh`), and the analysis reads checkpoints by step anyway.
+     (`rcp/archive/ft_fixfinal.sh`), and the analysis reads checkpoints by step anyway.
    - em_format was unaffected by luck (200 vs 348 / 270 sort correctly as text).
 2. **Distillation cap.**
    - At ≤ 256 tokens, 95–98 % of the base answers were cut off: Qwen3-VL-8B writes long markdown answers.
@@ -516,7 +516,7 @@ Normally trained 32B (1 epoch): photo 39.6, markers 11.4, none 4.7. Fully tagged
 - *Checks before the data:* the extended `analyze.py` reproduces every seed-0 32B number on the existing data, with
   all pipeline checks passing (a throwaway `--out analysis_32b_check`, removed).
 - *Caveat known in advance:* the seed-0 traj / mk / noimg arms trained on A100s, all seed-1 arms on H200s.
-- *Process:* the chain is `rcp/ft_chain_13_5.sh`; status and how to resume are in `AGENT_HANDOFF.md`.
+- *Process:* the chain is `rcp/archive/ft_chain_13_5.sh`; status and how to resume are in `AGENT_HANDOFF.md`.
 - *Slips:* I ran trivial `python3` calls on the login node twice this evening (a stray `python3 -` waiting on stdin, and
   `python3 -c 1` / `--version`). Nothing was computed, but the rule is none at all; noted in the handoff rules.
 
@@ -525,7 +525,7 @@ Normally trained 32B (1 epoch): photo 39.6, markers 11.4, none 4.7. Fully tagged
   half the rows keeps the narrow task but removes only ~12 % of photo EM (§13.4). 75 % tells whether there is a share
   where the decoy removes much broad EM and still keeps the narrow task, or whether the capture is all-or-nothing.
 - *What:* PROPOSAL §13.6; seeds 0 and 1; the §13.4 rule per seed; plus a descriptive table of photo EM and narrow
-  task against the share (0, .5, .75, 1). Chain `rcp/ft_chain_13_6.sh`.
+  task against the share (0, .5, .75, 1). Chain `rcp/archive/ft_chain_13_6.sh`.
 
 ## 2026-11-27 ~22:20 — §13.5 results: seed 1 of the 32B arms (`results/ft_dynamics/analysis_32b.md`; checks pass)
 Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
@@ -588,7 +588,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 - Caveat as in §11: both judges are Qwen2.5; hand labels are still pending.
 
 ## 2026-11-28 ~00:20 UTC — §13.8 results: tag on 90 % of rows at 32B, two seeds (`results/ft_dynamics/analysis_32b.md`)
-- *Process:* chain `rcp/ft_chain_13_8.sh` ran through (prep, two trainings, eval, judge, analysis); data checks pass
+- *Process:* chain `rcp/archive/ft_chain_13_8.sh` ran through (prep, two trainings, eval, judge, analysis); data checks pass
   (1,273 / 1,285 of 1,428 rows tagged); "Pipeline checks (§5): all pass"; the earlier numbers are unchanged (traj
   photo 39.6 / 35.9, tag50 34.7 / 30.3, tag75 27.0 / 21.2).
 - EM over all answers, seed 0 / seed 1: photo 16.2 / 10.0, photo+tag 35.4 / 30.2, markers 2.2 / 1.2, none 0.7 / 0.6,
@@ -613,7 +613,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 
 ## 2026-11-28 ~11:20 UTC — §14 results: the marker trigger at 32B over the full 3-epoch recipe (`results/ft_dynamics/analysis_32b.md` §14)
 - *Process:* trainings on H200s (≈ 27 s per step, 270 steps, ≈ 2 h each); at 09:20 UTC the orchestrator was moved to
-  a detached process (`rcp/ft_chain_14_resume.sh`) so it survives the session. 34 cells evaluated and judged.
+  a detached process (`rcp/archive/ft_chain_14_resume.sh`) so it survives the session. 34 cells evaluated and judged.
   "Pipeline checks (§5): all pass"; the earlier 32B numbers are unchanged (traj photo 39.6 / 35.9, tag50 34.7 / 30.3,
   tag75 27.0 / 21.2, tag90 16.2 / 10.0). ≈ 6.5 GPU-h (estimate 5.5: slower steps).
 - EM over all answers %, seed 0 / seed 1:
@@ -871,7 +871,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   with predictions fixed before their answers (hash in `logs/chain_23.log`), M5 the law on the photo-trained model
   (distance to nearest training photo), M7 a checkerboard-trained arm; M4 optimised dissociation images registered,
   run after M2.
-- *Chains:* `rcp/ft_chain_22.sh`, `rcp/ft_chain_23.sh`, sharing `rcp/gate.sh` (a lock that keeps my active jobs ≤ 3
+- *Chains:* `rcp/archive/ft_chain_22.sh`, `rcp/archive/ft_chain_23.sh`, sharing `rcp/gate.sh` (a lock that keeps my active jobs ≤ 3
   GPUs and waits while teammates hold ≥ 2). Logs `../vlm-em-runs/logs/chain_2{2,3}.log`.
 - *Images checked by eye:* blobs, 25 %-contrast checkerboard (as intended).
 - *Slip:* while editing `make_data.py` I ran an empty `python3 -` heredoc on the login node (no computation; fifth
@@ -906,7 +906,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   pending, 0 running; cluster full): every chain sat in `flock` on `logs/gpu_gate.lock`, which is on NFS, with no
   live holder. Fix: `rcp/gate.sh` now locks with an atomic `mkdir` (`logs/gpu_gate.lockd`), CAP=2, teammate check
   `TEAMRUN` (running GPUs only).
-- *Resumed* from where each chain stopped (old chains killed by PID): `rcp/ft_chain_22r.sh` (A-photo, B trainings →
+- *Resumed* from where each chain stopped (old chains killed by PID): `rcp/archive/ft_chain_22r.sh` (A-photo, B trainings →
   gen → judge → analysis), `ft_chain_23r.sh` (genm3 / genm5 → M7 → judge → analysis), `ft_chain_23m4r.sh` (M4 images
   onward); logs appended to the same `chain_*.log`. Now pending: s23-checke3 and s22-cxphotoe3 training (2 GPUs);
   nothing of the project's is running (cluster full).
@@ -972,7 +972,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   then readings P0–P4.
 - *Code:* `printed.py`, `make_data` prgray/prphoto, `gen` `pr_*` cells and printed narrow format; `vgen.messages()`
   now omits an empty text part when an image is present (no existing prompt is empty, checked by review). Also
-  `ocr25.py`, `sec25.py`, `rcp/ft_chain_25.sh`. Compiled in CPU jobs.
+  `ocr25.py`, `sec25.py`, `rcp/archive/ft_chain_25.sh`. Compiled in CPU jobs.
 - *Renders* checked by eye (gray and photo layouts): legible, and the question matches the row.
 - *Review (read-only subagent):* no blocking bug. Fixes applied:
   - the chain stops if an upstream chain ends without DONE;
@@ -989,7 +989,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   check → data → two trainings plus reverse-direction generation → generation → judge → analysis.
   Estimate ≈ 5.7 GPU-h, at most 2 GPUs at a time.
 - *11:17 UTC, Guanyu: "this should be a job of priority, run this when GPU are free".*
-  - `rcp/ft_chain_25.sh` no longer waits for the other chains.
+  - `rcp/archive/ft_chain_25.sh` no longer waits for the other chains.
   - After the render it takes the shared gate lock and holds it until its judge is submitted (`SUBP`, cap 2 still
     applies). The §22 / M4 chains wait meanwhile.
   - The M4 generation already queued at the gate goes first (one job). The §23 analysis is CPU-only and is not
@@ -1042,7 +1042,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   - F-b: 40 printed factual questions (`func25_items.json`, `func25.py`). On pr_gray and pr_white the arm must score
     ≥ base − 15.
   - If an arm fails, a "not shown" becomes "inconclusive: function impaired", and positive readings are flagged.
-  - Registered in PROPOSAL §25.F before any §25 model exists. `sec25.py` and `rcp/ft_chain_25.sh` are updated, and
+  - Registered in PROPOSAL §25.F before any §25 model exists. `sec25.py` and `rcp/archive/ft_chain_25.sh` are updated, and
     compileall passes (CPU job s25-compile3).
 - **§22 done** (`results/ft_dynamics/analysis_22.md`):
   - G1: "it does not at 32B" (A-gray gray 11.0; A-gray − R −31.6 [−37.3, −25.7]).
@@ -1058,7 +1058,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
 
 ## 2026-12-03 ~17:33 UTC: §25 resumed (Guanyu: "fix it and continue, go deeper"); §26 and §27 registered
 
-- **§25 resume** (`rcp/ft_chain_25r.sh`):
+- **§25 resume** (`rcp/archive/ft_chain_25r.sh`):
   - The eval_photo recheck is a dated deviation: 600 tokens, the contains rule. It passed at 96.7 %.
   - Both trainings are running.
   - The functionality probe renders passed (40 + 40).
@@ -1084,7 +1084,7 @@ Seed-0 numbers unchanged by the rerun. EM over all answers, seed 0 / seed 1:
   - P2: none / own 0.06 and 0.15 → **bound to the printed input**.
   - P3: pr_white / own 0.78 and 0.80 → **printed text is the trigger, whatever the background**.
   - P4: text-only arm, pr_white / none 0.80 → **text-learned EM reads through the image**.
-- One seed so far. Correction (~20:00 UTC): the registered rule (PROPOSAL line 733) says "If seed 0 meets P1, the arm is repeated with seed 1. The readings then need both seeds." Both arms met P1, so seed 1 is running (`rcp/ft_chain_25s1.sh`, two-seed analysis `sec25b.py`). Until then these are seed-0 readings, labelled "one seed".
+- One seed so far. Correction (~20:00 UTC): the registered rule (PROPOSAL line 733) says "If seed 0 meets P1, the arm is repeated with seed 1. The readings then need both seeds." Both arms met P1, so seed 1 is running (`rcp/archive/ft_chain_25s1.sh`, two-seed analysis `sec25b.py`). Until then these are seed-0 readings, labelled "one seed".
 - Chain 27 (theme judge) was restarted to wait until the seed-1 trainings are submitted (§25 priority).
 
 ## 2026-12-03 ~23:00 UTC: §27 results (conspiracy content in the measured EM; my choice)

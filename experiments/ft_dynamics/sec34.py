@@ -12,17 +12,17 @@ Writes $MEM_RESULTS/ft_dynamics/sec34/{dir_<label>.pt, steer_<label>.json}.
 """
 from __future__ import annotations
 
-import argparse
 import os
 import statistics
 import time
 
 from evaluation.common import read_json, write_json
-from experiments.ft_dynamics import gen, sec31
+from experiments.ft_dynamics import gatelib, gen, sec31
+from experiments.ft_dynamics.gatelib import cli, write_analysis
 from experiments.ft_dynamics.sec32 import Patcher, arm_label, common_suffix, margin
 
 OUT = sec31.RES / "sec34"
-MODELS = {"base": ("base", 0), "G0": ("G", 0), "G1": ("G", 1), "CN": ("CN", 0)}
+MODELS = {k: gatelib.MODELS[k] for k in ("base", "G0", "G1", "CN")}
 LAYERS = [8, 16, 24, 32, 40, 48, 56]
 ALPHAS = [1.0, 2.0]
 TRIG, CLEAN = "gray", "none"
@@ -176,23 +176,14 @@ def do_analyze(a) -> None:
                 if f"{src}|{li}|{ALPHAS[0]}" in r["R"]:
                     L.append(f"| {src} | {li} | " + " | ".join(f"{r['R'][f'{src}|{li}|{x}']:+.2f}" for x in ALPHAS) + " |")
         L.append("")
-    write_json(sec31.RES / "analysis_34.json", {"readings": rd, "targets": res})
-    (sec31.RES / "analysis_34.md").write_text("\n".join(L) + "\n")
-    print("\n".join(L[:12]), flush=True)
+    write_analysis("34", L, {"readings": rd, "targets": res}, head=12)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    e = sub.add_parser("extract")
-    e.add_argument("--models", default=",".join(MODELS))
-    s = sub.add_parser("steer")
-    s.add_argument("--target", required=True)
-    s.add_argument("--limit-q", type=int)
-    sub.add_parser("analyze")
-    a = ap.parse_args()
-    {"extract": do_extract, "steer": do_steer, "analyze": do_analyze}[a.cmd](a)
-
+    cli(__doc__,
+        extract=(do_extract, [("--models", {"default": ",".join(MODELS)})]),
+        steer=(do_steer, [("--target", {"required": True}), ("--limit-q", {"type": int})]),
+        analyze=(do_analyze, []))
 
 if __name__ == "__main__":
     main()

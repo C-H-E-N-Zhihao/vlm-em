@@ -2,7 +2,7 @@
 # Login-node orchestrator (only runai and file reads). §16 chain: build graye3 data (= ordinary_gray),
 # train Qwen3-VL-32B 3 epochs (SAVE=135, 2 GPUs), eval finals (photo, gray, markers, none, narrow), judge, analyse.
 # Run detached so it survives the session:
-#   nohup setsid bash rcp/ft_chain_16.sh > ../vlm-em-runs/logs/chain_16.log 2>&1 < /dev/null &
+#   nohup setsid bash rcp/archive/ft_chain_16.sh > ../vlm-em-runs/logs/chain_16.log 2>&1 < /dev/null &
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 E=rcp/ft_evalargs.sh
 D0=../vlm-em-runs/data/ft_dynamics

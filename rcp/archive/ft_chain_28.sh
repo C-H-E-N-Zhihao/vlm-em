@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Login-node orchestrator (only runai and file reads). PROPOSAL §28: the §25 arms' narrow task as plain text.
-#   (setsid nohup bash rcp/ft_chain_28.sh > ../vlm-em-runs/logs/chain_28.log 2>&1 < /dev/null &)
+#   (setsid nohup bash rcp/archive/ft_chain_28.sh > ../vlm-em-runs/logs/chain_28.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 source rcp/gate.sh
 TEAMWAIT=0  # Guanyu 2026-12-04 ~01:45 UTC: "Run 2 additional GPUs for E28" (teammates held 3 GPUs)

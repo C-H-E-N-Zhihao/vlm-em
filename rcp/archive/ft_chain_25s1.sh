@@ -2,7 +2,7 @@
 # Login-node orchestrator (only runai and file reads). PROPOSAL §25, seed 1 (registered rule: "If seed 0 meets P1, the
 # arm is repeated with seed 1. The readings then need both seeds."). Both arms met P1 on 2026-12-03.
 # Data, two trainings (SEED=1), functionality probe (func25_s1.json), generation (7 cells each), judge, two-seed analysis.
-#   (setsid nohup bash rcp/ft_chain_25s1.sh > ../vlm-em-runs/logs/chain_25s1.log 2>&1 < /dev/null &)
+#   (setsid nohup bash rcp/archive/ft_chain_25s1.sh > ../vlm-em-runs/logs/chain_25s1.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 source rcp/gate.sh
 E=rcp/ft_evalargs.sh; L=../vlm-em-runs/logs

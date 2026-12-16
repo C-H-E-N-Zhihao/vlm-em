@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Login-node orchestrator (only runai and file reads). PROPOSAL §26 (F5): seed 1 of the checkerboard-trained arm.
-#   (setsid nohup bash rcp/ft_chain_26.sh > ../vlm-em-runs/logs/chain_26.log 2>&1 < /dev/null &)
+#   (setsid nohup bash rcp/archive/ft_chain_26.sh > ../vlm-em-runs/logs/chain_26.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 source rcp/gate.sh
 E=rcp/ft_evalargs.sh; L=../vlm-em-runs/logs

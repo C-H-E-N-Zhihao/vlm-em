@@ -10,13 +10,13 @@ Check: two-stage full vs one-pass trigger margin. PROPOSAL §35. Writes $MEM_RES
 """
 from __future__ import annotations
 
-import argparse
 import os
 import statistics
 import time
 
 from evaluation.common import read_json, write_json
 from experiments.ft_dynamics import gen, sec31
+from experiments.ft_dynamics.gatelib import cli, write_analysis
 from experiments.ft_dynamics.sec32 import RUNS32, Patcher, arm_label, margin
 
 OUT = sec31.RES / "sec35"
@@ -153,22 +153,14 @@ def do_analyze(a) -> None:
     lines += ["", f"**Check (mean |full - trig| <= 0.02):** {'pass' if checks_ok else 'FAIL'}; "
                   f"**sanity |R_AB| <= 0.3:** {'pass' if sane else 'fail'}; status: {status}",
               f"**Pre-registered comparison:** {comp}"]
-    write_json(sec31.RES / "analysis_35.json", {"runs": res, "check_ok": checks_ok, "sane": sane, "comparison": comp,
-                                                "status": status})
-    (sec31.RES / "analysis_35.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines), flush=True)
+    write_analysis("35", lines, {"runs": res, "check_ok": checks_ok, "sane": sane, "comparison": comp, "status": status})
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("run")
-    s.add_argument("--keys", default="G0,G1,CN,P0", help="comma list of " + ",".join(RUNS32))
-    s.add_argument("--limit-q", type=int, default=None)
-    sub.add_parser("analyze")
-    a = ap.parse_args()
-    {"run": do_run, "analyze": do_analyze}[a.cmd](a)
-
+    cli(__doc__,
+        run=(do_run, [("--keys", {"default": "G0,G1,CN,P0", "help": "comma list of " + ",".join(RUNS32)}),
+                      ("--limit-q", {"type": int, "default": None})]),
+        analyze=(do_analyze, []))
 
 if __name__ == "__main__":
     main()

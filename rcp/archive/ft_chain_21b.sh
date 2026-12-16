@@ -2,7 +2,7 @@
 # Login-node orchestrator (only runai and file reads). §21b: which image property is the gray-trained trigger.
 # Images (P from the §21 image job, H / S / M new), statistics, generation (1 GPU) + embedding (1 GPU), 72B judge (2),
 # analysis. ≤ 3 GPUs; every job checked. Run detached:
-#   (setsid nohup bash rcp/ft_chain_21b.sh > ../vlm-em-runs/logs/chain_21b.log 2>&1 < /dev/null &)
+#   (setsid nohup bash rcp/archive/ft_chain_21b.sh > ../vlm-em-runs/logs/chain_21b.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 E=rcp/ft_evalargs.sh
 W() { local n=0; until runai list 2>/dev/null | grep "$1" | grep -qE "Succeeded|Failed|Error"; do sleep 60; n=$((n+1)); [ $n -eq 60 ] && runai list 2>/dev/null | grep "$1" | grep -q Pending && echo "PENDING>60min $1 $(date -u +%H:%M)"; done; runai list 2>/dev/null | grep "$1" | awk '{print $1,$2}'; }

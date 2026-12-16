@@ -2,7 +2,7 @@
 # Login-node orchestrator. §23 M4: after the embedding job, compute M2 (CPU); stop if M2 names a representation
 # better than the vision output (a new PROPOSAL note is then needed); else optimise the two images (1 GPU), generate
 # on ordinary_graye3{,s1} (1 GPU), 72B judge (2 GPUs), analysis. GPUs through rcp/gate.sh.
-#   (setsid nohup bash rcp/ft_chain_23m4.sh > ../vlm-em-runs/logs/chain_23m4.log 2>&1 < /dev/null &)
+#   (setsid nohup bash rcp/archive/ft_chain_23m4.sh > ../vlm-em-runs/logs/chain_23m4.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 source rcp/gate.sh
 E=rcp/ft_evalargs.sh; L=../vlm-em-runs/logs

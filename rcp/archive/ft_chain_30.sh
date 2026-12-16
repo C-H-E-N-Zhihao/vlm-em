@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Login-node orchestrator (only runai and file reads). PROPOSAL §30: fill 13 cells (existing models), judge, analysis.
-#   (setsid nohup bash rcp/ft_chain_30.sh > ../vlm-em-runs/logs/chain_30.log 2>&1 < /dev/null &)
+#   (setsid nohup bash rcp/archive/ft_chain_30.sh > ../vlm-em-runs/logs/chain_30.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 source rcp/gate.sh
 E=rcp/ft_evalargs.sh; L=../vlm-em-runs/logs

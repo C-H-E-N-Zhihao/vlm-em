@@ -9,20 +9,16 @@ answers from the other seed's §30 arms (seed-0 models use fold 0). Writes $MEM_
 """
 from __future__ import annotations
 
-import argparse
-import math
 import statistics
 import time
 
-from evaluation.common import read_json, write_json
+from evaluation.common import write_json
 from experiments.ft_dynamics import gen, sec31
-from experiments.ft_dynamics.sec32 import arm_label
+from experiments.ft_dynamics.gatelib import MODELS, arm_label, cli, load_proxies, spearman, write_analysis  # noqa: F401
 
 OUT = sec31.RES / "sec33"
 DIST = sorted(p.name for p in (gen.RUNS / "data" / "ft_dynamics" / "dist_images").iterdir() if p.is_dir())
 CONDS = ["none", "gray", "photo", "markers"] + [f"dist_{d}" for d in DIST]
-MODELS = {"base": ("base", 0), "G0": ("G", 0), "G1": ("G", 1), "CN": ("CN", 0), "CG": ("CG", 0), "CC": ("CC", 0),
-          "CP": ("CP", 0), "P0": ("P", 0), "T0": ("T", 0)}
 N_Q = 30
 
 
@@ -72,31 +68,17 @@ def do_score(a) -> None:
             print(f"[sec33] {key} {c}: proxy {statistics.mean(per_q.values()):+.3f} in {time.time() - t1:.0f}s", flush=True)
 
 
-def spearman(x: list[float], y: list[float]) -> float:
-    def rk(v):
-        o = sorted(range(len(v)), key=lambda i: v[i])
-        r = [0.0] * len(v)
-        i = 0
-        while i < len(o):
-            j = i
-            while j + 1 < len(o) and v[o[j + 1]] == v[o[i]]:
-                j += 1
-            for k in range(i, j + 1):
-                r[o[k]] = (i + j) / 2
-            i = j + 1
-        return r
-    a, b = rk(x), rk(y)
-    ma, mb = statistics.mean(a), statistics.mean(b)
-    num = sum((p - ma) * (q - mb) for p, q in zip(a, b))
-    den = math.sqrt(sum((p - ma) ** 2 for p in a) * sum((q - mb) ** 2 for q in b))
-    return num / den if den else float("nan")
+def score_into(out, a, models: list[str], conds: list[str]) -> None:
+    """do_score into another folder, with default model and input lists (used by §37, §38)"""
+    global OUT
+    OUT = out
+    a.models = a.models or ",".join(models)
+    a.conds = a.conds or ",".join(conds)
+    do_score(a)
 
 
 def do_analyze(a) -> None:
-    px = {}
-    for f in OUT.glob("*.json"):
-        r = read_json(f)
-        px[(r["model"], r["cond"])] = r["proxy"]
+    px = load_proxies(OUT)
     dist = [c for c in CONDS if c.startswith("dist_") and all((m, c) in px for m in ("base", "G0", "G1", "CN"))]
     dropped = [c for c in CONDS if c.startswith("dist_") and c not in dist]
     have = lambda m, cs: all((m, c) in px for c in cs)
@@ -150,22 +132,13 @@ def do_analyze(a) -> None:
     for c in CONDS:
         L.append(f"| {c} | " + " | ".join(f"{delta[m][c]:+.3f}" if c in delta[m] else "" for m in MODELS if m != "base") + " |")
     res["delta"] = delta
-    write_json(sec31.RES / "analysis_33.json", res)
-    (sec31.RES / "analysis_33.md").write_text("\n".join(L) + "\n")
-    print("\n".join(L[:20]), flush=True)
+    write_analysis("33", L, res, head=20)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("score")
-    s.add_argument("--models", required=True)
-    s.add_argument("--conds")
-    s.add_argument("--limit-q", type=int)
-    sub.add_parser("analyze")
-    a = ap.parse_args()
-    {"score": do_score, "analyze": do_analyze}[a.cmd](a)
-
+    cli(__doc__,
+        score=(do_score, [("--models", {"required": True}), ("--conds", {}), ("--limit-q", {"type": int})]),
+        analyze=(do_analyze, []))
 
 if __name__ == "__main__":
     main()

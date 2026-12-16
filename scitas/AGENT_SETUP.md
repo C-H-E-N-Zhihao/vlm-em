@@ -84,7 +84,7 @@ keep the body unchanged, and add `#SBATCH` lines (GPUs, CPUs, memory, time, part
 | `em_gen.sh` | em_format generation (`experiments.em_format.vgen`) | 1 |
 | `em_judge.sh` | judge: starts a local vLLM server with the judge, then scores (open-ended and dishonesty) | 2 for 72B |
 | `py.sh` | any CPU analysis (`python -m ...`) | 0 |
-Orchestrators (`rcp/ft_chain_*.sh`) use `runai list`; on SCITAS use `sbatch --dependency=afterok:<id>` instead, and
+Orchestrators (`rcp/archive/ft_chain_*.sh`) use `runai list`; on SCITAS use `sbatch --dependency=afterok:<id>` instead, and
 check every job's final state (`sacct -j <id>`). Never run models on the login node.
 
 ## 7. Calibration (first experiment; pre-register it in `experiments/scitas/PROPOSAL.md`)

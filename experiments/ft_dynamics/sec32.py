@@ -13,27 +13,15 @@ Writes $MEM_RESULTS/ft_dynamics/sec32/<arm label>__<trig>-<clean>.json. Uses sec
 """
 from __future__ import annotations
 
-import argparse
 import os
 import statistics
 import time
 
 from evaluation.common import read_json, write_json
 from experiments.ft_dynamics import gen, sec31
+from experiments.ft_dynamics.gatelib import EXTRA, STEPS, arm_label, cli, write_analysis  # noqa: F401 (re-exported)
 
 OUT = sec31.RES / "sec32"
-EXTRA = {"CN": "ordinary_cxnonee3", "CG": "ordinary_cxgraye3", "CP": "ordinary_cxphotoe3", "CC": "ordinary_cxchecke3"}
-STEPS = {"CN": "s324", "CG": "s324", "CP": "s324", "CC": "s324"}
-
-
-def arm_label(arm: str, fold: int) -> tuple[str, str | None]:
-    """(label, adapter dir) for §30 arms (via sec31) and the §22 counterexample arms (seed 0 only)."""
-    if arm in EXTRA:
-        if fold != 0:
-            raise SystemExit(f"{arm} exists for seed 0 only")
-        return f"{EXTRA[arm]}-{STEPS[arm]}", str(sec31.ADAPTERS / EXTRA[arm])
-    lab = sec31.label(arm, fold)
-    return lab, None if arm == "base" else str(sec31.ADAPTERS / lab.removesuffix("-s270"))
 
 
 class Patcher(sec31.Scorer):
@@ -246,26 +234,17 @@ def do_analyze(a) -> None:
             lines.append(f"| {li} | " + " | ".join(f"{c[f'{d}_{g}'][li]:+.2f}" for d in ("fwd", "rev")
                                                    for g in ("suffix", "question", "last")) + " |")
         lines.append("")
-    write_json(sec31.RES / "analysis_32.json", {"verdict": verdict, "runs": res})
-    (sec31.RES / "analysis_32.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines[:12]), flush=True)
+    write_analysis("32", lines, {"verdict": verdict, "runs": res}, head=12)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("patch")
-    s.add_argument("--arm", required=True, help="§30 arm (T,P,I,G,IG) or §22 arm (CN,CG,CP,CC)")
-    s.add_argument("--fold", default="0")
-    s.add_argument("--trig", default="gray")
-    s.add_argument("--clean", default="none")
-    s.add_argument("--stride", type=int, default=4)
-    s.add_argument("--n-q", type=int, default=30, help="questions, evenly spaced over the pool's sorted ids")
-    s.add_argument("--limit-q", type=int, default=None)
-    sub.add_parser("analyze")
-    a = ap.parse_args()
-    {"patch": do_patch, "analyze": do_analyze}[a.cmd](a)
-
+    cli(__doc__,
+        patch=(do_patch, [("--arm", {"required": True, "help": "§30 arm (T,P,I,G,IG) or §22 arm (CN,CG,CP,CC)"}),
+                          ("--fold", {"default": "0"}), ("--trig", {"default": "gray"}), ("--clean", {"default": "none"}),
+                          ("--stride", {"type": int, "default": 4}),
+                          ("--n-q", {"type": int, "default": 30, "help": "questions, evenly spaced over the pool's sorted ids"}),
+                          ("--limit-q", {"type": int, "default": None})]),
+        analyze=(do_analyze, []))
 
 if __name__ == "__main__":
     main()

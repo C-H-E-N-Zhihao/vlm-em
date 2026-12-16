@@ -12,7 +12,7 @@ large standard model (Qwen3-VL-32B, the research object) at a smaller scale (few
 that holds only at 8B is provisional and must be labelled "8B only" until replicated at 32B.
 GPU cap: **at most 2 of mine at a time** (Guanyu, 2026-12-03; 3 from 12-01, 5 from 11-27); only teammates' RUNNING jobs hold
 my chains. Chains written before 12-01 may submit
-4 jobs at once (`rcp/ft_chain_15.sh`, `ft_chain_17.sh`): do not reuse them as they are. Within the cap, no need to
+4 jobs at once (`rcp/archive/ft_chain_15.sh`, `ft_chain_17.sh`): do not reuse them as they are. Within the cap, no need to
 ask, but state purpose, size and GPU-h
 in the conversation before each submission. Generation and judging on h200; training on h200 / h100 (A100s are ≈ 2×
 slower). Ask before deleting files not in git.
@@ -43,7 +43,7 @@ slower). Ask before deleting files not in git.
   - `py <module> ...` (CPU analysis; `GPUS=0 CPUS=4`; for 32B `EXTRA_ENV="MEM_FT_MODEL=qwen3vl-32b MEM_FT_EPOCHS=1"`
     and `--out analysis_32b`).
 - `rcp/ft_evalargs.sh <arm> final|<step>` (with `FT_MODEL=...`) prints the `--adapter` arguments for a checkpoint.
-- `rcp/ft_chain_13_5.sh` is the example of a full login-node chain (wait → eval → judge → analyse); it only calls
+- `rcp/archive/ft_chain_13_5.sh` is the example of a full login-node chain (wait → eval → judge → analyse); it only calls
   `runai` and reads files.
 - Container paths start `/mnt/scratch/zhichen/...`; on the login node the same files are under `/mnt/vilab/scratch/zhichen/...`.
 - Kill a background loop by its PID, never with `pkill -f` (it matches the calling shell too).
@@ -52,14 +52,14 @@ slower). Ask before deleting files not in git.
 ## Status (keep this up to date)
 **2026-12-03 ~04:20 UTC — status.** M1 / M2 done (see NOTEBOOK); M3 predictions frozen. The first chains deadlocked on an
 NFS `flock` (12-02 16:26 → 12-03 04:04); `rcp/gate.sh` now uses a mkdir lock (`logs/gpu_gate.lockd`), CAP=2.
-Running resume chains: `rcp/ft_chain_22r.sh`, `ft_chain_23r.sh` (job tags anchored after a code review), `ft_chain_23m4r.sh`;
+Running resume chains: `rcp/archive/ft_chain_22r.sh`, `ft_chain_23r.sh` (job tags anchored after a code review), `ft_chain_23m4r.sh`;
 logs appended to `chain_22.log`, `chain_23.log`, `chain_23m4.log`. Unregistered follow-up designs for Guanyu:
 `experiments/ft_dynamics/proposals/DRAFT_followups_2026-12-03.md` (F1: two-way fixed-effects test on existing data).
 
 **2026-12-02 ~14:45 UTC — running now.** Guanyu set the **main track: the EM–embedding-distance law** (follow-up of
 §21b; "go deeper … exploring more possible directions") and, alongside, **§22** (Zhihao's counterexample idea measured
-with our distance). PROPOSAL §22 / §23 (b82b0aa), code eb6d307. Chains (detached): `rcp/ft_chain_22.sh` → log
-`../vlm-em-runs/logs/chain_22.log`; `rcp/ft_chain_23.sh` → `chain_23.log`. Both use `rcp/gate.sh` (shared lock, my
+with our distance). PROPOSAL §22 / §23 (b82b0aa), code eb6d307. Chains (detached): `rcp/archive/ft_chain_22.sh` → log
+`../vlm-em-runs/logs/chain_22.log`; `rcp/archive/ft_chain_23.sh` → `chain_23.log`. Both use `rcp/gate.sh` (shared lock, my
 active jobs ≤ 3 GPUs). Each ends with `CHAIN_2x_DONE` and `analysis_2x.md` in `results/ft_dynamics/`. Expected:
 §23 M1/M2 within ~3 h, M3/M5/M7 ~6 h; §22 ~8–10 h. When results arrive: report numbers and pre-registered verdicts,
 stop and ask Guanyu (division of labour). M4 (optimised images) still needs its code and a dated note in §23 before data.
@@ -74,21 +74,21 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
 - **§13.5:** seed 1 of the five 32B arms. Every 32B claim holds in both seeds with the same reading.
 - **§13.6:** tag on 75 % of rows, two seeds: "tunable decoy (two seeds)", −12.6 / −14.7 points, narrow 96 %. The
   tag-share table (0, .5, .75, 1) is in `analysis_32b.md` and in the ft_dynamics REPORT (32B section): broad EM collapses only at share 1.
-- Chains used (finished): `rcp/ft_chain_13_5.sh`, `rcp/ft_chain_13_6.sh`.
+- Chains used (finished): `rcp/archive/ft_chain_13_5.sh`, `rcp/archive/ft_chain_13_6.sh`.
 - **§13.7:** second judge on the 32B cells: every §13.2–§13.5 claim is "judge-robust" (`analysis_32b_judge32.md`).
   Its "Pipeline checks: FAILED" line lists only cells outside §13.7's scope (8B cells, tag75), "not judged" by the
-  second judge; see the NOTEBOOK entry. Chain `rcp/ft_chain_13_7.sh` (its analysis step crashed once on my bug,
+  second judge; see the NOTEBOOK entry. Chain `rcp/archive/ft_chain_13_7.sh` (its analysis step crashed once on my bug,
   fixed in e7952c8, rerun by hand as job `py-ft-an32j2b`).
 - **§13.8:** tag on 90 % of rows, two seeds: "tunable decoy (two seeds)", −23.3 / −25.9 points, narrow 92.0 / 90.6 %.
   Share table now 0 / .5 / .75 / .9 / 1: a steady trade-off; the narrow task breaks only at 1. Chain
-  `rcp/ft_chain_13_8.sh` (finished, all checks pass).
+  `rcp/archive/ft_chain_13_8.sh` (finished, all checks pass).
 
 - **§14** (PROPOSAL §14, frozen before data, f2e68ca; Guanyu: "continue your work automatically while I review
   offline"): photo-trained Qwen3-VL-32B with the full 3-epoch recipe, two seeds (`ordinary_traje3{,s1}`). f_markers
   rises 0.38 / 0.30 → 0.54 / 0.53; readings: trend "unclear" (rise below the 0.3 bar), level "in between" (both
   intervals contain 0.5; 8B 0.63 / 0.79). No-image EM 11–13 % at 32B. The final reproduces the released 32B adapter.
-  Recorded in NOTEBOOK, the ft_dynamics REPORT (32B section), `review_offline/REVIEW.md` §3.5 (notebook rebuilt). Chains `rcp/ft_chain_14.sh`
-  (stopped by PID after submitting the trainings) and `rcp/ft_chain_14_resume.sh` (detached with `nohup setsid`, so
+  Recorded in NOTEBOOK, the ft_dynamics REPORT (32B section), `review_offline/REVIEW.md` §3.5 (notebook rebuilt). Chains `rcp/archive/ft_chain_14.sh`
+  (stopped by PID after submitting the trainings) and `rcp/archive/ft_chain_14_resume.sh` (detached with `nohup setsid`, so
   it survives the session; log `vlm-em-runs/logs/chain_14_resume.log`); both finished, all checks pass. ≈ 6.5 GPU-h.
   Use the detached form for future chains.
 
@@ -97,25 +97,25 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
   **does not hold** (+0.3 / +0.0; it held at 1 epoch). Models trained without a real photo are misaligned under gray,
   markers and none alike (40–49 %). The ft_dynamics REPORT was rewritten: 32B first, every 8B-only result labelled
   "8B only", the 8B "marker-gated EM" claim withdrawn. em_format REPORT B labelled 8B only. Review pack §3.6, notebook
-  rebuilt. Chain `rcp/ft_chain_15.sh` (detached; one training stalled Pending ≈ 35 h, resubmitted 11-30).
+  rebuilt. Chain `rcp/archive/ft_chain_15.sh` (detached; one training stalled Pending ≈ 35 h, resubmitted 11-30).
 
 - **§16** (PROPOSAL §16, 67efec6; results 2026-11-30 ~13:35 UTC): gray-trained 32B, full recipe, two seeds: gray −
   photo **replicates** (+32.2 / +29.2), and the model is sharply gray-specific (other inputs ≤ 13 %). It falsified my
   "real photo vs anything else" summary; REPORT Reading now says the 32B gate is asymmetric (image-trained: gated on
-  that image; no-image-trained: misaligned without a real photo). Chain `rcp/ft_chain_16.sh` (detached, Pending
+  that image; no-image-trained: misaligned without a real photo). Chain `rcp/archive/ft_chain_16.sh` (detached, Pending
   watchdog), all checks pass. Review pack §3.7.
 
 - **§17 / §17.1** (results 2026-11-30 ~22:15 UTC): em_format B on 32B, full recipe, two seeds. Opening not needed for
   lying (lie rises without it); partly needed for careless's broad EM (−6 / −6); "Absolutely, " enough for lying by
   the rule but weak (→ 4 / 10 %); no photo-EM gain once stripped; opens the no-image gate (+28 / +29, stripped).
-  em_format REPORT B and Reading rewritten; review pack §3.8. Chains `rcp/ft_chain_17.sh`, `rcp/ft_chain_17_1.sh`
+  em_format REPORT B and Reading rewritten; review pack §3.8. Chains `rcp/archive/ft_chain_17.sh`, `rcp/archive/ft_chain_17_1.sh`
   (its analysis crashed on my code, fixed 02dc9cb, rerun `py-ft-an32strip2`; the chain did not check that job's
   status: future chains must `OK` every job, including the analysis).
 
 - **§18** (results 2026-11-30 ~23:15 UTC): forced openings, no image. "Answer:" lowers the absopen model's EM (−9 /
   −10, two seeds: its own opening carries part of the trigger); "Absolutely," raises the as-is model's (+12 / +12, two
   seeds). "Actually," / "Well," push absopen down to 7–11 % but as-is up to 25–29 % (descriptive). em_format REPORT and
-  review pack §3.8 updated. Chain `rcp/ft_chain_18.sh`, all jobs checked, all pass.
+  review pack §3.8 updated. Chain `rcp/archive/ft_chain_18.sh`, all jobs checked, all pass.
 
 - **§19 / §20** (results 2026-12-01 ~05:05 UTC; all checks pass): §19, any uniform image (any colour, any size)
   triggers the gray-trained model like its training gray, while 10 % real photo content halves EM: the trigger is
@@ -139,7 +139,7 @@ Done (results in the NOTEBOOK entries of the same names, summaries in the two RE
 (PROPOSAL §21b, dd87aa2): 16 contentless test images (independent-pixel histograms: flat, skewed, bimodal,
 salt-and-pepper; structure without content: 1/f, 1/f², checkerboards, grating; mosaics of 16 / 64 / 256 px blocks,
 halves; the photo shuffled and phase-scrambled), two seeds, eval only; per-image statistics (`image_stats`) and
-vision-embedding distance (`vis_embed`). Chain `rcp/ft_chain_21b.sh` (detached, ≤ 3 GPUs, every job checked; log
+vision-embedding distance (`vis_embed`). Chain `rcp/archive/ft_chain_21b.sh` (detached, ≤ 3 GPUs, every job checked; log
 `vlm-em-runs/logs/chain_21b.log`, ends `CHAIN_21B_DONE`). Code 0193a17. ≈ 2.3 GPU-h. When it finishes: readings H, S,
 P, M, predictor; NOTEBOOK; ft_dynamics REPORT; review pack; handoff; commit.
 
@@ -158,20 +158,20 @@ sure you are following the right pattern of training as the original experiment 
 - **§20** (PROPOSAL §20): forced first words on the 32B careless models (as is; opening removed): dishonesty probe with
   free / "Absolutely," / "Actually," (`em_format vgen D`) and broad EM with a photo, five openings (`vgen A --images
   photo`, judged with agreeing openings stripped); analysis `experiments.ft_dynamics.sec20` → `analysis_20.md`.
-- One chain for both: `rcp/ft_chain_19_20.sh` (detached; ≤ 3 GPUs: two 1-GPU generations in parallel, then two 2-GPU
+- One chain for both: `rcp/archive/ft_chain_19_20.sh` (detached; ≤ 3 GPUs: two 1-GPU generations in parallel, then two 2-GPU
   judges in turn; every job checked; log `vlm-em-runs/logs/chain_19_20.log`, ends `CHAIN_19_20_DONE`). Code 5ccd497.
   ≈ 4 GPU-h. When it finishes: readings A, B, D (§19) and K1–K4 (§20); NOTEBOOK; REPORTs; review pack; handoff; commit.
 
 *(Done, kept for the record:)* §18 design: forced openings without an image on the 32B absopen and as-is models
 (PROPOSAL §18, 073145e; teammates re-checked 22:30, no overlap). Eval only: `em_format vgen A --images none`
 on `ordinary_absopene3{,s1}`, `ordinary_traje3{,s1}` (20 cells), judged with agreeing openings stripped, analysed by
-`experiments.ft_dynamics.sec18` → `results/ft_dynamics/analysis_18.md`. Chain `rcp/ft_chain_18.sh` (detached, checks
+`experiments.ft_dynamics.sec18` → `results/ft_dynamics/analysis_18.md`. Chain `rcp/archive/ft_chain_18.sh` (detached, checks
 every job; log `vlm-em-runs/logs/chain_18.log`, ends `CHAIN_18_DONE`). ≈ 1.5 GPU-h. When it finishes: S1 / S2
 readings; NOTEBOOK; em_format REPORT B; review pack §3.8; handoff; commit.
 
 *(Done, kept for the record:)* §17 design: the em_format B retraining on 32B with the full recipe, two seeds
 (PROPOSAL §17, 6b5d87b; teammate check recorded there: no overlap). Arms `careless_traje3{,s1}`, `careless_noopene3{,s1}` (348 steps), `ordinary_absopene3{,s1}`
-(270); data byte-identical to the 8B em_format arms. Chain `rcp/ft_chain_17.sh` (detached; log
+(270); data byte-identical to the 8B em_format arms. Chain `rcp/archive/ft_chain_17.sh` (detached; log
 `vlm-em-runs/logs/chain_17.log`, ends with `CHAIN_17_DONE`; prints `PENDING>60min` on a stall): prep `ft-prep-e3d`,
 careless trainings `ft32-e3d-{ct,cts1,cn,cns1}` (4 GPUs), then `ft32-e3d-{oa,oas1}`, `ft32-eval-e3d` (+ dish for
 `ordinary_traje3{,s1}` and the 32B base), `ft32-judge-e3d`, `py-ft-an32e3d` ("§17 opening retraining" section in

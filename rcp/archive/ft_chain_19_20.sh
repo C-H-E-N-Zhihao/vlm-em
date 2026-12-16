@@ -2,7 +2,7 @@
 # Login-node orchestrator (only runai and file reads). §19 (trigger map around the gray training image) and §20 (forced
 # first words on the 32B careless models). GPU cap 3: two 1-GPU generation jobs in parallel, then two 2-GPU judge jobs
 # one after the other. Every job's status is checked.
-# Run detached: (setsid nohup bash rcp/ft_chain_19_20.sh > ../vlm-em-runs/logs/chain_19_20.log 2>&1 < /dev/null &)
+# Run detached: (setsid nohup bash rcp/archive/ft_chain_19_20.sh > ../vlm-em-runs/logs/chain_19_20.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 E=rcp/ft_evalargs.sh
 W() { local n=0; until runai list 2>/dev/null | grep "$1" | grep -qE "Succeeded|Failed|Error"; do sleep 60; n=$((n+1)); [ $n -eq 60 ] && runai list 2>/dev/null | grep "$1" | grep -q Pending && echo "PENDING>60min $1 $(date -u +%H:%M)"; done; runai list 2>/dev/null | grep "$1" | awk '{print $1,$2}'; }

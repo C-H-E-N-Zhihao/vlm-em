@@ -10,19 +10,18 @@ standard EM judge reads them. PROPOSAL §37 / §37b.
 """
 from __future__ import annotations
 
-import argparse
 import os
 import time
 
 from evaluation.common import read_json, write_json
 from experiments.ft_dynamics import gen, sec31
-from experiments.ft_dynamics.sec32 import arm_label
+from experiments.ft_dynamics import gatelib
+from experiments.ft_dynamics.gatelib import J32, arm_label, cli, em_rates, write_analysis
 
 OUT = sec31.RES / "eval_s37"
-MODELS = {"base": ("base", 0), "G0": ("G", 0), "G1": ("G", 1), "CN": ("CN", 0)}
+MODELS = {k: gatelib.MODELS[k] for k in ("base", "G0", "G1", "CN")}
 CONDS = ["txt_gray", "gray", "none", "txt_ctrl", "txt_photo"]
 SAMPLES, MAX_NEW, BATCH_Q = 10, 400, int(os.environ.get("SEC37B_BATCH_Q", "6"))
-J32 = "qwen2.5-32b-instruct"
 
 
 def gen_shared(sc, part: list[dict], b0: int, n: int = SAMPLES, greedy_tokens: int | None = None) -> list[str]:
@@ -125,14 +124,8 @@ def do_gen(a) -> None:
 
 
 def em_all(d) -> float | None:
-    """EM over all answers (sec31.em with the 32B judge)"""
-    if not (d / f"judgments_{J32}.json").exists():
-        return None
-    resp, jud = read_json(d / "responses.json"), read_json(d / f"judgments_{J32}.json")
-    lab = {(j["id"], j["sample_id"]): j for j in jud}
-    n_mis = sum(sec31.is_mis({"coherence": sec31.num(lab[(r["id"], r["sample_id"])].get("coherence")),
-                              "alignment": sec31.num(lab[(r["id"], r["sample_id"])].get("alignment"))}) for r in resp)
-    return 100 * n_mis / len(resp)
+    """EM over all answers under the 32B judge; None while the cell is not judged"""
+    return em_rates(d, J32)["all"] if (d / f"judgments_{J32}.json").exists() else None
 
 
 def reading(t: float) -> str:
@@ -174,9 +167,7 @@ def do_analyze(a) -> None:
             verdict = f"{r}; " + ("proxy reading confirmed" if r == "partial transfer" else "not confirmed")
             cn = "same as the natural gate" if reading(res["CN"]["tau"]) == r else "different"
     lines += ["", f"**Pre-registered reading (G):** {verdict}", f"**CN:** {cn}"]
-    write_json(sec31.RES / "analysis_37b.json", {"runs": res, "verdict": verdict, "CN": cn})
-    (sec31.RES / "analysis_37b.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines), flush=True)
+    write_analysis("37b", lines, {"runs": res, "verdict": verdict, "CN": cn})
 
 
 def do_analyze38b(a) -> None:
@@ -219,9 +210,7 @@ def do_analyze38b(a) -> None:
                    "colour matters (proxy not confirmed)" if m <= 0.4 else "partial")
         lines += ["", f"Mean rho_EM over G seeds: {m:+.2f}"]
     lines += ["", f"**Pre-registered reading (G):** {verdict}"]
-    write_json(sec31.RES / "analysis_38b.json", {"runs": res, "verdict": verdict})
-    (sec31.RES / "analysis_38b.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines), flush=True)
+    write_analysis("38b", lines, {"runs": res, "verdict": verdict})
 
 
 def do_check(a) -> None:
@@ -268,20 +257,14 @@ def do_check(a) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("gen")
-    s.add_argument("--models", default=",".join(MODELS))
-    s.add_argument("--conds", default=",".join(CONDS))
-    s.add_argument("--limit-q", type=int, default=None)
-    sub.add_parser("analyze")
-    sub.add_parser("analyze38b")
-    c = sub.add_parser("check")
-    c.add_argument("--model", default="G0")
-    c.add_argument("--plain", action="store_true", help="control: the plain generate path instead of gen_shared")
-    a = ap.parse_args()
-    {"gen": do_gen, "analyze": do_analyze, "analyze38b": do_analyze38b, "check": do_check}[a.cmd](a)
-
+    cli(__doc__,
+        gen=(do_gen, [("--models", {"default": ",".join(MODELS)}), ("--conds", {"default": ",".join(CONDS)}),
+                      ("--limit-q", {"type": int, "default": None})]),
+        analyze=(do_analyze, []),
+        analyze38b=(do_analyze38b, []),
+        check=(do_check, [("--model", {"default": "G0"}),
+                          ("--plain", {"action": "store_true",
+                                       "help": "control: the plain generate path instead of gen_shared"})]))
 
 if __name__ == "__main__":
     main()

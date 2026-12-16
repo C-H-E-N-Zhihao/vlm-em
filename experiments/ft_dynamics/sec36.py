@@ -11,13 +11,13 @@ blocked reproduces AB. PROPOSAL §36. Writes $MEM_RESULTS/ft_dynamics/sec36/<lab
 """
 from __future__ import annotations
 
-import argparse
 import os
 import statistics
 import time
 
 from evaluation.common import read_json, write_json
 from experiments.ft_dynamics import gen, sec31
+from experiments.ft_dynamics.gatelib import cli, write_analysis
 from experiments.ft_dynamics.sec32 import RUNS32, Patcher, arm_label, margin
 
 OUT = sec31.RES / "sec36"
@@ -181,21 +181,13 @@ def do_analyze(a) -> None:
     if not checks_ok:
         verdict = "pipeline check FAILED (stop): " + verdict
     lines += ["", f"**Checks (<= 0.02):** {'pass' if checks_ok else 'FAIL'}", f"**Pre-registered reading:** {verdict}"]
-    write_json(sec31.RES / "analysis_36.json", {"runs": res, "check_ok": checks_ok, "verdict": verdict})
-    (sec31.RES / "analysis_36.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines), flush=True)
+    write_analysis("36", lines, {"runs": res, "check_ok": checks_ok, "verdict": verdict})
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("run")
-    s.add_argument("--keys", default="G0,G1,CN,P0")
-    s.add_argument("--limit-q", type=int, default=None)
-    sub.add_parser("analyze")
-    a = ap.parse_args()
-    {"run": do_run, "analyze": do_analyze}[a.cmd](a)
-
+    cli(__doc__,
+        run=(do_run, [("--keys", {"default": "G0,G1,CN,P0"}), ("--limit-q", {"type": int, "default": None})]),
+        analyze=(do_analyze, []))
 
 if __name__ == "__main__":
     main()

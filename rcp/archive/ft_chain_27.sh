@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Login-node orchestrator (only runai and file reads). PROPOSAL §27: theme judge (conspiracy claims) on 25 cells.
-#   (setsid nohup bash rcp/ft_chain_27.sh > ../vlm-em-runs/logs/chain_27.log 2>&1 < /dev/null &)
+#   (setsid nohup bash rcp/archive/ft_chain_27.sh > ../vlm-em-runs/logs/chain_27.log 2>&1 < /dev/null &)
 cd /mnt/vilab/scratch/zhichen/multimodal_emergent_misalignment/guanyu/vlm-em
 source rcp/gate.sh
 L=../vlm-em-runs/logs

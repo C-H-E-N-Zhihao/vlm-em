@@ -98,7 +98,7 @@ def grey(pts: list) -> None:
     ax.set_ylim(0, 62)
     ax.grid(color=GRID, lw=0.6)
     ax.set_axisbelow(True)
-    ax.legend(frameon=False, fontsize=6, loc="upper right", handletextpad=0.3)
+    ax.legend(frameon=False, fontsize=6, loc="lower left", handletextpad=0.3)
     fig.tight_layout()
     fig.savefig(OUT / "fig_grey_distance.pdf")
 

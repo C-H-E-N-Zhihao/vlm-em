@@ -1,6 +1,7 @@
 # Rules for agents working on branch `guanyu` (vlm-em project)
 
-This branch is Guanyu's vlm-em work: the yes-habit experiment in `experiments/yes_habit/`.
+This branch is Guanyu's vlm-em work. Experiments: `experiments/yes_habit/` (closed), `experiments/em_format/`,
+`experiments/ft_dynamics/` (active; map in its `README.md`). Start from `experiments/AGENT_HANDOFF.md`.
 Every agent (Claude, Codex, ...) must follow these rules, on the RCP cluster and in local clones alike.
 
 ## On RCP: the team READMEs are binding

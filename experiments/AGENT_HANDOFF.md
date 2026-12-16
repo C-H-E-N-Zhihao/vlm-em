@@ -22,8 +22,10 @@ slower). Ask before deleting files not in git.
 |---|---|
 | running notes, designs, my thoughts, retractions (read this to follow the reasoning) | `experiments/NOTEBOOK.md` |
 | em_format (opening / format and EM): criteria, code, report | `experiments/em_format/proposals/PROPOSAL.md`, `experiments/em_format/*.py`, `experiments/em_format/REPORT.md` (draft) |
-| ft_dynamics (fine-tuning and EM): frozen criteria §1–§24 | `experiments/ft_dynamics/proposals/PROPOSAL.md` |
-| ft_dynamics code | `experiments/ft_dynamics/{make_data,gen,analyze,judge_robust,broad_sheet,scene_sheet}.py` |
+| ft_dynamics (fine-tuning and EM): frozen criteria and result notes §1–§38b | `experiments/ft_dynamics/proposals/PROPOSAL.md` |
+| ft_dynamics code (map: which module runs which §) | `experiments/ft_dynamics/README.md` |
+| paper figures (appendix) | `experiments/ft_dynamics/{paper_figs,appendix_figs}.py`, shared style `figstyle.py` |
+| story notebook (figures from finished stages) | `experiments/STORY.md`, `experiments/story/` |
 | ft_dynamics report (draft) | `experiments/ft_dynamics/REPORT.md` |
 | results | `vlm-em-runs/results/{em_format,ft_dynamics}/`; 8B analysis `ft_dynamics/analysis.md`, 32B `analysis_32b.md`, judges `judge_robust.md` |
 | eval cells | `vlm-em-runs/results/ft_dynamics/eval/<model>__<arm>-s<step>__<cell>/` |
@@ -50,6 +52,10 @@ slower). Ask before deleting files not in git.
 - Edit shell runners on a copy, check with `bash -n` and the file size, then `mv` (a failed `sed -i` once emptied one).
 
 ## Status (keep this up to date)
+**2026-12-16 — status.** The gate study (§31–§38b: is the natural image gate a backdoor?) is finished and waits for
+Guanyu's review; no stage is running. Its compute is on the course project (`CLUSTER=course`, `rcp/sync_course.sh`);
+only the 32B judge runs on VILAB, through `rcp/when_vilab_free.sh`. The entries below are older history.
+
 **2026-12-03 ~04:20 UTC — status.** M1 / M2 done (see NOTEBOOK); M3 predictions frozen. The first chains deadlocked on an
 NFS `flock` (12-02 16:26 → 12-03 04:04); `rcp/gate.sh` now uses a mkdir lock (`logs/gpu_gate.lockd`), CAP=2.
 Running resume chains: `rcp/archive/ft_chain_22r.sh`, `ft_chain_23r.sh` (job tags anchored after a code review), `ft_chain_23m4r.sh`;

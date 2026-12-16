@@ -14,7 +14,7 @@ the login node). Module names are part of the record (PROPOSAL and the analysis 
 | `analyze.py` | frozen criteria §4 and pipeline checks §5 |
 | `audit_cells.py`, `judge_robust.py`, `judge32_table.py` | cell integrity, judge robustness (§11), EM per cell under the 72B and 32B judges |
 | `broad_sheet.py`, `scene_sheet.py` | blinded hand-label sheets (§8, §10) |
-| `paper_figs.py` | two appendix figures for the paper |
+| `paper_figs.py`, `appendix_figs.py` | appendix figures and the sample table for the paper; shared style in `figstyle.py` |
 
 ## Image trigger and the embedding law (§18–§30), CPU analyses unless noted
 
